@@ -1928,7 +1928,24 @@
       vehicle: { make: v.make || '', model: S.model || '', year: v.yearOfManufacture || '', engine_cc: v.engineCapacity || '', fuel: v.fuelType || '', size: C.bands[S.band].label, motExpiry: v.motExpiryDate || '' },
       service: FLOWS[S.flow].label,
       jobs: S.lines.map(function (l) { return { name: l.name, low: l.low, high: l.high, source: l.source || l.kind, hours: l.hours || null, parts: l.parts || null }; }),
-      webEstimate: t && t.count ? { lo: t.low, hi: t.high } : null,
+      /* The figure the customer was actually shown, not the raw total.
+         These were t.low and t.high straight off the totals, while the screen runs them
+         through spread() - which pads a single fixed figure upwards into a range. So on a
+         job that priced to one number, the customer read a range and the email read one
+         figure, and Logan rang them quoting a price they had never seen. Whatever is on
+         their screen is what goes in the email, the subject line and the CRM.
+         webWas is the same figure grossed back up by the campaign, so the email shows the
+         discount the customer was given rather than leaving Logan to work it out. */
+      webEstimate: t && t.count ? (function () {
+        var sp = spread(t, S.lines);
+        return { lo: sp.low, hi: sp.high };
+      })() : null,
+      webWas: (function () {
+        var pr = promoOn();
+        if (!pr || !pr.percent || !t || !t.count) return null;
+        var sp = spread(t, S.lines), kk = (100 - pr.percent) / 100;
+        return { lo: Math.round(sp.low / kk), hi: Math.round(sp.high / kk), percent: pr.percent, name: pr.name };
+      })(),
       requestedSlot: S.day && S.time ? { calendar: FLOWS[S.flow].cal, date: S.day, time: S.time } : null,
       accident: S.flow === 'accident' ? { fault: S.acc.fault, drivable: S.acc.drivable, replacement: S.acc.replacement, reportedToInsurer: S.acc.reported } : null,
       collection: !!lead().collect,
@@ -2036,7 +2053,16 @@
     fd.append('Registration', d.reg || '-');
     fd.append('Vehicle', [d.vehicle.year, d.vehicle.make, d.vehicle.model].filter(Boolean).join(' ') + ' · ' + d.vehicle.size);
     fd.append('Service', d.service);
-    fd.append('Quote', d.jobs.map(function (j) { return '• ' + j.name + (typeof j.low === 'number' ? ': ' + range(j.low, j.high) : ': to confirm'); }).join('\n') + (d.webEstimate ? '\nEstimate: ' + range(d.webEstimate.lo, d.webEstimate.hi) : ''));
+    /* The jobs without their own figures, because the customer no longer sees per-job prices
+       either - only what the job covers and one range underneath. Listing them here meant
+       Logan was reading numbers the customer never saw, and ringing them quoting a line price
+       that was not on their screen. The quote now reads the way the customer's screen reads. */
+    fd.append('Quote', d.jobs.map(function (j) {
+      return '• ' + j.name + (typeof j.low === 'number' ? '' : ' (to confirm)');
+    }).join('\n') +
+      (d.webWas ? '\n\nFull price: ' + range(d.webWas.lo, d.webWas.hi) +
+        '\n' + d.webWas.percent + '% off (' + d.webWas.name + ')' : '') +
+      (d.webEstimate ? '\nCustomer saw: ' + range(d.webEstimate.lo, d.webEstimate.hi) : ''));
     fd.append('Slot', d.requestedSlot ? d.requestedSlot.date + ' ' + d.requestedSlot.time + ' (' + d.requestedSlot.calendar + ')' : 'not picked');
     fd.append('Collection', d.collection ? 'Yes, please collect' : 'No');
     if (d.vehicle.motExpiry) {
