@@ -129,7 +129,7 @@
     mech: [], tyre: { w: 205, p: 55, r: 16, qty: 4, tier: 'mid', rf: false },
     body: {}, tune: { fuel: 'tp', bhp: '', stage: 's1', addons: [] }, rec: { what: '', where: '', when: 'book' },
     ai: {}, lines: [], totals: null, power: null, expires: 0, offerGone: false,
-    lead: null, day: null, time: null, sent: false, wantMot: false,
+    lead: null, day: null, time: null, sent: false, wantMot: false, addTo: '',
     cc: null, ccBand: null, oil: null, parts: null, addons: []
   };
 
@@ -230,6 +230,37 @@
       Object.keys(s).forEach(function (k) { if (k !== '__shape') S[k] = s[k]; });
     } catch (e) {}
   }
+  /* ---------- one enquiry per customer per day ----------
+     The funnel is on every service page and on the landing pages, each with its own flow. The
+     same person could send bodywork from the landing page, then wander onto servicing and fill
+     it in again, and both arrived as separate leads: two rows for Logan to ring, and two Leads
+     for Meta, which makes the cost per lead look half what it is and teaches the campaign to
+     chase the wrong people.
+
+     So the funnel remembers, for 24 hours, that this browser already sent something. It does
+     not lock anyone out - a second car, or someone else using the same phone, is a real second
+     enquiry - it just asks which it is before opening a blank form. Adding to the existing
+     enquiry still sends Logan the work; it simply does not raise a second Lead. */
+  var SEEN_KEY = 'kith_lead_recent';
+  var SEEN_WINDOW = 24 * 60 * 60 * 1000;
+
+  function recentLead() {
+    var raw = null;
+    try { raw = localStorage.getItem(SEEN_KEY); } catch (e) {}
+    if (!raw) return null;
+    var r;
+    try { r = JSON.parse(raw); } catch (e) { return null; }
+    if (!r || typeof r.at !== 'number') return null;
+    if (Date.now() - r.at >= SEEN_WINDOW) { forgetLead(); return null; }
+    return r;
+  }
+  function rememberLead(rec) {
+    try { localStorage.setItem(SEEN_KEY, JSON.stringify(rec)); } catch (e) {}
+  }
+  function forgetLead() {
+    try { localStorage.removeItem(SEEN_KEY); } catch (e) {}
+  }
+
   /* Through analytics.js where it is loaded, not straight to Google. That file is the one place
      that knows every destination an event has to reach - Google, the Meta pixel, and whatever
      comes next - so an event sent past it arrives at one of them and silently misses the rest.
@@ -413,6 +444,22 @@
 
   /* ---------- step: the car ---------- */
   function viewCar() {
+    /* Only over a blank first step. Someone mid-funnel keeps their answers; this is for the
+       person who has already sent us something today and has landed back on step one. */
+    var seen = (!S.addTo && !S.reg && !S.vehicle && !S.manual && !(S.lines && S.lines.length))
+      ? recentLead() : null;
+    if (seen) {
+      return '<h2 class="kq-h">You&rsquo;re already with us</h2>' +
+        '<p class="kq-note">We have your ' + esc(seen.service || 'enquiry') +
+          (seen.name ? ' under ' + esc(seen.name) : '') +
+          (seen.reg ? ' for ' + esc(seen.reg) : '') +
+        '. Someone will be in touch &mdash; no need to send it twice.</p>' +
+        '<div class="kq-nav-wrap">' +
+          '<button type="button" class="kq-btn kq-btn-main" data-act="lead-add">Add another job to it</button> ' +
+          '<button type="button" class="kq-btn kq-btn-ghost" data-act="lead-new">It&rsquo;s a different car</button>' +
+        '</div>' +
+        '<p class="kq-help">Need it sooner? <a href="tel:' + PHONE_TEL + '">Call ' + PHONE + '</a>.</p>';
+    }
     var v = S.vehicle || {}, found = !S.manual && v.make;
     /* The heading asks for the reg and says what you get back for it. "Which car is it?" asked
        the customer to do something without telling them why, on the one step the whole funnel
@@ -2058,7 +2105,10 @@
        and show the customer "that didn't send" after their details had gone through. */
     var fd = new FormData();
     fd.append('access_key', WEB3FORMS_KEY);
-    fd.append('subject', (d.priority === 'urgent' ? 'URGENT RECOVERY' : d.priority === 'hot' ? 'BOOKED' : 'Estimate') + ': ' + d.service + ' · ' + vehicleName() + (d.webEstimate ? ' · ' + range(d.webEstimate.lo, d.webEstimate.hi) : ''));
+    /* Flagged in the subject so it reads as more work on a job already open, not a new
+       customer: otherwise the same person gets rung twice about two "separate" enquiries. */
+    fd.append('subject', (S.addTo ? 'ADDITION to ' + S.addTo + ' — ' : '') +
+      (d.priority === 'urgent' ? 'URGENT RECOVERY' : d.priority === 'hot' ? 'BOOKED' : 'Estimate') + ': ' + d.service + ' · ' + vehicleName() + (d.webEstimate ? ' · ' + range(d.webEstimate.lo, d.webEstimate.hi) : ''));
     fd.append('from_name', 'KITH website instant quote');
     fd.append('Name', d.name); fd.append('Phone', d.phone);
     if (d.email) { fd.append('email', d.email); fd.append('Email', d.email); }
@@ -2346,7 +2396,15 @@
       S.lead = { id: S.lead && S.lead.id, name: name, phone: phone, email: f.email.value.trim(), reg: f.reg.value.toUpperCase().trim(), collect: f.collect.checked, collectBand: S.collectBand };
       var b = f.querySelector('button[type=submit]'); b.disabled = true; b.textContent = 'Saving…';
       sendLead().then(function (res) {
-        track('generate_lead', { value: S.totals ? S.totals.low : 0, currency: 'GBP', flow: S.flow });
+        /* An addition to an enquiry already sent today is the same lead, so it is not counted
+           again. Logan still gets it; Meta is not told one person is two. */
+        if (S.addTo) track('quote_lead_addition', { flow: S.flow });
+        else track('generate_lead', { value: S.totals ? S.totals.low : 0, currency: 'GBP', flow: S.flow });
+        if (leadDelivered(res)) {
+          rememberLead({ id: S.lead.id || '', name: name, phone: phone, email: S.lead.email || '',
+                         reg: S.lead.reg || '',
+                         service: (FLOWS[S.flow] && FLOWS[S.flow].label) || 'enquiry', at: Date.now() });
+        }
         if (!leadDelivered(res)) { b.disabled = false; b.textContent = callbackFlow() ? 'Send this and call me back' : 'Show me my price'; err.innerHTML = 'That didn’t send. Please <a href="tel:' + PHONE_TEL + '">call ' + PHONE + '</a> or <a href="' + waLink() + '" target="_blank" rel="noopener">WhatsApp us</a>.'; err.hidden = false; return; }
         if (callbackFlow()) { S.sent = true; track('quote_urgent'); try { sessionStorage.removeItem('kq2'); } catch (x) {} go('done'); return; }
         go('estimate');
@@ -2373,6 +2431,17 @@
       }
       S.flow = v; track('quote_flow', { flow: v }); go('build');
     }
+    /* Carry on into the same enquiry: the work still reaches Logan, tagged onto the job he
+       already has, and no second Lead is raised. */
+    else if (a === 'lead-add') {
+      var prev = recentLead();
+      S.addTo = (prev && prev.id) || 'earlier';
+      if (prev && prev.name) S.lead = { id: prev.id, name: prev.name, phone: prev.phone || '', email: prev.email || '' };
+      track('quote_add_to_lead');
+      save(); render();
+    }
+    /* A different car is a different job. Clearing the marker lets this one count properly. */
+    else if (a === 'lead-new') { forgetLead(); S.addTo = ''; S.lead = null; track('quote_new_lead'); save(); render(); }
     else if (a === 'manual') { S.manual = true; S.vehicle = S.vehicle || {}; render(); }
     else if (a === 'back') { if (S.step === 'build') readBuild(); if (S.step === 'car') readCar(); go(v); }
     // Clear the held vehicle and go back to the plate. Also clears the flow, because a

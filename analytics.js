@@ -48,7 +48,10 @@
     vehicle_found: 'Search',           // reg looked up and a car came back
     quote_price: 'ViewContent',        // the estimate appeared, with its value
     quote_book_click: 'InitiateCheckout', // tapped through to book - checkout has begun
-    generate_lead: 'Lead',             // details submitted
+    /* generate_lead is deliberately NOT mapped here. It used to be, and leadOnce() below also
+       raises a Lead for it, so every details submission sent Meta two Leads - the same
+       double-count this whole block exists to prevent, sitting in the one event that matters
+       most. Lead is raised in exactly one place now: leadOnce(). */
     // A booking is both of these. Purchase carries the job value and is what Meta optimises
     // hardest against; Schedule is the name Meta made for appointments and is what the account
     // will read naturally in a year. Sending both costs nothing and loses neither.
@@ -95,16 +98,49 @@
 
      The guard matters as much as the event. Someone who submits the funnel, books a slot and
      then messages on WhatsApp is one lead, not three; counting them three times would make the
-     cost per lead look a third of what it is and teach the campaign the wrong thing. Held in
-     sessionStorage, so a visit counts once and a genuine return visit counts again. */
+     cost per lead look a third of what it is and teach the campaign the wrong thing.
+
+     Widened from sessionStorage to a 24-hour window on 25 Nov 2026. sessionStorage dies with
+     the tab, so the same person coming back an hour later - or opening the landing page in a
+     second tab, or arriving on bodywork and then filling the mechanical form - counted as a
+     fresh Lead. Meta was being told one person was two or three, which halves the apparent
+     cost per lead and points the campaign at the wrong people. One person, one Lead, for a
+     day; after that a return visit is a real second enquiry and counts again. */
   var LEAD_KEY = 'kith_lead_sent';
+  var LEAD_WINDOW = 24 * 60 * 60 * 1000;
+
+  /* localStorage so it survives the tab closing and is shared across tabs; sessionStorage is
+     the fallback for private windows and anywhere localStorage throws. Both are wrapped,
+     because a storage that refuses must not stop the event firing - under-counting a lead is
+     better than losing it. */
+  function leadMark(why) {
+    var rec = JSON.stringify({ why: why, at: Date.now() });
+    try { localStorage.setItem(LEAD_KEY, rec); return; } catch (e) {}
+    try { sessionStorage.setItem(LEAD_KEY, rec); } catch (e) {}
+  }
+  function leadRecent() {
+    var raw = null;
+    try { raw = localStorage.getItem(LEAD_KEY); } catch (e) {}
+    if (!raw) { try { raw = sessionStorage.getItem(LEAD_KEY); } catch (e) {} }
+    if (!raw) return false;
+    var at;
+    // Anything written before this change was a bare reason string with no timestamp. Treat it
+    // as recent rather than parsing it as zero, which would fire a second Lead immediately.
+    try { at = JSON.parse(raw).at; } catch (e) { return true; }
+    if (typeof at !== 'number') return true;
+    if (Date.now() - at < LEAD_WINDOW) return true;
+    try { localStorage.removeItem(LEAD_KEY); } catch (e) {}
+    try { sessionStorage.removeItem(LEAD_KEY); } catch (e) {}
+    return false;
+  }
+  window.kithLeadRecent = leadRecent;   // quote.js asks, so the form matches what Meta counts
   var LEAD_FROM = { generate_lead: 'quote', quote_booked: 'booking', whatsapp_click: 'whatsapp',
                     quote_whatsapp: 'whatsapp' };
   function leadOnce(name, params) {
     var why = LEAD_FROM[name];
     if (!why || !FB_ID || !window.fbq) return;
-    try { if (sessionStorage.getItem(LEAD_KEY)) return; } catch (e) {}
-    try { sessionStorage.setItem(LEAD_KEY, why); } catch (e) {}
+    if (leadRecent()) return;
+    leadMark(why);
     var p = params || {}, value = Number(p.value);
     var payload = { content_name: why };
     if (value > 0) { payload.value = Math.round(value * 100) / 100; payload.currency = p.currency || 'GBP'; }
