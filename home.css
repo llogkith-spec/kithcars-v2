@@ -507,10 +507,16 @@ a.offerbar b:not(.ob-pc){text-decoration:underline;text-underline-offset:2px}
    WhatsApp is the one thing the page cannot do by itself. */
 .mbar .m-wa-only{flex:1;font-size:16px;font-weight:800;padding:16px 8px}
 
-/* Hero subheadline is written twice: a 75-character line for the phone, where it sits under
-   the reg card and has to be read at a glance, and the full line with the towns and the
-   price-range promise on anything wider. Only one is ever in the layout, so neither is
-   announced twice by a screen reader. */
+/* The hero subheadline used to be written out twice - a short line for the phone, the long
+   line with the towns for anything wider - with CSS hiding one. That works right up until
+   home.css is late, stale or blocked, and then BOTH render: the first thing under the
+   headline becomes the same sentence printed twice, run together with no space. It is the
+   most visible text on the site and the worst possible failure mode for a missing
+   stylesheet.
+
+   So the sentence is written once, in the markup, and only the towns are conditional. With
+   no CSS at all the visitor now reads one correct sentence that happens to be longer than
+   it needs to be on a phone. Also stops the duplicated phrase being indexed. */
 .m-only{display:none}
 @media (max-width:720px){
   .d-only{display:none}
