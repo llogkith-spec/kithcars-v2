@@ -292,34 +292,11 @@ section{padding-block:clamp(40px,6vw,72px)}
 .close .lede{margin:.9rem auto 0;color:var(--muted-dark);font-size:1rem;max-width:34ch}
 .close .lede b{color:#fff}
 .close-form{max-width:430px;margin:22px auto 0}
-.close .wa-line{margin:16px 0 0;font-size:14px}
-.close .wa-line a{font-weight:800;text-decoration:underline;text-underline-offset:3px}
 .close .addr{
   margin:26px 0 0;padding-top:20px;border-top:1px solid rgba(255,255,255,.14);
   font-size:12.5px;color:rgba(255,255,255,.5);line-height:1.7;
 }
 
-/* ---- sticky action bar ---- */
-.dock{
-  position:fixed;left:0;right:0;bottom:0;z-index:60;
-  display:grid;grid-template-columns:1fr 1fr;gap:8px;
-  padding:9px max(10px,env(safe-area-inset-left,0px))
-          calc(9px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-right,0px));
-  background:rgba(255,255,255,.96);backdrop-filter:blur(8px);
-  border-top:1px solid var(--line);
-}
-.dock a{
-  display:flex;align-items:center;justify-content:center;gap:7px;
-  padding:13px 10px;border-radius:10px;font-weight:800;font-size:14.5px;
-  text-decoration:none;color:#fff;
-}
-.dock .d-wa{background:var(--green)}
-.dock .d-q{background:var(--red)}
-body{padding-bottom:78px}
-@media(min-width:960px){
-  .dock{display:none}
-  body{padding-bottom:0}
-}
 
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -349,14 +326,9 @@ body{padding-bottom:78px}
         <p class="lede">Fixed price before we start. No deposit. Pay when you collect.</p>
 
         <p class="reg-lead">Your reg &rarr; your price range, no obligation</p>
-        <div id="kq-hero-host"><div id="kq" data-flow="bodywork">
+        <div id="kq-hero-host"><div id="kq" data-flow="bodywork" data-cta="Get your quote range">
           <p class="kq-loading">Loading&hellip;</p>
         </div></div>
-
-        <a class="wa-btn" href="https://wa.me/447923688259?text=Hi%20KITH%20%E2%80%94%20here%27s%20a%20photo%20of%20the%20damage" data-track="hero_wa_photo">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="#25d366" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15l-1.3 4.7 4.9-1.3A10 10 0 1 0 12 2zm5.8 14.2c-.2.7-1.4 1.3-2 1.4-.5.1-1.1.1-1.8-.1-.4-.1-1-.3-1.7-.6-3-1.3-4.9-4.3-5-4.5-.2-.2-1.2-1.6-1.2-3s.7-2.1 1-2.4c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .7.5l1 2.3c.1.2.1.4 0 .6l-.4.5-.3.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2.1 1.3 2.4 1.4.3.1.5.1.6-.1l.9-1c.2-.2.4-.2.6-.1l2.2 1c.3.2.5.2.5.4.1.1.1.6-.1 1.3z"/></svg>
-          Or just WhatsApp us a photo
-        </a>
 
         <div class="trust">
           <span><b class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</b> [4.9] on Google ([XX] reviews)</span>
@@ -452,7 +424,6 @@ body{padding-bottom:78px}
       <h2>30% off ends <em>Monday.</em></h2>
       <p class="lede">Book online and get <b>&pound;50 extra off</b> on top.</p>
       <div class="close-form" id="kq-foot-host"></div>
-      <p class="wa-line">or WhatsApp a photo: <a href="https://wa.me/447923688259" data-track="foot_wa">07923 688259</a></p>
       <p class="addr">
         Unit 1, Soho Mills, London Road, Hackbridge SM6 7HN<br>
         Mon&ndash;Fri 8am&ndash;8pm &middot; Sat 8am&ndash;5pm &middot; Payment Assist available
@@ -461,16 +432,9 @@ body{padding-bottom:78px}
   </section>
 </main>
 
-<nav class="dock" aria-label="Quick actions">
-  <a class="d-wa" href="https://wa.me/447923688259?text=Hi%20KITH%20%E2%80%94%20here%27s%20a%20photo%20of%20the%20damage" data-track="dock_wa">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15l-1.3 4.7 4.9-1.3A10 10 0 1 0 12 2zm5.8 14.2c-.2.7-1.4 1.3-2 1.4-.5.1-1.1.1-1.8-.1-.4-.1-1-.3-1.7-.6-3-1.3-4.9-4.3-5-4.5-.2-.2-1.2-1.6-1.2-3s.7-2.1 1-2.4c.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .7.5l1 2.3c.1.2.1.4 0 .6l-.4.5-.3.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2.1 1.3 2.4 1.4.3.1.5.1.6-.1l.9-1c.2-.2.4-.2.6-.1l2.2 1c.3.2.5.2.5.4.1.1.1.6-.1 1.3z"/></svg>
-    WhatsApp photo
-  </a>
-  <a class="d-q" href="#kq-hero-host" data-track="dock_quote">Get my price</a>
-</nav>
 
 <script src="/quote-engine.js?v=a3f28398"></script>
-<script src="/quote.js?v=2d9ac300"></script>
+<script src="/quote.js?v=c46e1f23"></script>
 <script src="/analytics.js?v=6d49f24f"></script>
 <script>
 (function () {
@@ -536,7 +500,7 @@ body{padding-bottom:78px}
   if (!host) return;
   host.innerHTML = '<a class="wa-btn" href="#kq-hero-host" data-track="foot_to_quote"' +
     ' style="background:#e01b24;border-color:#e01b24;justify-content:center;font-size:16px;padding:16px 20px">' +
-    'Get my 30% off price &rarr;</a>';
+    'Get your quote range &rarr;</a>';
 })();
 </script>
 </body>

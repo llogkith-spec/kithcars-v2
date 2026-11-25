@@ -431,8 +431,15 @@
         /* With a campaign running, the discount belongs on the button people actually press.
            "Get my price" and "Get my 30% off price" ask for the same tap; only one of them
            says what they get for it. */
+        /* A page can name this button itself with data-cta on #kq, for a landing page whose
+           whole job is this one tap and whose wording is set by the ad that sent them. */
         '<button class="kq-btn kq-btn-main" type="submit">' +
-          (function () { var pr = promoOn(); return pr && pr.percent ? 'Get my ' + pr.percent + '% off price' : 'Get my price'; })() +
+          (function () {
+            var own = root && root.dataset ? root.dataset.cta : '';
+            if (own) return esc(own);
+            var pr = promoOn();
+            return pr && pr.percent ? 'Get my ' + pr.percent + '% off price' : 'Get my price';
+          })() +
         '</button>' +
         '<p class="kq-help">We look up the make, engine, fuel and MOT date. <button type="button" class="kq-link" data-act="manual">No reg to hand?</button></p>' +
         '<p class="kq-err" role="alert" hidden></p></form>';
