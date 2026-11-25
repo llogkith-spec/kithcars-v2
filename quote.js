@@ -428,7 +428,12 @@
          the first step of every funnel on the site. */
       return h + '<form class="kq-reg" novalidate><label class="kq-label" for="kq-plate">A couple of minutes &mdash; no obligation</label>' +
         '<div class="kq-plate"><span class="kq-gb">UK</span><input id="kq-plate" name="reg" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AB12 CDE" value="' + esc(S.reg) + '"/></div>' +
-        '<button class="kq-btn kq-btn-main" type="submit">Get my price</button>' +
+        /* With a campaign running, the discount belongs on the button people actually press.
+           "Get my price" and "Get my 30% off price" ask for the same tap; only one of them
+           says what they get for it. */
+        '<button class="kq-btn kq-btn-main" type="submit">' +
+          (function () { var pr = promoOn(); return pr && pr.percent ? 'Get my ' + pr.percent + '% off price' : 'Get my price'; })() +
+        '</button>' +
         '<p class="kq-help">We look up the make, engine, fuel and MOT date. <button type="button" class="kq-link" data-act="manual">No reg to hand?</button></p>' +
         '<p class="kq-err" role="alert" hidden></p></form>';
     }
@@ -2143,6 +2148,11 @@
     var body = S.step === 'flow' ? viewFlow() : S.step === 'car' ? viewCar() : S.step === 'build' ? viewBuild() :
       S.step === 'options' ? viewOptions() :
       S.step === 'estimate' ? viewEstimate() : S.step === 'details' ? viewDetails() : S.step === 'calendar' ? viewCalendar() : viewDone();
+    /* Which step we are on, readable from CSS. The scuff landing page sits the funnel in a
+       two-column hero beside the before-and-after photos, which is right for a reg box and
+       far too narrow for a panel picker or a date strip - so it needs to know when to give
+       the funnel the whole width. */
+    root.setAttribute('data-step', S.step);
     root.innerHTML = (C.draft ? '<p class="kq-draft">Draft prices: still being checked by KITH.</p>' : '') +
       (S.step === 'flow' ? '' : progress()) + '<div class="kq-body">' + body + '</div>';
     if (S.step === 'car') bindCar();
