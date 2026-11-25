@@ -117,7 +117,11 @@ h3{margin:0;font-weight:800;font-size:1rem;letter-spacing:-.01em}
 }
 
 /* ---- the KITH plate + buttons, overriding quote.css on this page only ---- */
-.hero #kq{background:transparent;border:0;box-shadow:none;padding:0;max-width:none}
+/* quote.css reserves 420px so the card does not jump as the steps change. Inside a bordered
+   white card nobody notices; here the card is transparent, so the reserve read as 200px of
+   empty black between the reg box and the WhatsApp button. The page scrolls, so let it size
+   to its step. */
+.hero #kq{background:transparent;border:0;box-shadow:none;padding:0;max-width:none;min-height:0}
 .hero #kq .kq-steps{display:none}
 /* The page already says "Your reg -> your price in 60 seconds" immediately above, so the
    funnel's own "Enter your reg for a price" is the same instruction twice in two type
@@ -158,18 +162,53 @@ h3{margin:0;font-weight:800;font-size:1rem;letter-spacing:-.01em}
 
 /* ---- hero before/after ---- */
 .shots-hero{position:relative}
+/* Two photographs side by side make you look twice and compare from memory. One photograph
+   with the other underneath it, and a handle to wipe between them, puts the same panel in
+   the same place at both moments - which is the point of showing it at all. Drag, touch or
+   arrow keys; with no JavaScript the finished side simply shows, which is the honest
+   default. */
 .ba{
-  display:grid;grid-template-columns:1fr 1fr;gap:2px;
-  background:#2a2a2e;border-radius:14px;overflow:hidden;
+  position:relative;border-radius:14px;overflow:hidden;background:#1b1b1f;
+  aspect-ratio:4/3;touch-action:pan-y;--x:50%;
 }
-.ba figure{position:relative;margin:0;background:#1b1b1f;aspect-ratio:4/3}
-.ba img{width:100%;height:100%;object-fit:cover}
-.ba figcaption{
-  position:absolute;top:10px;left:10px;z-index:2;
-  background:rgba(0,0,0,.72);color:#fff;font-size:10.5px;font-weight:800;
-  letter-spacing:.1em;text-transform:uppercase;padding:4px 9px;border-radius:5px;
+.ba .lyr{position:absolute;inset:0}
+.ba .lyr img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.ba .lyr-before{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+.ba .tag{
+  position:absolute;top:10px;z-index:3;
+  font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+  padding:4px 9px;border-radius:5px;pointer-events:none;
 }
-.ba figure:last-child figcaption{left:auto;right:10px;background:var(--yellow);color:var(--ink)}
+.ba .tag-b{left:10px;background:rgba(0,0,0,.72);color:#fff}
+.ba .tag-a{right:10px;background:var(--yellow);color:var(--ink)}
+.ba .grip{
+  position:absolute;top:0;bottom:0;left:var(--x);z-index:4;
+  width:3px;margin-left:-1.5px;background:#fff;border:0;padding:0;
+  cursor:ew-resize;box-shadow:0 0 0 1px rgba(0,0,0,.25);
+}
+.ba .grip::after{
+  content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:38px;height:38px;border-radius:999px;background:#fff;
+  box-shadow:0 3px 12px rgba(0,0,0,.4);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 7l-5 5 5 5M14 7l5 5-5 5' fill='none' stroke='%230a0a0b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-size:19px 19px;background-position:center;background-repeat:no-repeat;
+}
+.ba .grip:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+/* The hint used to sit dead centre, which is exactly where the handle is: the handle cut
+   the words in half. Pinned to the bottom-left corner it stays clear of the handle wherever
+   the handle happens to be. */
+.ba .hint{
+  position:absolute;left:10px;bottom:10px;z-index:3;
+  background:rgba(0,0,0,.6);color:#fff;font-size:10.5px;font-weight:700;
+  letter-spacing:.04em;padding:4px 10px;border-radius:999px;pointer-events:none;
+  transition:opacity .25s;
+}
+.ba.touched .hint{opacity:0}
+.shots-hero .ba .hint{bottom:auto;top:46px}
+/* The after layer is full width but only the strip to the right of the handle is visible,
+   so its placeholder caption is centred in that strip rather than in the whole box -
+   otherwise half the words sit underneath the before photo. */
+.ba .lyr-after .slot{padding-left:calc(var(--x) + 14px)}
 .ba-tag{
   position:absolute;left:50%;bottom:-18px;transform:translateX(-50%);
   background:#fff;color:var(--ink);border-radius:10px;
@@ -202,8 +241,7 @@ section{padding-block:clamp(40px,6vw,72px)}
 @media(min-width:640px){.jobs{grid-template-columns:repeat(2,1fr)}}
 @media(min-width:1000px){.jobs{grid-template-columns:repeat(3,1fr)}}
 .job{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
-.job .ba{border-radius:0;background:var(--line)}
-.job .ba figure{aspect-ratio:3/2;background:#efefec}
+.job .ba{border-radius:0;background:#e9e9e6;aspect-ratio:3/2}
 .job-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px}
 .job-foot p{margin:.2rem 0 0;font-size:12px;color:var(--muted)}
 .price-tag{
@@ -322,18 +360,9 @@ body{padding-bottom:78px}
       </div>
 
       <div class="shots-hero">
-        <div class="ba">
-          <figure>
-            <figcaption>Before</figcaption>
-            <div class="slot">BEFORE photo<br>close-up of the scuffed bumper</div>
-          </figure>
-          <figure>
-            <figcaption>After</figcaption>
-            <img src="/gallery/insignia-finished-front.webp" alt="Front bumper after repair and respray at KITH Cars" width="640" height="480" loading="eager">
-          </figure>
-        </div>
+        <div class="ba" data-cmp><div class="lyr lyr-after"><img src="/gallery/insignia-finished-light.webp" alt="The same near-side headlight and wing, finished" loading="eager" width="900" height="675"></div><div class="lyr lyr-before"><img src="/gallery/insignia-masked-front.webp" alt="Vauxhall Insignia front end masked up in the booth" loading="eager" width="900" height="675"></div><span class="tag tag-b">In the booth</span><span class="tag tag-a">Finished</span><button class="grip" type="button" role="slider" aria-label="Drag to compare before and after" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></button><span class="hint">Drag to compare</span></div>
         <div class="ba-tag">
-          <small>Rear bumper scuff &middot; [Car model]</small>
+          <small>Front end respray &middot; Vauxhall Insignia</small>
           <b><s>&pound;[XXX]</s>&pound;[XXX]</b>
         </div>
       </div>
@@ -347,33 +376,12 @@ body{padding-bottom:78px}
         <p class="sec-sub">What our customers actually paid.</p>
       </div>
       <div class="jobs">
-        <article class="job">
-          <div class="ba"><figure><figcaption>Before</figcaption><div class="slot on-light">BEFORE</div></figure><figure><figcaption>After</figcaption><div class="slot on-light">AFTER</div></figure></div>
-          <div class="job-foot"><div><h3>Bumper corner scuff</h3><p>[Car model] &middot; Same day</p></div><span class="price-tag">&pound;[XXX]</span></div>
-        </article>
-        <article class="job">
-          <div class="ba"><figure><figcaption>Before</figcaption><div class="slot on-light">BEFORE</div></figure><figure><figcaption>After</figcaption><div class="slot on-light">AFTER</div></figure></div>
-          <div class="job-foot"><div><h3>Door scratch + respray</h3><p>[Car model] &middot; 1 day</p></div><span class="price-tag">&pound;[XXX]</span></div>
-        </article>
-        <article class="job">
-          <div class="ba"><figure><figcaption>Before</figcaption><div class="slot on-light">BEFORE</div></figure><figure><figcaption>After</figcaption><div class="slot on-light">AFTER</div></figure></div>
-          <div class="job-foot"><div><h3>Wing dent repair</h3><p>[Car model] &middot; 1 day</p></div><span class="price-tag">&pound;[XXX]</span></div>
-        </article>
-        <article class="job">
-          <div class="ba"><figure><figcaption>Before</figcaption><div class="slot on-light">BEFORE</div></figure><figure><figcaption>After</figcaption><div class="slot on-light">AFTER</div></figure></div>
-          <div class="job-foot"><div><h3>Alloy-side kerb scrape</h3><p>[Car model] &middot; Same day</p></div><span class="price-tag">&pound;[XXX]</span></div>
-        </article>
-        <article class="job">
-          <div class="ba">
-            <figure><figcaption>Before</figcaption><img src="/gallery/insignia-masked-front.webp" alt="Vauxhall Insignia front end masked up before respray" width="480" height="320" loading="lazy"></figure>
-            <figure><figcaption>After</figcaption><img src="/gallery/insignia-finished-front.webp" alt="Vauxhall Insignia front end after respray" width="480" height="320" loading="lazy"></figure>
-          </div>
-          <div class="job-foot"><div><h3>Full front bumper respray</h3><p>Vauxhall Insignia &middot; [X] days</p></div><span class="price-tag">&pound;[XXX]</span></div>
-        </article>
-        <article class="job">
-          <div class="ba"><figure><figcaption>Before</figcaption><div class="slot on-light">BEFORE</div></figure><figure><figcaption>After</figcaption><div class="slot on-light">AFTER</div></figure></div>
-          <div class="job-foot"><div><h3>Rear quarter scratch</h3><p>[Car model] &middot; 1 day</p></div><span class="price-tag">&pound;[XXX]</span></div>
-        </article>
+        <article class="job"><div class="ba" data-cmp><div class="lyr lyr-after"><div class="slot">AFTER photo<br>the same corner, repaired</div></div><div class="lyr lyr-before"><img src="/gallery/bumper-corner-before.webp" alt="Bumper corner scuff before repair at KITH Cars" loading="lazy" width="900" height="675"></div><span class="tag tag-b">Before</span><span class="tag tag-a">After</span><button class="grip" type="button" role="slider" aria-label="Drag to compare before and after" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></button><span class="hint">Drag to compare</span></div><div class="job-foot"><div><h3>Bumper corner scuff</h3><p>[Car model] &middot; [X] day</p></div><span class="price-tag">&pound;[XXX]</span></div></article>
+        <article class="job"><div class="ba" data-cmp><div class="lyr lyr-after"><div class="slot">AFTER photo<br>the same door, resprayed</div></div><div class="lyr lyr-before"><img src="/gallery/door-scratch-before.webp" alt="Door scratch + respray before repair at KITH Cars" loading="lazy" width="900" height="675"></div><span class="tag tag-b">Before</span><span class="tag tag-a">After</span><button class="grip" type="button" role="slider" aria-label="Drag to compare before and after" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></button><span class="hint">Drag to compare</span></div><div class="job-foot"><div><h3>Door scratch + respray</h3><p>[Car model] &middot; [X] day</p></div><span class="price-tag">&pound;[XXX]</span></div></article>
+        <article class="job"><div class="ba" data-cmp><div class="lyr lyr-after"><div class="slot">AFTER photo<br>the same wing, straightened and painted</div></div><div class="lyr lyr-before"><img src="/gallery/wing-dent-before.webp" alt="Wing dent repair before repair at KITH Cars" loading="lazy" width="900" height="675"></div><span class="tag tag-b">Before</span><span class="tag tag-a">After</span><button class="grip" type="button" role="slider" aria-label="Drag to compare before and after" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></button><span class="hint">Drag to compare</span></div><div class="job-foot"><div><h3>Wing dent repair</h3><p>[Car model] &middot; [X] day</p></div><span class="price-tag">&pound;[XXX]</span></div></article>
+        <article class="job"><div class="ba" data-cmp><div class="lyr lyr-after"><div class="slot">AFTER photo<br>the same arch, repaired</div></div><div class="lyr lyr-before"><img src="/gallery/wing-scrape-before.webp" alt="Arch kerb scrape before repair at KITH Cars" loading="lazy" width="900" height="675"></div><span class="tag tag-b">Before</span><span class="tag tag-a">After</span><button class="grip" type="button" role="slider" aria-label="Drag to compare before and after" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></button><span class="hint">Drag to compare</span></div><div class="job-foot"><div><h3>Arch kerb scrape</h3><p>[Car model] &middot; [X] day</p></div><span class="price-tag">&pound;[XXX]</span></div></article>
+        <article class="job"><div class="ba" data-cmp><div class="lyr lyr-after"><div class="slot">AFTER photo<br>the same bumper, resprayed</div></div><div class="lyr lyr-before"><img src="/gallery/bmw-bumper-before.webp" alt="Front bumper respray before repair at KITH Cars" loading="lazy" width="900" height="675"></div><span class="tag tag-b">Before</span><span class="tag tag-a">After</span><button class="grip" type="button" role="slider" aria-label="Drag to compare before and after" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></button><span class="hint">Drag to compare</span></div><div class="job-foot"><div><h3>Front bumper respray</h3><p>[Car model] &middot; [X] day</p></div><span class="price-tag">&pound;[XXX]</span></div></article>
+        <article class="job"><div class="ba" data-cmp><div class="lyr lyr-after"><div class="slot">AFTER photo<br>the same side, repaired</div></div><div class="lyr lyr-before"><img src="/gallery/door-dent-before.webp" alt="Door + sill scuff before repair at KITH Cars" loading="lazy" width="900" height="675"></div><span class="tag tag-b">Before</span><span class="tag tag-a">After</span><button class="grip" type="button" role="slider" aria-label="Drag to compare before and after" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></button><span class="hint">Drag to compare</span></div><div class="job-foot"><div><h3>Door + sill scuff</h3><p>[Car model] &middot; [X] day</p></div><span class="price-tag">&pound;[XXX]</span></div></article>
       </div>
     </div>
   </section>
@@ -459,6 +467,49 @@ body{padding-bottom:78px}
 <script src="/quote.js?v=2d9ac300"></script>
 <script src="/analytics.js?v=6d49f24f"></script>
 <script>
+(function () {
+  'use strict';
+  /* Before/after wipe. One handler covers mouse, pen and touch through pointer events, and
+     the handle is a real button so it is reachable by keyboard and announced as a slider. */
+  var cmps = document.querySelectorAll('[data-cmp]');
+  for (var i = 0; i < cmps.length; i++) (function (box) {
+    var grip = box.querySelector('.grip');
+    if (!grip) return;
+    var dragging = false;
+    function setTo(clientX) {
+      var r = box.getBoundingClientRect();
+      if (!r.width) return;
+      var pct = ((clientX - r.left) / r.width) * 100;
+      pct = pct < 0 ? 0 : pct > 100 ? 100 : pct;
+      box.style.setProperty('--x', pct.toFixed(2) + '%');
+      grip.setAttribute('aria-valuenow', Math.round(pct));
+      box.classList.add('touched');
+    }
+    box.addEventListener('pointerdown', function (e) {
+      dragging = true;
+      try { box.setPointerCapture(e.pointerId); } catch (x) {}
+      setTo(e.clientX);
+    });
+    box.addEventListener('pointermove', function (e) { if (dragging) { e.preventDefault(); setTo(e.clientX); } });
+    function stop(e) { dragging = false; try { box.releasePointerCapture(e.pointerId); } catch (x) {} }
+    box.addEventListener('pointerup', stop);
+    box.addEventListener('pointercancel', stop);
+    grip.addEventListener('keydown', function (e) {
+      var now = +grip.getAttribute('aria-valuenow') || 50, step = e.shiftKey ? 10 : 4, next;
+      if (e.key === 'ArrowLeft') next = now - step;
+      else if (e.key === 'ArrowRight') next = now + step;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = 100;
+      else return;
+      e.preventDefault();
+      next = next < 0 ? 0 : next > 100 ? 100 : next;
+      box.style.setProperty('--x', next + '%');
+      grip.setAttribute('aria-valuenow', next);
+      box.classList.add('touched');
+    });
+  })(cmps[i]);
+})();
+
 /* Days left in the campaign bar, worked out rather than typed, and the bar removes itself
    once the offer is over so the page cannot go on advertising an expired discount. */
 (function () {
