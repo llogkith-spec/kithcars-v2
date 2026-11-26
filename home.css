@@ -465,6 +465,12 @@ h3{font-size:1.2rem;font-weight:700}
 .bf-ticks li:before{content:"";position:absolute;left:0;top:.42em;width:15px;height:9px;
   border-left:2.5px solid #ffd166;border-bottom:2.5px solid #ffd166;transform:rotate(-45deg)}
 .bf-cta{display:flex;gap:12px;flex-wrap:wrap}
+/* The route through to the scuff and scratch offer page, under the buttons rather than beside
+   them: it is a second choice for a narrower job, not a third call to action competing with
+   the two above it. */
+.bf-also{margin:16px 0 0;font-size:.95rem;line-height:1.5;color:#aab0bb}
+.bf-also a{color:#fff;text-decoration:underline;text-underline-offset:3px}
+.bf-also a:hover{color:var(--yellow,#ffd400)}
 .bf-cta .btn{padding:15px 26px;font-size:1.02rem;font-weight:800;border-radius:999px;
   text-decoration:none;display:inline-block}
 .bf-cta .btn-primary{background:var(--red);color:#fff}
