@@ -24,7 +24,7 @@
     recovery:   { label: 'Recovery',   sub: 'Broken down, or needs collecting', cal: 'mechanical' },
     // Not priced from the rate card: a claim is handled, not quoted. This one collects the
     // incident and gets a callback booked, which is what a non-fault claim actually needs.
-    accident:   { label: 'Accident management', sub: 'Non-fault claim handled end to end', cal: 'bodywork' }
+    accident:   { label: 'Accident management', sub: 'Not your fault? Nothing for you to pay', cal: 'bodywork' }
   };
 
   /* Flows that have no rate-card price and go straight from the intake to taking details. */
@@ -377,18 +377,18 @@
        step go by without ever answering it, which reads as something skipped or missed rather
        than something not needed. It is dropped on those pages, and comes back the moment
        somebody uses Back to reach the chooser themselves. */
-    var pageFlow = root && root.dataset ? root.dataset.flow : '';
-    var hideFlow = pageFlow && FLOWS[pageFlow] && S.step !== 'flow';
-    var shown = STEPS.filter(function (s) {
-      return s !== 'done' && !(urgent && s === 'calendar') && !(urgent && s === 'estimate')
-        && !(hideFlow && s === 'flow');
-    });
+    /* One definition of which steps this flow has, shared with prevStep, so the bar and the Back
+       button can never disagree about where the customer is. */
+    var shown = shownSteps();
     // "How you want it done" is a second page of the same step, not a sixth dot on the bar: the
     // customer is still answering "the work", and a bar that grows mid-flow reads as going backwards.
     var i = shown.indexOf(S.step === 'options' ? 'build' : S.step);
     if (S.step === 'done') i = shown.length;
+    // On a claim the middle step is not "the work" - there is no work priced yet, there is an
+    // incident being taken down.
+    var label = function (s) { return (S.flow === 'accident' && s === 'build') ? 'What happened' : STEP_LABEL[s]; };
     return '<ol class="kq-steps">' + shown.map(function (s, n) {
-      return '<li class="' + (n < i ? 'done' : n === i ? 'on' : '') + '"><span>' + (n + 1) + '</span>' + STEP_LABEL[s] + '</li>';
+      return '<li class="' + (n < i ? 'done' : n === i ? 'on' : '') + '"><span>' + (n + 1) + '</span>' + label(s) + '</li>';
     }).join('') + '</ol>';
   }
 
@@ -421,25 +421,56 @@
           '" data-act="acc" data-v="' + key + ':' + o[0] + '">' + esc(o[1]) + '</button>';
       }).join('') + '</div>';
     }
-    var h = '<h2 class="kq-h">Tell us what happened</h2>' +
-      '<p class="kq-help">Four questions, then we ring you back. We are on no insurer&rsquo;s panel, ' +
-      'which means you choose who repairs the car &mdash; not them.</p>' +
-      row('Whose fault was it?', 'fault', [['theirs', 'Not my fault'], ['mine', 'My fault'], ['unsure', 'Not sure yet']]) +
-      row('Is the car drivable?', 'drivable', [['yes', 'Yes'], ['no', 'No']]) +
-      row('Do you need a car in the meantime?', 'replacement', [['yes', 'Yes'], ['no', 'No']]) +
-      row('Told your insurer yet?', 'reported', [['yes', 'Yes'], ['no', 'Not yet'], ['noclaim', 'Not claiming']]);
+    /* A claim is not quoted, so this screen says what it costs instead of what it costs.
+       Whose fault it was decides everything that follows, and it is the one thing we cannot
+       work out for them - so it is the one question, and then we want the phone number.
+       Drivable, replacement car and whether they have told their insurer were three more taps
+       standing between a person who has just been hit and somebody ringing them back; they are
+       quicker asked on the call, by someone who can act on the answer. */
+    var mine = a.fault === 'mine';
+    /* The cost line is a claim about non-fault claims, so it is not left standing over someone
+       who has just told us they are not sure yet. Unasked it is a question; answered it has to
+       match the answer. */
+    var h = '<h2 class="kq-h">' +
+        (mine ? 'We&rsquo;ll price the repair for you'
+         : a.fault === 'unsure' ? 'Let&rsquo;s find out where you stand'
+         : 'Not your fault? There&rsquo;s nothing for you to pay') + '</h2>' +
+      '<p class="kq-help">' +
+      (mine
+        ? 'An at-fault claim is a different thing, and we will be straight with you about it on the call. ' +
+          'We can also just quote you for the repair &mdash; often the better answer on a smaller job than ' +
+          'claiming and losing your no-claims.'
+        : (a.fault === 'unsure'
+          ? 'If it turns out the other driver was at fault, the costs go to their insurer rather than to ' +
+            'you &mdash; which is why there is no price on this screen. Our claims partner is the regulated ' +
+            'firm and confirms what applies once they have the facts.'
+          : 'When the other driver&rsquo;s insurer accepts liability the costs go to them rather than to you, ' +
+            'which is why there is no price on this screen. Our claims partner is the regulated firm and ' +
+            'confirms what applies once they have the facts.')) +
+      '</p>' +
+      row('Whose fault was it?', 'fault', [['theirs', 'Not my fault'], ['mine', 'My fault'], ['unsure', 'Not sure yet']]);
 
-    if (a.drivable === 'no') {
-      h += '<p class="kq-note">If the car cannot be driven we can collect it. Pick <b>Recovery</b> ' +
-        'instead if you need it moved today, or carry on here and we will sort collection on the call.</p>';
-    }
     if (a.fault === 'theirs') {
-      h += '<p class="kq-note">On a non-fault claim you are entitled to a like-for-like replacement ' +
-        'vehicle and your excess back. Both get missed if nobody asks for them. ' +
+      h += '<p class="kq-note">On a non-fault claim a like-for-like replacement vehicle and your excess ' +
+        'are usually recoverable from the other side. Nobody can promise either before the facts are ' +
+        'known, but both get missed if nobody asks for them. ' +
         '<a href="/non-fault-accident-what-to-do" target="_blank" rel="noopener">What to do next</a>.</p>';
     }
-    var ready = a.fault && a.drivable && a.replacement && a.reported;
-    return h + nav('flow', 'to-details', ready ? 'Next: your details' : 'Answer the four above', !ready);
+    if (mine) {
+      h += '<p class="kq-note">Want a price for the repair instead? ' +
+        '<button type="button" class="kq-link" data-act="flow" data-v="bodywork">Get a bodywork quote</button>.</p>';
+    }
+    if (a.fault === 'unsure') {
+      h += '<p class="kq-note">That is normal, and it does not hold anything up. Liability is settled ' +
+        'between the insurers on the facts, not by what either driver thought at the scene.</p>';
+    }
+    /* Kept out of the opening paragraph, which was five lines deep in a hero card before anyone
+       had been asked anything. It is a selling point, not a preamble, so it sits where it is
+       read after the decision rather than in front of it. */
+    h += '<p class="kq-small">We are on no insurer&rsquo;s panel &mdash; which is exactly why you can ' +
+      'choose who repairs the car, rather than being sent where they send you.</p>';
+    var ready = !!a.fault;
+    return h + nav('flow', 'to-details', ready ? 'Next: your number' : 'Pick one above', !ready);
   }
 
   /* ---------- step: the car ---------- */
@@ -465,15 +496,34 @@
        the customer to do something without telling them why, on the one step the whole funnel
        depends on. Once the car is known the heading goes back to naming the step, because by
        then the price has been promised and the question is whether we got the car right. */
+    /* The heading names the service they picked. Someone who taps "Bodywork & paint" in the hero
+       and then reads "Enter your reg for a price" has no confirmation that the tap did anything,
+       and the funnel looks identical whichever of the three they chose. Naming the service is
+       the receipt for the tap. */
+    var REG_H = {
+      bodywork:   'Enter your reg for a bodywork quote',
+      mechanical: 'Enter your reg for a servicing price',
+      tyres:      'Enter your reg for a tyre price',
+      tuning:     'Enter your reg for a tuning price',
+      recovery:   'Enter your reg and we&rsquo;ll come to you'
+    };
+    var REG_SUB = {
+      bodywork:   'Bumpers, panels, dents, scratches and paint.',
+      mechanical: 'Servicing, MOT, brakes and the quick jobs.',
+      tyres:      'Priced by your tyre size.',
+      tuning:     'Remaps, lowering and wheels.',
+      recovery:   'Tell us where the car is and we&rsquo;ll come out.'
+    };
     var heading = found ? (S.flow === 'tyres' ? 'Which car are the tyres for?' : 'Which car is it?')
       : S.manual ? 'Tell us about the car'
-      : 'Enter your reg for a price';
+      : (REG_H[S.flow] || 'Enter your reg for a price');
     var h = '<h2 class="kq-h">' + heading + '</h2>';
     if (!found && !S.manual) {
       /* The site stopped promising a price in seconds on 22 Nov, because details now come
          before the price. This label was the last place still promising it, and it sat on
          the first step of every funnel on the site. */
-      return h + '<form class="kq-reg" novalidate><label class="kq-label" for="kq-plate">A couple of minutes &mdash; no obligation</label>' +
+      return h + '<form class="kq-reg" novalidate><label class="kq-label" for="kq-plate">' +
+        (REG_SUB[S.flow] ? REG_SUB[S.flow] + ' A couple of minutes &mdash; no obligation' : 'A couple of minutes &mdash; no obligation') + '</label>' +
         '<div class="kq-plate"><span class="kq-gb">UK</span><input id="kq-plate" name="reg" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AB12 CDE" value="' + esc(S.reg) + '"/></div>' +
         /* With a campaign running, the discount belongs on the button people actually press.
            "Get my price" and "Get my 30% off price" ask for the same tap; only one of them
@@ -1852,20 +1902,33 @@
     // actually costed. No figures - that is the whole point of this step.
     var jobs = (S.lines || []).map(function (l) { return l && l.name; }).filter(Boolean);
     var jobText = jobs.length ? jobs.join(' · ') : 'Your job';
+    var FAULT_SAID = { theirs: 'Not your fault', mine: 'Your fault', unsure: 'Liability not settled yet' };
     var carLine = (!S.manual && v.make)
       ? '<div class="kq-car kq-car-sm"><div class="kq-car-plate">' + esc(v.registrationNumber || S.reg) + '</div><div><strong>' +
         esc([v.yearOfManufacture, title(v.make), S.model].filter(Boolean).join(' ')) + '</strong><span>' +
         esc(jobText) + '</span></div></div>'
+      /* On a claim there are no priced lines, so the old fallback read "Your job" - a placeholder
+         where the summary should be. Say back the one thing they did tell us. */
+      : (S.flow === 'accident' && S.acc && FAULT_SAID[S.acc.fault])
+      ? '<p class="kq-note">' + esc(FAULT_SAID[S.acc.fault]) + '. We&rsquo;ll take the rest on the call.</p>'
       : '<p class="kq-note">' + esc(jobText) + '</p>';
-    return '<h2 class="kq-h">Your price is ready</h2>' +
-      '<p class="kq-help">Tell us where to send it and we&rsquo;ll show you the figure on the next screen, ' +
-      'then follow it up with the full written estimate. No deposit, and nothing starts until you say so.</p>' +
+    /* "Your price is ready" is true of every flow but one. On a claim there is no price and
+       never was, so the same heading promised a figure that the next screen could not produce -
+       on the funnel belonging to the customer least able to shrug that off. */
+    var claim = S.flow === 'accident';
+    return '<h2 class="kq-h">' + (claim ? 'Where can we reach you?' : 'Your price is ready') + '</h2>' +
+      '<p class="kq-help">' + (claim
+        ? 'A name and a number is all we need. Someone here rings you back, takes the rest of the ' +
+          'details, and the claim goes to our partner from there. No cost to you for the call.'
+        : 'Tell us where to send it and we&rsquo;ll show you the figure on the next screen, ' +
+          'then follow it up with the full written estimate. No deposit, and nothing starts until you say so.') +
+      '</p>' +
       carLine +
       '<form class="kq-lead" novalidate><div class="kq-row">' +
       '<div><label class="kq-label" for="kq-name">Name</label><input class="kq-input" id="kq-name" value="' + esc(lead().name || '') + '" name="name" autocomplete="name" required maxlength="60"/></div>' +
       '<div><label class="kq-label" for="kq-phone">Mobile</label><input class="kq-input" id="kq-phone" value="' + esc(lead().phone || '') + '" name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="20"/></div></div>' +
       '<div class="kq-row"><div><label class="kq-label" for="kq-email">Email <span class="kq-opt">(optional)</span></label><input class="kq-input" id="kq-email" value="' + esc(lead().email || '') + '" name="email" type="email" autocomplete="email" maxlength="80"/></div>' +
-      '<div><label class="kq-label" for="kq-reg2">Reg</label><input class="kq-input" id="kq-reg2" name="reg" maxlength="10" value="' + esc((S.vehicle && S.vehicle.registrationNumber) || S.reg) + '"/></div></div>' +
+      '<div><label class="kq-label" for="kq-reg2">Reg' + (claim ? ' <span class="kq-opt">(if you have it)</span>' : '') + '</label><input class="kq-input" id="kq-reg2" name="reg" maxlength="10" value="' + esc((S.vehicle && S.vehicle.registrationNumber) || S.reg) + '"/></div></div>' +
       '<label class="kq-check"><input type="checkbox" name="collect"' + (lead().collect ? ' checked' : '') + ' data-act="collect-toggle"/> Please collect and return my car</label>' +
       collectUI() +
       '<button class="kq-btn kq-btn-main" type="submit">' + (callbackFlow() ? 'Send this and call me back' : 'Show me my price') + '</button>' +
@@ -2046,7 +2109,25 @@
       wantMot: !!S.wantMot,
       coupon: (S.day && S.time && !S.offerGone) ? { code: coupon().code, amount: coupon().amount, minSpend: coupon().min_spend } : null,
       priceBookVersion: C.version,
-      log: [{ at: new Date().toISOString(), by: 'Website', text: (S.flow === 'accident' ? ('ACCIDENT: ' + (S.acc.fault === 'theirs' ? 'non-fault' : S.acc.fault === 'mine' ? 'at fault' : 'liability unclear') + ', car ' + (S.acc.drivable === 'no' ? 'NOT drivable' : 'drivable') + ', ' + (S.acc.replacement === 'yes' ? 'needs a car' : 'no car needed') + ' - call back') : (S.flow === 'recovery' && S.rec.when === 'now') ? 'URGENT: needs recovery now, call straight back' : S.day && S.time ? 'HOT: accepted the range and booked ' + S.day + ' ' + S.time : 'Estimate sent, no slot picked') }]
+      /* The claim note says only what the customer was actually asked. It used to read
+         "car drivable, no car needed" off two questions the funnel no longer puts to them,
+         so every claim arrived at the desk stating two things nobody had said - and an adviser
+         ringing back would have taken them as answered. Anything not asked is left out, and
+         the adviser asks it on the call. */
+      log: [{ at: new Date().toISOString(), by: 'Website', text: (S.flow === 'accident'
+        ? ('ACCIDENT: ' + (S.acc.fault === 'theirs' ? 'non-fault' : S.acc.fault === 'mine' ? 'at fault' : 'liability unclear') +
+           (S.acc.drivable ? ', car ' + (S.acc.drivable === 'no' ? 'NOT drivable' : 'drivable') : '') +
+           (S.acc.replacement ? ', ' + (S.acc.replacement === 'yes' ? 'needs a car' : 'no car needed') : '') +
+           (S.acc.reported ? ', insurer ' + (S.acc.reported === 'yes' ? 'told' : S.acc.reported === 'noclaim' ? 'not claiming' : 'not told') : '') +
+           ' - call back.' +
+           ((!S.acc.drivable || !S.acc.replacement || !S.acc.reported)
+             ? ' Not asked online: ' + ['drivable', 'replacement car', 'insurer told']
+                 .filter(function (_, n) { return !([S.acc.drivable, S.acc.replacement, S.acc.reported][n]); })
+                 .join(', ') + ' - check on the call.'
+             : ''))
+        : (S.flow === 'recovery' && S.rec.when === 'now') ? 'URGENT: needs recovery now, call straight back'
+        : S.day && S.time ? 'HOT: accepted the range and booked ' + S.day + ' ' + S.time
+        : 'Estimate sent, no slot picked') }]
     };
   }
   /* The offer has a minimum spend. The estimate screen checked it; the done screen did not,
@@ -2135,10 +2216,25 @@
      the back button needs the same answer, and two copies of it would drift apart. */
   function shownSteps() {
     var urgent = callbackFlow();
+    /* The service chooser is dropped once the service is known, however it became known - a page
+       that declares its own flow, or a customer who tapped "Bodywork & paint" in the hero. The
+       funnel already skips that screen in both cases, so leaving it on the bar shows a step going
+       by that was never put to them. It comes back the moment somebody uses Back to reach it. */
     var pageFlow = root && root.dataset ? root.dataset.flow : '';
-    var hideFlow = pageFlow && FLOWS[pageFlow];
+    var hideFlow = (pageFlow && FLOWS[pageFlow]) || !!FLOWS[S.flow];
+    /* The accident flow is two screens: what happened, then how to reach you. It has no price
+       to show and no slot to pick, and it does not open on the registration either, so neither
+       the car step nor the service chooser belongs in its progress bar. A bar promising six
+       steps above a funnel that has two is its own small lie. */
+    var claim = S.flow === 'accident';
+    /* A step the customer is standing on is never filtered out, whatever the flow would
+       normally skip - otherwise the bar has no current step to light and Back has no index
+       to count from. */
     return STEPS.filter(function (s) {
-      return s !== 'done' && !(urgent && s === 'calendar') && !(urgent && s === 'estimate')
+      if (s === 'done') return false;
+      if (s === S.step) return true;
+      return !(urgent && s === 'calendar') && !(urgent && s === 'estimate')
+        && !(claim && (s === 'car' || s === 'flow'))
         && !(hideFlow && s === 'flow');
     });
   }
@@ -2148,7 +2244,11 @@
   function prevStep() {
     if (S.step === 'options') return 'build';
     var list = shownSteps(), i = list.indexOf(S.step);
-    return i > 0 ? list[i - 1] : 'car';
+    if (i > 0) return list[i - 1];
+    /* First step of this flow. On a claim that is the incident screen, and the only sensible
+       way back is the service chooser - the reg step is not part of this flow, so sending them
+       there would be inventing a step to go back to. */
+    return S.flow === 'accident' ? 'flow' : 'car';
   }
 
   function leadDelivered(res) {
@@ -2319,8 +2419,27 @@
     if (S.step === 'car') bindCar();
     if (S.step === 'build') bindBuild();
     if (S.step === 'details') bindDetails();
+    syncPills();
     if ((S.step === 'estimate' || S.step === 'details' || S.step === 'calendar') && !S.offerGone && S.expires) startTimer(); else clearInterval(TICK);
   }
+  /* The hero's service pills are tabs, not links: whichever flow the funnel is on is the one lit.
+     Without this the first pill is lit in the markup for ever, so a customer who taps "Accident
+     management" watches the card change while "Bodywork & paint" stays red - which reads as a
+     page that did not register the tap. The li keeps its own class for the page's own styling. */
+  function syncPills() {
+    /* Only the hero's tab row. Plenty of pages carry other [data-quote] buttons ("Price my
+       bodywork" in a section further down), and those are calls to action, not tabs - lighting
+       them would mark a button the customer is nowhere near. */
+    var pills = document.querySelectorAll('.pillars-mini [data-quote]');
+    if (!pills.length) return;
+    for (var i = 0; i < pills.length; i++) {
+      var p = pills[i], f = p.getAttribute('data-quote'), on = !!f && f === S.flow;
+      p.classList.toggle('on', on);
+      if (p.parentNode && p.parentNode.tagName === 'LI') p.parentNode.classList.toggle('lead', on);
+      if (p.hasAttribute('data-quote') && f) p.setAttribute('aria-current', on ? 'true' : 'false');
+    }
+  }
+
   /* The registration of the car we are actually holding - not S.reg, which the homepage hero box
      sets for itself before handing over, so a guard on S.reg compares a plate with itself. */
   function heldReg() {
@@ -2711,7 +2830,12 @@
     var f = t.dataset.quote;
     if (!C) { PENDING = { flow: f }; reveal(); return; }
     if (S.sent) { S.sent = false; S.lines = []; S.mech = []; S.body = {}; S.mark = {}; S.wheels = {}; S.expires = 0; S.offerGone = false; S.day = S.time = null; }
-    if (FLOWS[f]) { S.suggest = f; S.flow = f; S.step = (S.vehicle || S.manual) ? 'build' : 'car'; }
+    /* A claim is not quoted, so the accident flow does not open on a registration. Asking a
+       customer who has just been hit to find their V5 before anyone will speak to them is a
+       step that earns nothing: the reg is useful, but it is useful on the details screen,
+       where it sits beside the phone number as an optional box. */
+    if (f === 'accident') { S.suggest = f; S.flow = f; S.step = 'build'; }
+    else if (FLOWS[f]) { S.suggest = f; S.flow = f; S.step = (S.vehicle || S.manual) ? 'build' : 'car'; }
     else S.step = (S.vehicle || S.manual) ? 'flow' : 'car';
     save(); render();
     reveal();

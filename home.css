@@ -83,7 +83,10 @@ h3{font-size:1.2rem;font-weight:700}
 .pillars-mini{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 1.8rem;padding:0;list-style:none}
 .pillars-mini li a{display:inline-block;text-decoration:none;border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:7px 14px;font-weight:600;font-size:14px;background:rgba(255,255,255,.06)}
 .pillars-mini li a:hover{background:rgba(255,255,255,.14)}
-.pillars-mini li.lead a{background:var(--red);border-color:var(--red)}
+/* Lit by quote.js, which follows the funnel's own flow, so the lit pill is always the card the
+   customer is looking at. .lead is kept for any page that still sets it in the markup. */
+.pillars-mini li.lead a,.pillars-mini li a.on{background:var(--red);border-color:var(--red);color:#fff}
+.pillars-mini li a{transition:background .15s ease,border-color .15s ease}
 .trust{display:flex;flex-wrap:wrap;gap:10px 22px;font-size:14px;color:var(--on-ink-2);list-style:none;padding:0;margin:0}
 .trust b{color:#fff}
 .stars{color:#fbbf24;letter-spacing:1px}

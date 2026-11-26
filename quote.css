@@ -19,6 +19,10 @@
 #kq .kq-steps li.done{border-color:var(--ink);color:var(--text)}
 #kq .kq-steps li.done span{background:var(--ink);color:#fff}
 #kq .kq-label{display:block;font-weight:700;font-size:14px;margin:0 0 6px}
+/* A question asked straight after a paragraph of explanation needs air above it, or the two
+   run together and the question reads as the last line of the prose rather than the thing
+   being asked. */
+#kq .kq-help+.kq-label,#kq .kq-note+.kq-label{margin-top:18px}
 #kq .kq-opt{font-weight:500;color:var(--muted)}
 #kq .kq-help,.kq-note{color:var(--text-2);font-size:14.5px;margin:10px 0 0}
 #kq .kq-note{margin:0 0 16px;background:var(--paper-2);border-radius:10px;padding:12px 14px}
