@@ -553,3 +553,29 @@
   text-decoration:underline;text-underline-offset:3px;cursor:pointer;opacity:.75;
 }
 .kq-link-btn:hover{opacity:1}
+
+/* ---- "What the price covers" ----
+   Ten lines of reassurance used to sit between the figure and the buttons, at the one moment
+   the customer is deciding. None of it is something they must act on, so it folds away: the
+   two sentences that answer "is this the price?" stay out, the rest opens if they want it.
+   <details> rather than a script, so it still works with JavaScript broken and the text stays
+   in the page for search. */
+.kq-more{
+  margin:10px 0 0;border:1px solid var(--kq-line,#e6e6e3);border-radius:10px;
+  background:var(--kq-stone,#f7f7f5);overflow:hidden;
+}
+.kq-more > summary{
+  cursor:pointer;list-style:none;padding:11px 14px;
+  font-size:13.5px;font-weight:800;display:flex;align-items:center;gap:8px;
+}
+.kq-more > summary::-webkit-details-marker{display:none}
+.kq-more > summary::after{
+  content:"";margin-left:auto;width:8px;height:8px;flex:none;
+  border-right:2px solid currentColor;border-bottom:2px solid currentColor;
+  transform:rotate(45deg);transition:transform .15s ease;opacity:.55;
+}
+.kq-more[open] > summary::after{transform:rotate(-135deg)}
+.kq-more > summary:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+.kq-more-in{padding:0 14px 12px}
+.kq-more-in p{margin:0 0 .7rem;font-size:13.5px;line-height:1.6;opacity:.85}
+.kq-more-in p:last-child{margin-bottom:0}

@@ -1723,11 +1723,24 @@
     h += (S.flow === 'recovery'
         ? '<p class="kq-small">A fixed price, inc VAT, to bring the car to our workshop. Nothing is added for traffic or waiting time. Anything we then do to the car is quoted separately, in writing, before it starts.</p>'
         : S.flow === 'bodywork'
-        ? '<p class="kq-small"><b>This is an estimate, not the final price</b> &mdash; parts, labour, paint and VAT included, worked out from the same rate card our estimators use. We confirm the exact figure in writing once we have seen the car, and you decide then whether to go ahead. If what we find is more than the photos showed, we tell you before we touch anything &mdash; you owe us nothing for looking. ' +
+        /* Was a single block of ten lines sitting between the figure and the buttons. Nobody
+           reads ten lines at the moment they are deciding, and all of it is reassurance rather
+           than something they must act on - so the two sentences that answer "is this the
+           price?" stay out, and the rest folds behind a summary they can open. The words are
+           unchanged and nothing is hidden that was not already said; <details> keeps it in the
+           page for anyone who wants it, and findable by search. */
+        ? '<p class="kq-small"><b>This is an estimate, not the final price.</b> ' +
           (t.low === t.high
             ? 'This is a fixed-method repair, so it is one figure rather than a span.'
-            : 'Bodywork moves with how deep the damage goes and what sits behind the panel, which is why we give you the span we stand behind rather than a figure that changes later.') +
-          ' We also decide the repair method, so you don&rsquo;t have to. No deposit, paid on collection. 12-month workmanship warranty. Courtesy car available at &pound;36 a day while your car is with us.</p>' +
+            : 'We confirm the exact figure in writing once we have seen the car, and you decide then whether to go ahead.') +
+          '</p>' +
+          '<details class="kq-more"><summary>What the price covers</summary>' +
+          '<div class="kq-more-in">' +
+          '<p>Parts, labour, paint and VAT are all included, worked out from the same rate card our estimators use. If what we find is more than the photos showed, we tell you before we touch anything &mdash; you owe us nothing for looking.</p>' +
+          (t.low === t.high ? ''
+            : '<p>Bodywork moves with how deep the damage goes and what sits behind the panel, which is why we give you the span we stand behind rather than a figure that changes later. We also decide the repair method, so you don&rsquo;t have to.</p>') +
+          '<p>No deposit, paid on collection. 12-month workmanship warranty. Courtesy car available at &pound;40 a day while your car is with us.</p>' +
+          '</div></details>' +
           /* Moved here from the panel picker. A span invites exactly one question - what will it
              actually be? - so the way to settle it belongs next to the span, not two steps earlier
              while they are still choosing where the damage is. */

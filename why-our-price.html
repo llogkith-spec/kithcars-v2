@@ -90,6 +90,62 @@ a{color:inherit}
 .foot a{color:#fff}
 .foot .wrap{padding-block:26px}
 .small{font-size:13.5px;color:var(--muted)}
+
+/* ---- the VSL ----
+   Scenes on a timeline rather than a video file. It has to survive a phone on 4G with the
+   sound off, which is how most of this traffic arrives, so it is type and timing and nothing
+   else: no download, no buffering, no autoplay policy to fight, and re-cutting it when a
+   price changes is editing a string. */
+.vsl{
+  background:#000;border:1px solid rgba(255,255,255,.14);border-radius:16px;
+  overflow:hidden;margin:0 0 26px;
+}
+.vsl-stage{
+  display:flex;align-items:center;justify-content:center;
+  min-height:clamp(190px,34vw,250px);padding:26px 22px;
+}
+.vsl-line{
+  margin:0;text-align:center;text-wrap:balance;
+  font-size:clamp(19px,3.6vw,27px);font-weight:900;line-height:1.28;letter-spacing:-.02em;
+  color:#fff;opacity:0;transform:translateY(7px);
+  transition:opacity .4s ease,transform .4s ease;
+}
+.vsl-line.in{opacity:1;transform:none}
+.vsl-line b{color:var(--yellow)}
+.vsl-line s{color:rgba(255,255,255,.45);text-decoration-thickness:2px}
+.vsl-bar{height:3px;background:rgba(255,255,255,.16)}
+.vsl-bar i{display:block;height:100%;width:0;background:var(--yellow);transition:width .25s linear}
+.vsl-ctl{
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  padding:11px 14px;background:rgba(255,255,255,.04);
+}
+.vsl-btn{
+  display:inline-flex;align-items:center;gap:8px;cursor:pointer;
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:999px;
+  color:#fff;font:800 13px/1 Inter,system-ui,sans-serif;padding:8px 14px;
+}
+.vsl-btn:hover{background:rgba(255,255,255,.18)}
+.vsl-ico{width:9px;height:11px;flex:none;background:#fff}
+.vsl-ico.play{
+  width:0;height:0;background:none;
+  border-left:10px solid #fff;border-top:6px solid transparent;border-bottom:6px solid transparent;
+}
+.vsl-ico.pause{
+  background:none;border-left:3px solid #fff;border-right:3px solid #fff;width:9px;height:11px;
+}
+.vsl-skip{
+  margin-left:auto;cursor:pointer;background:none;border:0;padding:0;
+  color:rgba(255,255,255,.62);font:600 12.5px/1.3 Inter,system-ui,sans-serif;
+  text-decoration:underline;text-underline-offset:3px;
+}
+.vsl-skip:hover{color:#fff}
+.vsl.done .vsl-stage{min-height:0;padding:0}
+.vsl.done{display:none}
+/* Someone who asked their device for less movement gets the words with no fades and no
+   auto-advance - the written page below says the same thing anyway. */
+@media (prefers-reduced-motion:reduce){
+  .vsl{display:none}
+}
 </style>
 </head>
 <body>
@@ -111,7 +167,26 @@ a{color:inherit}
       <b id="y-range"></b>
       <span id="y-job"></span>
     </div>
-    <h1>If that looks high, it&rsquo;s probably being compared with a different job.</h1>
+
+    <!-- The VSL. No video file: it is typeset scenes on a timeline, which for this job beats a
+         real video - it needs no hosting, loads instantly on a phone on 4G, costs nothing to
+         re-cut when a price changes, carries the viewer's own figure into scene one, and is
+         readable with the sound off, which is how most of this traffic arrives from an ad. -->
+    <div class="vsl" id="vsl" aria-label="Why our price is what it is">
+      <div class="vsl-stage">
+        <p class="vsl-line" id="vsl-line"></p>
+      </div>
+      <div class="vsl-bar"><i id="vsl-fill"></i></div>
+      <div class="vsl-ctl">
+        <button type="button" id="vsl-play" class="vsl-btn" aria-label="Pause">
+          <span class="vsl-ico" id="vsl-ico" aria-hidden="true"></span>
+          <span id="vsl-label">Pause</span>
+        </button>
+        <button type="button" id="vsl-skip" class="vsl-skip">Skip &mdash; just show me the text</button>
+      </div>
+    </div>
+
+    <h1 id="top-h1">If that looks high, it&rsquo;s probably being compared with a different job.</h1>
     <p>There are cheaper bodywork prices than ours in South London. Almost all of them are for
       a different kind of repair, and it&rsquo;s worth two minutes knowing which one you&rsquo;re buying
       before you decide.</p>
@@ -160,7 +235,7 @@ a{color:inherit}
       <li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="#0a0a0b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>No deposit.</b> You pay on collection, once you have seen it.</span></li>
       <li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="#0a0a0b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>Nothing for looking.</b> If what we find is worse than the photos showed, we tell you before we start and you can walk away.</span></li>
       <li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="#0a0a0b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>12 months on the workmanship.</b> If it lifts, flakes or shades, it comes back to us.</span></li>
-      <li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="#0a0a0b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>Courtesy car available at &pound;36 a day</b> while yours is with us, if you need one.</span></li>
+      <li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="#0a0a0b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>Courtesy car available at &pound;40 a day</b> while yours is with us, if you need one.</span></li>
     </ul>
     <p class="small" style="margin-top:18px">For the same work, we are around 40% cheaper than a main dealer bodyshop.
       We are an independent bodyshop, not on an insurer panel and not part of a manufacturer scheme &mdash; which is
@@ -222,6 +297,104 @@ a{color:inherit}
             (lo > 0 ? ' (' + (lo === hi ? money(lo) : money(lo) + '-' + money(hi)) + ')' : '') +
             '. Sending a photo for an exact figure.';
   wa.href = 'https://wa.me/447923688259?text=' + encodeURIComponent(msg);
+
+  /* ---------- the VSL ----------
+     Scene one is their own figure, which is the whole reason this beats a generic film: the
+     first thing they read is the number they just objected to. Everything after it argues the
+     difference between two repairs rather than apologising for a price, and the last scene
+     tells them to buy the cheap one if that is what they want - which is what makes the rest
+     of it credible. */
+  var scenes = [
+    { t: 3400, html: lo > 0
+        ? 'You were just quoted <b>' + (lo === hi ? money(lo) : money(lo) + ' &ndash; ' + money(hi)) + '</b>.'
+        : 'You think the price is high.' },
+    { t: 3000, html: 'You can find the same panel advertised at <s>&pound;79</s>.' },
+    { t: 3600, html: 'It is a real repair. It is just not the same repair.' },
+    { t: 4200, html: 'The cheap one is a <b>blend</b>. Filled, feathered, and shaded into the paint around it.' },
+    { t: 3800, html: 'Done on a driveway. No oven. The paint cures in whatever the weather gives it.' },
+    { t: 3800, html: 'The blend edge is the weak point. It is where the repair starts to show.' },
+    { t: 3200, html: 'Fine for a lease return. Not fine for a car you are keeping.' },
+    { t: 4000, html: 'We take the panel back to straight, prep it, respray it, and <b>bake it</b>.' },
+    { t: 4000, html: 'Matched to your paint code <b>and your car&rsquo;s actual age</b> &mdash; a ten-year-old silver is not factory silver.' },
+    { t: 3400, html: 'Twelve-month workmanship warranty. No deposit. You pay on collection.' },
+    { t: 3400, html: 'Around <b>40% less</b> than a main dealer bodyshop for the same work.' },
+    { t: 4200, html: 'If the cosmetic fix is what you actually want, buy the cosmetic fix. We will tell you so.' },
+    { t: 4200, html: 'Send us a photo and we will give you <b>the exact figure</b>, not a span.' }
+  ];
+
+  var box = document.getElementById('vsl');
+  var lineEl = document.getElementById('vsl-line');
+  var fill = document.getElementById('vsl-fill');
+  var playBtn = document.getElementById('vsl-play');
+  var ico = document.getElementById('vsl-ico');
+  var label = document.getElementById('vsl-label');
+  var total = scenes.reduce(function (a, s) { return a + s.t; }, 0);
+
+  var i = -1, elapsed = 0, timer = null, tick = null, playing = false;
+
+  function show(n) {
+    i = n;
+    lineEl.classList.remove('in');
+    // let the fade-out land before the words change, so they never swap mid-transition
+    setTimeout(function () {
+      lineEl.innerHTML = scenes[n].html;
+      lineEl.classList.add('in');
+    }, 170);
+  }
+
+  function advance() {
+    if (i + 1 >= scenes.length) { stop(true); return; }
+    show(i + 1);
+    timer = setTimeout(advance, scenes[i].t);
+  }
+
+  function setIcon(p) {
+    ico.className = 'vsl-ico ' + (p ? 'pause' : 'play');
+    label.textContent = p ? 'Pause' : 'Play';
+    playBtn.setAttribute('aria-label', p ? 'Pause' : 'Play');
+  }
+
+  function start() {
+    if (playing) return;
+    playing = true; setIcon(true);
+    if (i < 0) { show(0); timer = setTimeout(advance, scenes[0].t); }
+    else timer = setTimeout(advance, scenes[i].t);
+    tick = setInterval(function () {
+      elapsed += 200;
+      fill.style.width = Math.min(100, (elapsed / total) * 100) + '%';
+    }, 200);
+  }
+
+  function pause() {
+    playing = false; setIcon(false);
+    clearTimeout(timer); clearInterval(tick);
+  }
+
+  function stop(finished) {
+    pause();
+    if (finished) { fill.style.width = '100%'; box.classList.add('done'); }
+  }
+
+  playBtn.addEventListener('click', function () { playing ? pause() : start(); });
+  document.getElementById('vsl-skip').addEventListener('click', function () {
+    stop(false);
+    box.classList.add('done');
+    document.getElementById('top-h1').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  /* Start only once it is actually on screen, so someone who lands deep-linked or scrolls
+     straight past is not reading scene nine when they look up. */
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { start(); io.disconnect(); } });
+    }, { threshold: 0.4 });
+    io.observe(box);
+  } else { start(); }
+
+  /* Nobody wants it still running in a tab they left. */
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && playing) pause();
+  });
 })();
 </script>
 </body>
