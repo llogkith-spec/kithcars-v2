@@ -151,7 +151,7 @@ const person=(p,n,show)=>[{type:'h',l:n,show},F(p+'Name','Full name','text',{sho
 const people=(p,label,cnt)=>[1,2,3].flatMap(i=>person(p+i,label+' '+i,d=>+(d[cnt]||0)>=i));
 
 const SSTEPS=[
- {t:'Start',h:'Before we start',lede:'We handle non-fault claims: we arrange your repairs and any replacement car, then recover the costs from the at-fault driver’s insurer.',q:[
+ {t:'Start',h:'Before we start',lede:'Take the details once and we pass the claim to our regulated claims partner, who handles it and tells you what you’re entitled to. We do the car: recovery, and the repair in our own Hackbridge bodyshop.',q:[
   F('nonfault','Was the accident the other driver’s fault?','choice',{o:['Yes','No','Not sure']}),
   {type:'note',show:d=>d.nonfault==='No',l:'We can only take on claims where the other driver was at fault. You can still carry on, or call us on 020 4629 9469 and we’ll talk through your repair options.'},
   F('filler','Who is filling this in?','choice',{o:['The customer','A KITH adviser on the phone'],show:()=>MODE==='staff'}),

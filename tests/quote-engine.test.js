@@ -76,20 +76,26 @@ t('a listed tyre size prices exactly, an unlisted one gives a range', () => {
   const modelled = E.tyrePrice(withList, { width: 225, profile: 45, rim: 17 }, 'mid');
   assert.ok(modelled.hi > modelled.lo); });
 t('labour-only tuning has no parts', () => { const r = E.priceJob(cat, 'coilovers', 'medium'); assert.deepStrictEqual(r.parts, [0, 0]); assert.ok(!r.dealer); });
-t('diagnose jobs have no price', () => assert.strictEqual(E.priceJob(cat, 'dpf', 'medium').low, undefined));
+/* Diagnostic jobs came out of the catalogue on 26 Nov 2026 - KITH does not take that work
+   any more, so the site must not quote for it. What remains unpriced is the photo job. */
+t('photo jobs have no price', () => assert.strictEqual(E.priceJob(cat, 'accident', 'medium').low, undefined));
+t('no diagnostic work is offered', () => {
+  const gone = ['dpf', 'egr', 'clutch', 'gearbox', 'cambelt', 'timing-chain', 'diagnostic'];
+  gone.forEach(id => assert.ok(!cat.jobs.some(j => j.id === id), id + ' is still in the catalogue'));
+  assert.ok(!cat.jobs.some(j => j.type === 'diagnose'), 'a diagnose job is still in the catalogue'); });
 t('every labour job prices on every band, low<high', () => {
   cat.jobs.filter(j => j.type === 'labour').forEach(j => Object.keys(cat.bands).forEach(b => {
     const r = E.priceJob(cat, j.id, b); assert.ok(r.low > 0 && r.high >= r.low, j.id + ' ' + b); })); });
 t('clampAi rejects wild AI numbers (falls back to price book)', () => {
-  assert.strictEqual(E.clampAi(cat, 'clutch', { hours: [0.1, 99], parts: [200, 400] }), null);
-  assert.strictEqual(E.clampAi(cat, 'timing-chain', { hours: [40, 60], parts: [1, 2] }), null); });
+  assert.strictEqual(E.clampAi(cat, 'brake-discs-front', { hours: [0.1, 99], parts: [120, 200] }), null);
+  assert.strictEqual(E.clampAi(cat, 'brake-discs-front', { hours: [1, 1.3], parts: [1, 2] }), null); });
 t('clampAi accepts sane numbers, cleans note and confidence', () => {
-  const c = E.clampAi(cat, 'clutch', { hours: [6.5, 8], parts: [500, 900], confidence: 'weird', note: '<b>x</b>' });
-  assert.deepStrictEqual(c.hours, [6.5, 8]); assert.strictEqual(c.confidence, 'medium'); assert.ok(!/[<>]/.test(c.note)); });
-t('clampAi widens a zero-width range', () => { const c = E.clampAi(cat, 'battery', { hours: [0.5, 0.5], parts: [150, 150] }); assert.ok(c.hours[1] > c.hours[0] && c.parts[1] > c.parts[0]); });
+  const c = E.clampAi(cat, 'brake-discs-front', { hours: [1.0, 1.3], parts: [120, 200], confidence: 'weird', note: '<b>x</b>' });
+  assert.deepStrictEqual(c.hours, [1.0, 1.3]); assert.strictEqual(c.confidence, 'medium'); assert.ok(!/[<>]/.test(c.note)); });
+t('clampAi widens a zero-width range', () => { const c = E.clampAi(cat, 'brake-discs-front', { hours: [1.0, 1.0], parts: [150, 150] }); assert.ok(c.hours[1] > c.hours[0] && c.parts[1] > c.parts[0]); });
 t('clampAi swaps reversed ranges and rejects garbage', () => {
-  assert.deepStrictEqual(E.clampAi(cat, 'battery', { hours: [0.6, 0.4], parts: [200, 150] }).hours, [0.4, 0.6]);
-  assert.strictEqual(E.clampAi(cat, 'battery', { hours: 'x', parts: [1, 2] }), null);
+  assert.deepStrictEqual(E.clampAi(cat, 'brake-discs-front', { hours: [1.2, 1.0], parts: [200, 150] }).hours, [1.0, 1.2]);
+  assert.strictEqual(E.clampAi(cat, 'brake-discs-front', { hours: 'x', parts: [100, 200] }), null);
   assert.strictEqual(E.clampAi(cat, 'mot', { hours: [1, 2], parts: [1, 2] }), null); });
 t('band guess', () => {
   assert.strictEqual(E.guessBand({ make: 'FORD', engineCapacity: 998 }), 'small');
@@ -133,11 +139,11 @@ t('dealer figure only when clearly dearer', () => {
     }
   }
   assert.ok(shown > 0, 'no job anywhere shows a dealer comparison - check the dealer rate'); });
-t('totals', () => { const l = [E.priceJob(cat, 'mot', 'small'), E.priceJob(cat, 'dpf', 'small'), E.priceJob(cat, 'tyres', 'small', { qty: 2 })];
+t('totals', () => { const l = [E.priceJob(cat, 'mot', 'small'), E.priceJob(cat, 'accident', 'small'), E.priceJob(cat, 'tyres', 'small', { qty: 2 })];
   const s = E.totals(l); assert.strictEqual(s.count, 2); assert.strictEqual(s.unpriced, 1); });
 console.log(n + ' tests passed');
 // print a sample price sheet for review
-for (const id of ['service-interim','service-full','brake-discs-front','clutch','cambelt','timing-chain','panel-front-bumper','panel-door'])
+for (const id of ['service-interim','service-full','service-major','brake-discs-front','brake-pads-front','panel-front-bumper','panel-door'])
   console.log(id.padEnd(20), Object.keys(cat.bands).map(b => { const r = E.priceJob(cat, id, b); return b + ' £' + r.low + '–£' + r.high + (r.dealer ? ' (dealer ~£' + r.dealer + ')' : ''); }).join(' | '));
 
 // booking calendar

@@ -1623,6 +1623,13 @@
       return brainCountdownView();
     }
     var t = S.totals, offer = coupon(), eligible = E.couponEligible(C, t, t.unpriced > 0) && !S.offerGone;
+    /* Whether the figure on screen is one number or a span. The bodywork copy below says
+       "this is a fixed-method repair, so it is one figure rather than a span", and that
+       sentence has to describe the headline the customer is looking at. Since 26 Nov the
+       headline can come from the Brain rather than the local lines, so testing the local
+       total would let the copy claim one figure while a range sits above it. Set from the
+       local total here, and corrected below once the shown figure is settled. */
+    var oneFigure = t.low === t.high;
     var h = '<div class="kq-result">';
     if (S.power) h += gauge(S.power);
     h += '<p class="kq-for">Your estimate for <strong>' + esc(vehicleName()) + '</strong>' + (S.vehicle && S.vehicle.registrationNumber ? ' <span class="kq-mini-plate">' + esc(S.vehicle.registrationNumber) + '</span>' : '') + '</p>' +
@@ -1671,6 +1678,7 @@
           if (l && l.id && String(l.id).indexOf('alloy') === 0 && typeof l.low === 'number') { shown.low += l.low; shown.high += l.high; }
         });
       }
+      oneFigure = shown.low === shown.high;
       var hLabel = 'Your estimate' + (!bRange && t.unpriced ? ' so far' : '');
       var hTag = bRange ? '<small class="kq-brain-tag">Priced using KITH’s live pricing system' + (bRange.allFirm ? ' (all lines firm from our history)' : '') + '</small>' : '';
       /* The full price above the discounted one, struck through, so the 30% is visible as a
@@ -1730,14 +1738,14 @@
            unchanged and nothing is hidden that was not already said; <details> keeps it in the
            page for anyone who wants it, and findable by search. */
         ? '<p class="kq-small"><b>This is an estimate, not the final price.</b> ' +
-          (t.low === t.high
+          (oneFigure
             ? 'This is a fixed-method repair, so it is one figure rather than a span.'
             : 'We confirm the exact figure in writing once we have seen the car, and you decide then whether to go ahead.') +
           '</p>' +
           '<details class="kq-more"><summary>What the price covers</summary>' +
           '<div class="kq-more-in">' +
           '<p>Parts, labour, paint and VAT are all included, worked out from the same rate card our estimators use. If what we find is more than the photos showed, we tell you before we touch anything &mdash; you owe us nothing for looking.</p>' +
-          (t.low === t.high ? ''
+          (oneFigure ? ''
             : '<p>Bodywork moves with how deep the damage goes and what sits behind the panel, which is why we give you the span we stand behind rather than a figure that changes later. We also decide the repair method, so you don&rsquo;t have to.</p>') +
           '<p>No deposit, paid on collection. 12-month workmanship warranty. Courtesy car available at &pound;40 a day while your car is with us.</p>' +
           '</div></details>' +
