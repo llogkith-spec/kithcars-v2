@@ -696,3 +696,30 @@ body{padding-bottom:0}
 @media (max-width:480px){
   .btn{white-space:normal;text-align:center;max-width:100%}
 }
+
+/* ---- "around 40% cheaper than a main dealer" ----
+   This was one sentence in body text, set no larger than the paragraph above it, in the one
+   block on the homepage that gives a reason to choose KITH over the dealer the car came from.
+   It is the strongest claim on the page and it was whispering. Now the number carries it: the
+   percentage at display size in the brand yellow, the comparison underneath at reading size,
+   and a rule down the left so the whole thing reads as a pulled-out claim rather than another
+   line of copy. */
+.vs-dealer{
+  margin:1.4rem 0 1.6rem;padding:2px 0 2px 18px;
+  border-left:4px solid var(--yellow,#ffd400);
+}
+.vs-fig{
+  margin:0;line-height:1.05;letter-spacing:-.035em;
+  font-weight:900;font-size:clamp(26px,4.4vw,40px);
+  text-wrap:balance;
+}
+.vs-fig b{
+  font-size:1.5em;font-weight:900;color:var(--yellow,#ffd400);
+  /* sits on its own optical baseline next to the smaller words either side */
+  line-height:1;
+}
+.vs-fig em{font-style:normal;font-weight:800;opacity:.92}
+.vs-sub{
+  margin:.5rem 0 0;max-width:46ch;
+  font-size:clamp(14.5px,1.5vw,16px);line-height:1.55;opacity:.8;
+}

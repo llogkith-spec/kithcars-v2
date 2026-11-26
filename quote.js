@@ -1863,9 +1863,10 @@
       '<button class="kq-btn kq-btn-main" type="submit">' + (callbackFlow() ? 'Send this and call me back' : 'Show me my price') + '</button>' +
       '<p class="kq-err" role="alert" hidden></p>' +
       '<p class="kq-small">We only use your details to arrange this job.</p></form>' +
-      // The price is no longer behind us, so Back goes to the job, which is the thing a customer
-      // at this step might actually want to change.
-      '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="build">Change the job</button></div>';
+      /* Was a single "Change the job", which skips past whatever step they were actually on -
+         on the homepage that jumps over the service step entirely. Back now goes back one, by
+         the same list the progress bar is drawn from, so the button matches the dots above it. */
+      '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="' + prevStep() + '">&larr; Back</button></div>';
   }
   /* On the booking step the service name and the car are the two things the customer is least
      unsure about - they have just chosen both - so that half of the strip was spending the best
@@ -2120,6 +2121,26 @@
     var s = names.slice(0, 2).join(' + ');
     if (names.length > 2) s += ' +' + (names.length - 2) + ' more';
     return s.slice(0, 90);
+  }
+
+  /* Which steps this flow actually shows, in order. The progress bar worked this out inline;
+     the back button needs the same answer, and two copies of it would drift apart. */
+  function shownSteps() {
+    var urgent = callbackFlow();
+    var pageFlow = root && root.dataset ? root.dataset.flow : '';
+    var hideFlow = pageFlow && FLOWS[pageFlow];
+    return STEPS.filter(function (s) {
+      return s !== 'done' && !(urgent && s === 'calendar') && !(urgent && s === 'estimate')
+        && !(hideFlow && s === 'flow');
+    });
+  }
+
+  /* The step before this one, whatever this flow leaves out. 'options' is a second page of the
+     build step rather than a step of its own, so back from there is build. */
+  function prevStep() {
+    if (S.step === 'options') return 'build';
+    var list = shownSteps(), i = list.indexOf(S.step);
+    return i > 0 ? list[i - 1] : 'car';
   }
 
   function leadDelivered(res) {

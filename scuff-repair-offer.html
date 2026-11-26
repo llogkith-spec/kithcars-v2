@@ -19,11 +19,15 @@
    The brief with the mockup was "good set up, not too much text", and that is the rule
    the page is held to: one claim per block, no paragraph where a line will do.
 
-   Everything written as [XXX] or [Car model] is a placeholder Logan fills in. They are
-   deliberately left looking unfinished rather than filled with plausible numbers - the
-   prices under "what our customers actually paid" have to be jobs that were actually
-   paid for, and the Google rating and review count have to be the real ones. Inventing
-   either would put a made-up figure in front of paying traffic.
+   The three job prices are KITH's own rate card, read out of quote-catalogue.json through
+   the quote engine at medium band, inc VAT - the same figures the funnel on this page
+   quotes. That is why the line under the heading says they come from the rate card rather
+   than "what our customers actually paid": these are prices, not invoice totals, and the
+   two are not the same claim. Give me the real invoiced figures and they go straight in.
+
+   The hero photo carries no price. The panel rates are known; what this particular Insignia
+   was charged is not, and a figure under one named car's photograph is a claim about that
+   job. Rating and review count are the real ones Logan confirmed: 4.9 from 199.
    =================================================================================== */
 :root{
   --ink:#0a0a0b;
@@ -369,7 +373,6 @@ section{padding-block:clamp(40px,6vw,72px)}
         <div class="ba" data-cmp><div class="lyr lyr-after"><img src="/gallery/insignia-finished-light.webp" alt="The same near-side headlight and wing, finished" loading="eager" width="900" height="1600"></div><div class="lyr lyr-before"><img src="/gallery/insignia-masked-front.webp" alt="Vauxhall Insignia front end masked up in the booth" loading="eager" width="900" height="1600"></div><span class="tag tag-b">In the booth</span><span class="tag tag-a">Finished</span><button class="grip" type="button" role="slider" aria-label="Drag to compare before and after" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></button><span class="hint">Drag to compare</span></div>
         <div class="ba-tag">
           <small>Front end respray &middot; Vauxhall Insignia</small>
-          <span class="ba-price"><s>&pound;[XXX]</s><b>&pound;[XXX]</b></span>
         </div>
         </div>
         <div class="trust">
@@ -385,14 +388,14 @@ section{padding-block:clamp(40px,6vw,72px)}
     <div class="wrap">
       <div class="sec-head">
         <h2>Real jobs. Real prices.</h2>
-        <p class="sec-sub">What our customers actually paid.</p>
+        <p class="sec-sub">Priced from the same rate card our estimators use. Inc VAT.</p>
       </div>
       <div class="jobs">
-        <article class="job"><div class="ba" data-cmp><div class="lyr lyr-after"><img src="/gallery/bumper-corner-illustration.webp" alt="Illustration of the panel repaired - not a photograph of this car" loading="lazy" width="900" height="900"></div><div class="lyr lyr-before"><img src="/gallery/bumper-corner-before.webp" alt="Bumper corner scuff repaired at KITH Cars, Hackbridge" loading="lazy" width="900" height="900"></div><span class="tag tag-b">Came in like this</span><span class="tag tag-a tag-ill">Illustration</span><button class="grip" type="button" role="slider" aria-label="Drag to compare" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></button><span class="hint">Drag to compare</span></div><div class="job-foot"><div><h3>Bumper corner scuff</h3><p>[Car model] &middot; [X] day</p></div><span class="price-tag">&pound;[XXX]</span></div></article>
+        <article class="job"><div class="ba" data-cmp><div class="lyr lyr-after"><img src="/gallery/bumper-corner-illustration.webp" alt="Illustration of the panel repaired - not a photograph of this car" loading="lazy" width="900" height="900"></div><div class="lyr lyr-before"><img src="/gallery/bumper-corner-before.webp" alt="Bumper corner scuff repaired at KITH Cars, Hackbridge" loading="lazy" width="900" height="900"></div><span class="tag tag-b">Came in like this</span><span class="tag tag-a tag-ill">Illustration</span><button class="grip" type="button" role="slider" aria-label="Drag to compare" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></button><span class="hint">Drag to compare</span></div><div class="job-foot"><div><h3>Bumper corner scuff</h3><p>Front bumper, light scuff</p></div><span class="price-tag">&pound;230</span></div></article>
         
         
-        <article class="job"><div class="ba" data-cmp><div class="lyr lyr-after"><img src="/gallery/wing-scrape-illustration.webp" alt="Illustration of the panel repaired - not a photograph of this car" loading="lazy" width="900" height="900"></div><div class="lyr lyr-before"><img src="/gallery/wing-scrape-before.webp" alt="Arch kerb scrape repaired at KITH Cars, Hackbridge" loading="lazy" width="900" height="900"></div><span class="tag tag-b">Came in like this</span><span class="tag tag-a tag-ill">Illustration</span><button class="grip" type="button" role="slider" aria-label="Drag to compare" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></button><span class="hint">Drag to compare</span></div><div class="job-foot"><div><h3>Arch kerb scrape</h3><p>[Car model] &middot; [X] day</p></div><span class="price-tag">&pound;[XXX]</span></div></article>
-        <article class="job"><div class="ba" data-cmp><div class="lyr lyr-after"><img src="/gallery/bmw-bumper-illustration.webp" alt="Illustration of the panel repaired - not a photograph of this car" loading="lazy" width="900" height="900"></div><div class="lyr lyr-before"><img src="/gallery/bmw-bumper-before.webp" alt="Front bumper respray repaired at KITH Cars, Hackbridge" loading="lazy" width="900" height="900"></div><span class="tag tag-b">Came in like this</span><span class="tag tag-a tag-ill">Illustration</span><button class="grip" type="button" role="slider" aria-label="Drag to compare" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></button><span class="hint">Drag to compare</span></div><div class="job-foot"><div><h3>Front bumper respray</h3><p>[Car model] &middot; [X] day</p></div><span class="price-tag">&pound;[XXX]</span></div></article>
+        <article class="job"><div class="ba" data-cmp><div class="lyr lyr-after"><img src="/gallery/wing-scrape-illustration.webp" alt="Illustration of the panel repaired - not a photograph of this car" loading="lazy" width="900" height="900"></div><div class="lyr lyr-before"><img src="/gallery/wing-scrape-before.webp" alt="Arch kerb scrape repaired at KITH Cars, Hackbridge" loading="lazy" width="900" height="900"></div><span class="tag tag-b">Came in like this</span><span class="tag tag-a tag-ill">Illustration</span><button class="grip" type="button" role="slider" aria-label="Drag to compare" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></button><span class="hint">Drag to compare</span></div><div class="job-foot"><div><h3>Arch kerb scrape</h3><p>Front wing, scuffed and scraped</p></div><span class="price-tag">&pound;180</span></div></article>
+        <article class="job"><div class="ba" data-cmp><div class="lyr lyr-after"><img src="/gallery/bmw-bumper-illustration.webp" alt="Illustration of the panel repaired - not a photograph of this car" loading="lazy" width="900" height="900"></div><div class="lyr lyr-before"><img src="/gallery/bmw-bumper-before.webp" alt="Front bumper respray repaired at KITH Cars, Hackbridge" loading="lazy" width="900" height="900"></div><span class="tag tag-b">Came in like this</span><span class="tag tag-a tag-ill">Illustration</span><button class="grip" type="button" role="slider" aria-label="Drag to compare" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></button><span class="hint">Drag to compare</span></div><div class="job-foot"><div><h3>Front bumper respray</h3><p>Front bumper, scuffed and resprayed</p></div><span class="price-tag">&pound;290</span></div></article>
         
       </div>
       <p class="ill-note">The &ldquo;illustration&rdquo; side of each slider is a computer-generated image showing the kind of finish the repair is aimed at. It is not a photograph of that car after the work. The &ldquo;came in like this&rdquo; side is a real photograph of a real job.</p>
@@ -459,7 +462,7 @@ section{padding-block:clamp(40px,6vw,72px)}
 
 
 <script src="/quote-engine.js?v=a3f28398"></script>
-<script src="/quote.js?v=921c43cb"></script>
+<script src="/quote.js?v=dd9e3eaf"></script>
 <script src="/analytics.js?v=8f375c14"></script>
 <script>
 (function () {
