@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Why our price is what it is | KITH Cars, Hackbridge</title>
+<meta name="description" content="What a KITH bodywork price actually covers, and why a cheaper quote is usually a different job. Hackbridge SM6.">
+<meta name="robots" content="noindex,follow">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
+<style>
+:root{
+  --ink:#0a0a0b; --ink-2:#17171a; --yellow:#ffd400; --red:#e01b24; --red-dark:#b8141c;
+  --green:#25d366; --paper:#fff; --stone:#f4f4f2; --line:#e6e6e3; --muted:#6b6b72;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font:400 16px/1.65 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{
+  max-width:760px;margin:0 auto;
+  padding-left:max(18px,env(safe-area-inset-left,0px));
+  padding-right:max(18px,env(safe-area-inset-right,0px));
+}
+section{padding-block:clamp(34px,5vw,56px)}
+h1,h2,h3{letter-spacing:-.02em;line-height:1.1;margin:0 0 .5em;text-wrap:balance}
+h1{font-size:clamp(28px,5.4vw,42px);font-weight:900}
+h2{font-size:clamp(21px,3.4vw,27px);font-weight:900;margin-top:0}
+p{margin:0 0 1rem}
+a{color:inherit}
+
+/* ---- header ---- */
+.hd{background:var(--ink);color:#fff}
+.hd-in{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-block:14px}
+.logo{font-weight:900;letter-spacing:-.03em;font-size:19px;text-decoration:none;color:#fff}
+.logo i{color:var(--yellow);font-style:normal}
+.hd-wa{display:inline-flex;align-items:center;gap:7px;font-weight:800;font-size:15px;text-decoration:none;color:#fff}
+.hd-wa svg{width:19px;height:19px;flex:none;fill:var(--green)}
+
+/* ---- the figure they walked in with ---- */
+.top{background:var(--ink);color:#fff;padding-block:clamp(26px,4.5vw,44px)}
+.top h1{color:#fff}
+.yours{
+  display:inline-flex;flex-direction:column;gap:2px;margin:0 0 18px;
+  padding:12px 18px;border-radius:12px;background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.14);
+}
+.yours small{font-size:11.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--yellow)}
+.yours b{font-size:clamp(22px,4vw,30px);font-weight:900;letter-spacing:-.02em}
+.yours span{font-size:13.5px;color:rgba(255,255,255,.72)}
+.top p{color:rgba(255,255,255,.82);max-width:56ch}
+
+/* ---- the comparison ---- */
+.two{display:grid;gap:14px}
+@media(min-width:680px){.two{grid-template-columns:1fr 1fr}}
+.card{border:1px solid var(--line);border-radius:14px;padding:20px 20px 6px}
+.card h3{font-size:17px;margin-bottom:.35em}
+.card .kind{
+  font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);margin:0 0 10px;
+}
+.card ul{margin:0;padding-left:18px}
+.card li{margin:0 0 .5rem;font-size:14.5px;line-height:1.55}
+.card-them{background:var(--stone)}
+.card-us{border-color:var(--ink);border-width:2px}
+.card-us .kind{color:var(--ink)}
+
+/* ---- plain list of what is in the figure ---- */
+.inc{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.inc li{display:flex;gap:11px;align-items:flex-start;font-size:15.5px}
+.inc b{flex:none;color:var(--ink)}
+.inc .tick{flex:none;width:21px;height:21px;margin-top:1px}
+
+/* ---- close ---- */
+.close{background:var(--stone);border-radius:16px;padding:clamp(22px,3.5vw,32px);margin-top:8px}
+.btns{display:grid;gap:11px;margin:18px 0 0}
+@media(min-width:560px){.btns{grid-template-columns:1fr 1fr}}
+.btn{
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  min-height:56px;padding:14px 18px;border-radius:12px;border:2px solid transparent;
+  font-weight:800;font-size:16px;text-decoration:none;cursor:pointer;line-height:1.3;
+}
+.btn-main{background:var(--red);border-color:var(--red);color:#fff}
+.btn-main:hover{background:var(--red-dark);border-color:var(--red-dark)}
+.btn-wa{background:var(--green);border-color:var(--green);color:#06301a}
+.btn-ghost{background:#fff;border-color:var(--ink);color:var(--ink)}
+.back{display:inline-block;margin-top:16px;font-size:14px;opacity:.75}
+.foot{background:var(--ink);color:rgba(255,255,255,.7);font-size:13.5px}
+.foot a{color:#fff}
+.foot .wrap{padding-block:26px}
+.small{font-size:13.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<header class="hd">
+  <div class="wrap hd-in">
+    <a class="logo" href="/">KITH <i>CARS</i></a>
+    <a class="hd-wa" href="https://wa.me/447923688259">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15l-1.3 4.7 4.8-1.3A10 10 0 1 0 12 2zm5.8 14.2c-.2.7-1.2 1.3-1.9 1.4-.5.1-1.1.1-1.8-.1a14 14 0 0 1-6.5-5.7c-.5-.8-.8-1.7-.8-2.5 0-.9.4-1.6.9-2 .2-.2.4-.2.6-.2h.4c.2 0 .4 0 .6.4l.8 2c.1.2 0 .4-.1.5l-.4.5c-.1.2-.3.3-.1.6.5.9 1.1 1.6 1.9 2.2.3.2.5.2.7 0l.7-.8c.2-.2.3-.2.5-.1l1.9.9c.2.1.4.2.4.3.1.2.1.6 0 1z"/></svg>
+      07923 688259
+    </a>
+  </div>
+</header>
+
+<section class="top">
+  <div class="wrap">
+    <div class="yours" id="yours" hidden>
+      <small>Your estimate</small>
+      <b id="y-range"></b>
+      <span id="y-job"></span>
+    </div>
+    <h1>If that looks high, it&rsquo;s probably being compared with a different job.</h1>
+    <p>There are cheaper bodywork prices than ours in South London. Almost all of them are for
+      a different kind of repair, and it&rsquo;s worth two minutes knowing which one you&rsquo;re buying
+      before you decide.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>The two ways a scuff gets fixed</h2>
+    <p class="small">Both are legitimate. They are not the same job and they do not last the same.</p>
+    <div class="two">
+      <article class="card card-them">
+        <p class="kind">The cheaper quote</p>
+        <h3>A localised cosmetic blend</h3>
+        <ul>
+          <li>Usually done on a driveway or in a car park, often from a van.</li>
+          <li>The damaged area is filled and the colour is blended into the paint around it, rather than the panel being refinished.</li>
+          <li>No oven, so the paint cures in the open air at whatever temperature the day gives it.</li>
+          <li>Quick and cheap, and genuinely fine for a light mark you want gone before you hand a lease car back.</li>
+          <li>The blend edge is the weak point. It can flatten off or shade differently as it weathers, and it is usually where the repair starts to show.</li>
+        </ul>
+      </article>
+      <article class="card card-us">
+        <p class="kind">What we quoted you</p>
+        <h3>The panel straightened and repainted</h3>
+        <ul>
+          <li>Done in our unit in Hackbridge, not on a driveway.</li>
+          <li>Any dent is straightened first. We don&rsquo;t do paintless dent removal &mdash; the panel gets pulled straight and then painted properly.</li>
+          <li>Prepped, primed and resprayed, then baked, so the paint cures hard rather than drying in the weather.</li>
+          <li>Colour matched to your car&rsquo;s paint code and its actual age, because a ten-year-old silver is not the silver it left the factory as.</li>
+          <li>Carries a <b>12-month workmanship warranty</b>.</li>
+        </ul>
+      </article>
+    </div>
+    <p class="small" style="margin-top:16px">We only do the second one. That is the whole reason our number is the number it is &mdash;
+      it is not the same work priced higher.</p>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <h2>What&rsquo;s already in that figure</h2>
+    <ul class="inc">
+      <li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="#0a0a0b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>VAT, parts, paint and labour.</b> Not a figure that grows once it is in.</span></li>
+      <li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="#0a0a0b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>A written price before anything is touched.</b> We look at the car, confirm the figure, and you decide then.</span></li>
+      <li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="#0a0a0b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>No deposit.</b> You pay on collection, once you have seen it.</span></li>
+      <li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="#0a0a0b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>Nothing for looking.</b> If what we find is worse than the photos showed, we tell you before we start and you can walk away.</span></li>
+      <li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="#0a0a0b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>12 months on the workmanship.</b> If it lifts, flakes or shades, it comes back to us.</span></li>
+      <li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="#0a0a0b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>Courtesy car available at &pound;36 a day</b> while yours is with us, if you need one.</span></li>
+    </ul>
+    <p class="small" style="margin-top:18px">For the same work, we are around 40% cheaper than a main dealer bodyshop.
+      We are an independent bodyshop, not on an insurer panel and not part of a manufacturer scheme &mdash; which is
+      a large part of why.</p>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="close">
+      <h2 style="margin-bottom:.3em">Not sure the range is right for your car?</h2>
+      <p>Send us a photo. We will come back with the exact figure for your panel rather than a span,
+        and tell you honestly if a cheaper cosmetic repair would do the job you actually want doing.</p>
+      <div class="btns">
+        <a class="btn btn-wa" id="wa" href="https://wa.me/447923688259">Send a photo on WhatsApp</a>
+        <a class="btn btn-main" href="/scuff-repair-offer.html#book">Book it in anyway</a>
+      </div>
+      <div class="btns" style="margin-top:11px;grid-template-columns:1fr">
+        <a class="btn btn-ghost" href="tel:+442046299469">Or call 020 4629 9469</a>
+      </div>
+      <a class="back" href="javascript:history.back()">&larr; Back to my estimate</a>
+      <p class="small" style="margin:18px 0 0">Mon&ndash;Fri 8am&ndash;8pm &middot; Sat 8am&ndash;5pm &middot;
+        Unit 1 Soho Mills, London Road, Hackbridge SM6 7HN &middot; 4.9 from 199 Google reviews</p>
+    </div>
+  </div>
+</section>
+
+<footer class="foot">
+  <div class="wrap">
+    KITH Cars Garage &amp; Bodyshop &middot; Unit 1 Soho Mills, London Road, Hackbridge SM6 7HN &middot;
+    <a href="tel:+442046299469">020 4629 9469</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+  /* The funnel hands over the figure and the job in the query string, so this page can talk
+     about their number instead of a generic one. Everything here is decoration: with no
+     parameters, or with junk in them, the block simply stays hidden and the page still reads.
+     Nothing is trusted into the DOM as markup - textContent only - because these values
+     arrive from a URL anyone can edit. */
+  var q = new URLSearchParams(location.search);
+  var lo = parseInt(q.get('lo'), 10), hi = parseInt(q.get('hi'), 10);
+  var job = (q.get('job') || '').slice(0, 90);
+
+  function money(n) { return '£' + n.toLocaleString('en-GB'); }
+
+  if (lo > 0 && hi >= lo && hi < 100000) {
+    document.getElementById('y-range').textContent = lo === hi ? money(lo) : money(lo) + ' – ' + money(hi);
+    if (job) document.getElementById('y-job').textContent = job;
+    document.getElementById('yours').hidden = false;
+  }
+
+  /* Carry the job into the WhatsApp message so Logan is not asking what it is about. */
+  var wa = document.getElementById('wa');
+  var msg = 'Hi KITH, I had a price on your website' +
+            (job ? ' for ' + job : '') +
+            (lo > 0 ? ' (' + (lo === hi ? money(lo) : money(lo) + '-' + money(hi)) + ')' : '') +
+            '. Sending a photo for an exact figure.';
+  wa.href = 'https://wa.me/447923688259?text=' + encodeURIComponent(msg);
+})();
+</script>
+</body>
+</html>

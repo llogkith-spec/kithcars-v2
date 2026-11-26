@@ -10,7 +10,7 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
-<link rel="stylesheet" href="/quote.css?v=62aa7ebf">
+<link rel="stylesheet" href="/quote.css?v=ccee8b1e">
 
 <style>
 /* ===================================================================================
@@ -186,6 +186,15 @@ h3{margin:0;font-weight:800;font-size:1rem;letter-spacing:-.01em}
 .job .ba .tag{font-size:9.5px;letter-spacing:.06em;padding:3px 7px;top:8px}
 .job .ba .tag-b{left:8px}
 .job .ba .tag-a{right:8px}
+/* A third of a 700px page is a 213px photo, and the two tags together need more than that at
+   the size above. One tier tighter below 900 keeps them apart rather than letting the longer
+   one run under the shorter. Same words at every width - no second copy of the text to render
+   twice if the stylesheet is ever late. */
+@media(max-width:900px){
+  .job .ba .tag{font-size:8.5px;letter-spacing:.02em;padding:3px 6px;top:7px}
+  .job .ba .tag-b{left:7px}
+  .job .ba .tag-a{right:7px}
+}
 .ba .grip{
   position:absolute;top:0;bottom:0;left:var(--x);z-index:4;
   width:3px;margin-left:-1.5px;background:#fff;border:0;padding:0;
@@ -245,11 +254,23 @@ section{padding-block:clamp(40px,6vw,72px)}
 .stone{background:var(--stone)}
 
 /* ---- real jobs grid ---- */
-/* Fit by the width actually available, not by a viewport breakpoint. The hard 1000px rule
-   meant the three cards broke to 2 + 1 in anything narrower - a side-by-side preview pane, a
-   tablet, a half-screen window - even with room for three. auto-fit packs as many 220px
-   columns as fit, so three sit together from about 700px up, two below that, one on a phone. */
-.jobs{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+/* Three across, and three across is the point: the section only works as a row you read
+   left to right. auto-fit was still dropping one card onto its own line in a preview pane or
+   a half-screen window, because it packs by a minimum width rather than by a count. An
+   explicit three columns from 640px up holds the row together everywhere but a phone, where
+   one card at full width is right anyway. minmax(0,1fr) rather than 1fr so a long job title
+   cannot push a column wider than its share. */
+.jobs{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:640px){.jobs{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
+@media(min-width:1000px){.jobs{gap:16px}}
+
+/* At a third of a narrow page the title and the price tag will not sit side by side, so the
+   foot stacks and the price moves under the title instead of squeezing it. */
+@media(min-width:640px) and (max-width:860px){
+  .jobs .job-foot{flex-direction:column;align-items:flex-start;gap:8px}
+  .jobs .job-foot h3{font-size:15px}
+  .jobs .price-tag{align-self:flex-start}
+}
 .job{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
 .job .shot{position:relative;aspect-ratio:3/2;background:#e9e9e6;overflow:hidden}
 .job .shot img{width:100%;height:100%;object-fit:cover;display:block}
@@ -438,7 +459,7 @@ section{padding-block:clamp(40px,6vw,72px)}
 
 
 <script src="/quote-engine.js?v=a3f28398"></script>
-<script src="/quote.js?v=1e530c40"></script>
+<script src="/quote.js?v=dd135f17"></script>
 <script src="/analytics.js?v=8f375c14"></script>
 <script>
 (function () {

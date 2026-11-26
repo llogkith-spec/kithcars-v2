@@ -530,3 +530,26 @@
 
 /* The pre-campaign price, struck through beside what they will actually pay. */
 #kq .kq-was{opacity:.62;font-weight:600;margin-right:.45rem;text-decoration-thickness:2px}
+
+/* ---- "Happy with that range?" ----
+   The estimate used to end in two buttons side by side that both meant go on: Change the job,
+   and Book this in. The person who thinks the figure is too high was offered neither, so they
+   took the only other option on the screen, which was the tab close. The fork asks them
+   directly, gives the objection a real button rather than a grey link, and keeps Change the
+   job for what it is actually for - picking the wrong panel. */
+.kq-ask{
+  margin:22px 0 10px;text-align:center;
+  font-size:17px;font-weight:800;letter-spacing:-.01em;
+}
+.kq-fork{display:grid;gap:10px}
+@media(min-width:560px){.kq-fork{grid-template-columns:1fr 1fr;align-items:stretch}}
+.kq-fork .kq-btn{width:100%;min-height:54px;white-space:normal;line-height:1.3}
+/* The honest answer is not a dead end, so it does not look like one: same size as Yes, just
+   quieter. A refusal styled as a tiny grey link tells people it is the wrong answer. */
+.kq-fork .kq-btn-ghost{font-weight:700}
+.kq-change{text-align:center;margin:14px 0 0}
+.kq-link-btn{
+  background:none;border:0;padding:0;font:inherit;color:inherit;
+  text-decoration:underline;text-underline-offset:3px;cursor:pointer;opacity:.75;
+}
+.kq-link-btn:hover{opacity:1}

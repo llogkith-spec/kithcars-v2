@@ -1738,8 +1738,21 @@
             : '')
         : '<p class="kq-small">Includes VAT, parts and labour, and it&rsquo;s worked out with the same pricing rules our estimators use, so <b>your job will land inside this range</b>. Book in and we&rsquo;ll send the exact figure for your reg in writing before any work starts. If anything we find changes it, you decide whether to go ahead, and you owe us nothing for looking. 3-month workmanship warranty.</p>') +
       '</div>' +
-      '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="build">Change the job</button>' +
-      '<button type="button" class="kq-btn kq-btn-main" data-act="to-slot">' + (eligible ? 'Book and save ' + money(offer.amount) : 'Book this in') + '</button></div>' +
+      /* Ask the question the figure actually raises. Two buttons that both mean "go on" leave
+         the person who thinks the range is too high with nowhere to go but the back button and
+         the tab close, and that is the majority of the people who see a price and do not book.
+         So: does this work for you? Yes goes to the calendar. No goes to a page that answers
+         the objection rather than losing them, carrying the figure and the job with it so the
+         page can speak to their number rather than a generic one. "Change the job" stays, in
+         the quietest weight, for the person who simply picked the wrong panel. */
+      '<p class="kq-ask">Happy with that range?</p>' +
+      '<div class="kq-fork">' +
+        '<button type="button" class="kq-btn kq-btn-main" data-act="to-slot">' +
+          (eligible ? 'Yes &mdash; book and save ' + money(offer.amount) : 'Yes &mdash; book this in') +
+        '</button>' +
+        '<button type="button" class="kq-btn kq-btn-ghost" data-act="too-much">It&rsquo;s more than I expected</button>' +
+      '</div>' +
+      '<p class="kq-small kq-change"><button type="button" class="kq-link-btn" data-act="back" data-v="build">Change the job</button></p>' +
       /* Was a thin line of grey text under the buttons. The people who reach a price and
          do not book are overwhelmingly the ones with a question the page has not answered, and
          they want a human now rather than a form. Given the weight it deserves. */
@@ -2086,6 +2099,16 @@
 
      Only 'sent' counts. 'disabled', 'not connected' and 'failed 500' are all failures to
      deliver, whatever they say about why. */
+  /* The job in one short line, for the objection page's heading. Trimmed because it travels
+     in a URL and the page only needs enough to prove it knows what they asked for. */
+  function jobSummary() {
+    var names = (S.lines || []).map(function (l) { return l.name; }).filter(Boolean);
+    if (!names.length) return '';
+    var s = names.slice(0, 2).join(' + ');
+    if (names.length > 2) s += ' +' + (names.length - 2) + ' more';
+    return s.slice(0, 90);
+  }
+
   function leadDelivered(res) {
     if (!res) return false;
     return res.emailed === 'sent' || res.crm === 'sent' || res.inbox === 'sent';
@@ -2536,6 +2559,17 @@
     else if (a === 'to-slot') {
       track('quote_book_click', { value: S.totals ? S.totals.low : 0, currency: 'GBP', flow: S.flow });
       go('calendar');
+    }
+    /* The price objection, handled rather than lost. They go to a page that answers it, and
+       the figure and the job go with them in the URL so that page can talk about their number
+       and their panel instead of a generic one. Their answers stay in sessionStorage under the
+       same key, so Back returns them to this exact estimate rather than an empty funnel. */
+    else if (a === 'too-much') {
+      var t = S.totals || {};
+      track('quote_price_objection', { value: t.low || 0, currency: 'GBP', flow: S.flow });
+      save();
+      var q = ['lo=' + (t.low || ''), 'hi=' + (t.high || ''), 'job=' + encodeURIComponent(jobSummary())];
+      location.href = '/why-our-price.html?' + q.join('&');
     }
     else if (a === 'day') { S.day = v; S.time = null; save(); render(); }
     else if (a === 'time') { S.time = v; save(); render(); }
