@@ -143,7 +143,7 @@ h3{margin:0;font-weight:800;font-size:1rem;letter-spacing:-.01em}
 .wa-btn:hover{background:rgba(37,211,102,.16)}
 
 .trust{
-  display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:16px;
+  display:flex;flex-wrap:wrap;justify-content:center;gap:10px 18px;margin-top:40px;
   font-size:13px;font-weight:600;color:rgba(255,255,255,.78);
 }
 .trust span{display:inline-flex;align-items:center;gap:6px}
@@ -151,6 +151,9 @@ h3{margin:0;font-weight:800;font-size:1rem;letter-spacing:-.01em}
 
 /* ---- hero before/after ---- */
 .shots-hero{position:relative}
+/* the price tag is anchored to the photo, not to the whole column: otherwise it lands on
+   whatever is added below the photo. The wrapper carries the tag's overhang as padding. */
+.shot-wrap{position:relative;padding-bottom:34px}
 /* Both hero photographs are portrait (900x1600). In a 4:3 landscape box object-fit was
    throwing away most of the car, which is the one picture on the page that has to carry the
    work. A tall box on phones shows the whole panel; a little wider than tall on desktop so
@@ -322,18 +325,20 @@ section{padding-block:clamp(40px,6vw,72px)}
           <p class="kq-loading">Loading&hellip;</p>
         </div></div>
 
-        <div class="trust">
-          <span><b class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</b> [4.9] on Google ([XX] reviews)</span>
-          <span>&#10003; 12-month guarantee</span>
-          <span>&#10003; Pay on collection</span>
-        </div>
       </div>
 
       <div class="shots-hero">
+        <div class="shot-wrap">
         <div class="ba" data-cmp><div class="lyr lyr-after"><img src="/gallery/insignia-finished-light.webp" alt="The same near-side headlight and wing, finished" loading="eager" width="900" height="1600"></div><div class="lyr lyr-before"><img src="/gallery/insignia-masked-front.webp" alt="Vauxhall Insignia front end masked up in the booth" loading="eager" width="900" height="1600"></div><span class="tag tag-b">In the booth</span><span class="tag tag-a">Finished</span><button class="grip" type="button" role="slider" aria-label="Drag to compare before and after" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></button><span class="hint">Drag to compare</span></div>
         <div class="ba-tag">
           <small>Front end respray &middot; Vauxhall Insignia</small>
           <span class="ba-price"><s>&pound;[XXX]</s><b>&pound;[XXX]</b></span>
+        </div>
+        </div>
+        <div class="trust">
+          <span><b class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</b> 4.9 on Google &middot; 190+ reviews</span>
+          <span>&#10003; 12-month guarantee</span>
+          <span>&#10003; Pay on collection</span>
         </div>
       </div>
     </div>
