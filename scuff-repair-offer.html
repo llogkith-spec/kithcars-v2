@@ -102,11 +102,7 @@ h3{margin:0;font-weight:800;font-size:1rem;letter-spacing:-.01em}
 }
 
 /* the live funnel, dressed to match the mockup */
-.reg-lead{
-  margin:1.3rem 0 .45rem;font-size:13px;font-weight:700;
-  color:rgba(255,255,255,.62);letter-spacing:.01em;
-}
-#kq-hero-host{min-width:0}
+#kq-hero-host{min-width:0;margin-top:1.6rem}
 /* Step one is a reg box and belongs in the column. Everything after it - panels, details,
    a twelve-day date strip - does not, so the hero drops to one column and the photos step
    out of the way rather than squeezing the funnel into 460px. */
@@ -117,30 +113,23 @@ h3{margin:0;font-weight:800;font-size:1rem;letter-spacing:-.01em}
 }
 
 /* ---- the KITH plate + buttons, overriding quote.css on this page only ---- */
-/* quote.css reserves 420px so the card does not jump as the steps change. Inside a bordered
-   white card nobody notices; here the card is transparent, so the reserve read as 200px of
-   empty black between the reg box and the WhatsApp button. The page scrolls, so let it size
-   to its step. */
-.hero #kq{background:transparent;border:0;box-shadow:none;padding:0;max-width:none;min-height:0}
-.hero #kq .kq-steps{display:none}
-/* The page already says "Your reg -> your price in 60 seconds" immediately above, so the
-   funnel's own "Enter your reg for a price" is the same instruction twice in two type
-   sizes. Hidden on the first step only; every later step keeps its heading, because from
-   there on the funnel is the page. */
-.hero #kq[data-step="car"] .kq-h{
-  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+/* The funnel presents here exactly as it does on the homepage: a white card standing off the
+   dark hero, carrying its own step tracker, its own heading and the plate. Logan wants one
+   recognisable way of asking for a reg across the site, so the landing page stopped stripping
+   the card back to a bare input on a black ground. Only the button copy differs, because this
+   page is answering an ad about a price range. */
+.hero #kq{
+  background:#fff;color:var(--ink);border:1px solid rgba(0,0,0,.08);border-radius:18px;
+  box-shadow:0 24px 60px rgba(0,0,0,.35);padding:clamp(20px,3vw,28px);max-width:none;min-height:0;
 }
-/* dark-on-dark against the black hero */
-.hero #kq .kq-help{color:rgba(255,255,255,.55)}
-.hero #kq .kq-link{color:#fff;text-decoration:underline;text-underline-offset:3px}
-/* the page says this itself, directly above the box */
-.hero #kq[data-step="car"] .kq-label{display:none}
-.hero #kq .kq-label{color:rgba(255,255,255,.6);font-weight:700;font-size:13px}
-.hero #kq .kq-h{color:#fff}
-.hero #kq .kq-small,.hero #kq p{color:var(--muted-dark)}
+.hero #kq .kq-steps{display:flex}
+.hero #kq .kq-h{color:var(--ink)}
+.hero #kq .kq-label,.hero #kq .kq-small,.hero #kq p{color:var(--muted)}
+.hero #kq .kq-help{color:var(--muted)}
+.hero #kq .kq-link{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .hero #kq input[type=text]{color:var(--ink)}
 .hero #kq .kq-btn-main{
-  background:var(--red);border-color:var(--red);font-weight:900;font-size:16px;
+  background:var(--red);border-color:var(--red);color:#fff;font-weight:900;font-size:16px;
   padding:16px 20px;border-radius:12px;width:100%;
 }
 .hero #kq .kq-btn-main:hover{background:var(--red-dark);border-color:var(--red-dark)}
@@ -222,8 +211,11 @@ h3{margin:0;font-weight:800;font-size:1rem;letter-spacing:-.01em}
   padding:9px 16px;text-align:center;white-space:nowrap;
 }
 .ba-tag small{display:block;font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:.02em}
-.ba-tag b{font-size:19px;font-weight:900}
-.ba-tag s{color:var(--muted);font-weight:700;font-size:14px;margin-right:6px}
+/* laid out rather than left inline: at 19px against 14px the two prices were running into
+   each other, so the full price and the offer price get a row with a real gap. */
+.ba-price{display:flex;align-items:baseline;justify-content:center;gap:9px}
+.ba-tag b{font-size:19px;font-weight:900;line-height:1.1}
+.ba-tag s{color:var(--muted);font-weight:700;font-size:14px;line-height:1.1}
 
 /* placeholder photo slot - deliberately obvious */
 .slot{
@@ -326,7 +318,6 @@ section{padding-block:clamp(40px,6vw,72px)}
         <h1>Scuffed bumper?<em>Gone by tomorrow.</em></h1>
         <p class="lede">Fixed price before we start. No deposit. Pay when you collect.</p>
 
-        <p class="reg-lead">Your reg &rarr; your price range, no obligation</p>
         <div id="kq-hero-host"><div id="kq" data-flow="bodywork" data-cta="Get your quote range">
           <p class="kq-loading">Loading&hellip;</p>
         </div></div>
@@ -342,7 +333,7 @@ section{padding-block:clamp(40px,6vw,72px)}
         <div class="ba" data-cmp><div class="lyr lyr-after"><img src="/gallery/insignia-finished-light.webp" alt="The same near-side headlight and wing, finished" loading="eager" width="900" height="1600"></div><div class="lyr lyr-before"><img src="/gallery/insignia-masked-front.webp" alt="Vauxhall Insignia front end masked up in the booth" loading="eager" width="900" height="1600"></div><span class="tag tag-b">In the booth</span><span class="tag tag-a">Finished</span><button class="grip" type="button" role="slider" aria-label="Drag to compare before and after" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></button><span class="hint">Drag to compare</span></div>
         <div class="ba-tag">
           <small>Front end respray &middot; Vauxhall Insignia</small>
-          <b><s>&pound;[XXX]</s>&pound;[XXX]</b>
+          <span class="ba-price"><s>&pound;[XXX]</s><b>&pound;[XXX]</b></span>
         </div>
       </div>
     </div>
