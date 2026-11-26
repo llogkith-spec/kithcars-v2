@@ -295,6 +295,12 @@ section{padding-block:clamp(40px,6vw,72px)}
 
 
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* two reviews, and no customer photographs to put beside them, so the card is the words.
+   An empty photo slot on a finished page reads as a broken image, not as a placeholder. */
+.rev-plain{display:block}
+.rev-plain .body{padding:22px 24px}
+.rev-plain blockquote{font-size:15.5px;line-height:1.6}
+@media(min-width:760px){.revs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -336,7 +342,7 @@ section{padding-block:clamp(40px,6vw,72px)}
         </div>
         </div>
         <div class="trust">
-          <span><b class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</b> 4.9 on Google &middot; 190+ reviews</span>
+          <span><b class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</b> 4.9 on Google &middot; 199 reviews</span>
           <span>&#10003; 12-month guarantee</span>
           <span>&#10003; Pay on collection</span>
         </div>
@@ -376,31 +382,21 @@ section{padding-block:clamp(40px,6vw,72px)}
     <div class="wrap">
       <div class="sec-head">
         <h2>Happy drivers of Hackbridge</h2>
-        <p class="sec-sub"><b class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</b> [4.9] from [XX] Google reviews</p>
+        <p class="sec-sub"><b class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</b> 4.9 from 199 Google reviews</p>
       </div>
       <div class="revs">
-        <article class="rev">
-          <div class="pic"><div class="slot">Photo: customer + KITH team<br>next to their repaired car</div></div>
+        <article class="rev rev-plain">
           <div class="body">
             <div class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
-            <blockquote>&ldquo;Friendly, professional and honest from start to finish &hellip; the work was done quickly and to a high standard, and the price was very reasonable.&rdquo;</blockquote>
-            <cite>Thinushan K. &middot; Google review</cite>
+            <blockquote>&ldquo;Rust bubbling on the wheel arch and scuffs all down the side from a tight parking space. They treated the rust, repaired the panels and resprayed both sides. The paint match is spot on and the finish looks factory fresh. Fair price, done on time and the car came back spotless. Easily the best bodyshop in Wallington.&rdquo;</blockquote>
+            <cite>Jennifer Fitzwater &middot; BMW 1 Series &middot; Google review</cite>
           </div>
         </article>
-        <article class="rev">
-          <div class="pic"><div class="slot">Photo: customer + KITH team<br>next to their repaired car</div></div>
+        <article class="rev rev-plain">
           <div class="body">
             <div class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
-            <blockquote>&ldquo;[Real Google review &mdash; 1 to 2 lines]&rdquo;</blockquote>
-            <cite>[Customer name] &middot; [Car model]</cite>
-          </div>
-        </article>
-        <article class="rev">
-          <div class="pic"><div class="slot">Photo: customer + KITH team<br>next to their repaired car</div></div>
-          <div class="body">
-            <div class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
-            <blockquote>&ldquo;[Real Google review &mdash; 1 to 2 lines]&rdquo;</blockquote>
-            <cite>[Customer name] &middot; [Car model]</cite>
+            <blockquote>&ldquo;Years of scratches and a dented rear door. They gave me a fair quote upfront, fixed the dent, resprayed the panel and colour-matched it perfectly. You honestly can&rsquo;t tell where the damage was. Car came back clean inside and out, and ready on the day they promised.&rdquo;</blockquote>
+            <cite>Solomon &middot; Audi A3 &middot; Google review</cite>
           </div>
         </article>
       </div>
