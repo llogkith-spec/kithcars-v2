@@ -2091,6 +2091,38 @@
     return res.emailed === 'sent' || res.crm === 'sent' || res.inbox === 'sent';
   }
 
+  /* Every other network call in this file is on a clock - the reg lookup at 9s, the postcode
+     lookup at 7s, the Brain at its own - but the three routes a LEAD goes out on had none. If
+     web3forms or Supabase accepts the connection and then stalls, Promise.all below never
+     settles: the button sits on "Saving..." for as long as the customer is willing to watch
+     it, and they are told nothing at all. That is the worst way for this form to fail. They
+     have typed everything, the tab is still open, and the page has simply stopped - no error,
+     no phone number, no reason to try again.
+
+     So each route gets 12 seconds and is then aborted, reporting 'timeout'. Promise.all
+     always settles, leadDelivered() sees no 'sent', and the customer gets the call/WhatsApp
+     fallback instead of a dead button. A route that is merely slow still counts if it comes
+     back inside the window. */
+  function capped(make, ms) {
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var settled = false, timer;
+    return new Promise(function (resolve) {
+      timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+        resolve('timeout');
+      }, ms || 12000);
+      make(ctrl).then(function (v) {
+        if (settled) return;
+        settled = true; clearTimeout(timer); resolve(v);
+      }, function () {
+        if (settled) return;
+        settled = true; clearTimeout(timer); resolve('failed');
+      });
+    });
+  }
+
   function sendLead() {
     var d = leadPayload(), id = S.lead.id || (S.lead.id = 'web-' + Date.now().toString(36));
     /* Email restored 21 Nov 2026. It was dropped on the 11th on the basis that the triage AI's
@@ -2140,17 +2172,21 @@
     fd.append('Promotion', ep ? ep.name + ' · ' + ep.percent + '% already deducted from the figures above' : 'none');
     fd.append('Discount', d.coupon ? d.coupon.code + ' · £' + d.coupon.amount : 'none');
     fd.append('Price book', d.priceBookVersion);
-    var email = fetch('https://api.web3forms.com/submit', { method: 'POST', body: fd })
-      .then(function (r) { return r.json(); })
-      .then(function (j) { return (j && j.success) ? 'sent' : 'failed'; })
-      .catch(function () { return 'failed'; });
+    var email = capped(function (ctrl) {
+      return fetch('https://api.web3forms.com/submit', { method: 'POST', body: fd, signal: ctrl && ctrl.signal })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { return (j && j.success) ? 'sent' : 'failed'; });
+    });
     var crm = Promise.resolve('not connected');
     if (C.crm && C.crm.supabase_url && C.crm.anon_key) {
-      crm = fetch(C.crm.supabase_url.replace(/\/$/, '') + '/rest/v1/' + (C.crm.table || 'jobs') + '?on_conflict=id', {
-        method: 'POST',
-        headers: { apikey: C.crm.anon_key, Authorization: 'Bearer ' + C.crm.anon_key, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
-        body: JSON.stringify({ id: id, data: d, updated_at: new Date().toISOString() })
-      }).then(function (r) { return r.ok ? 'sent' : 'failed ' + r.status; }).catch(function () { return 'failed'; });
+      crm = capped(function (ctrl) {
+        return fetch(C.crm.supabase_url.replace(/\/$/, '') + '/rest/v1/' + (C.crm.table || 'jobs') + '?on_conflict=id', {
+          method: 'POST',
+          headers: { apikey: C.crm.anon_key, Authorization: 'Bearer ' + C.crm.anon_key, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+          body: JSON.stringify({ id: id, data: d, updated_at: new Date().toISOString() }),
+          signal: ctrl && ctrl.signal
+        }).then(function (r) { return r.ok ? 'sent' : 'failed ' + r.status; });
+      });
     }
     // ── Parallel POST to KITH's unified inbox (triage AI picks it up and
     // fires the rapid-fire SRT-informed range on WhatsApp within seconds).
@@ -2160,7 +2196,8 @@
     var combinedText = d.service + '\n' + jobsBrief +
       (d.webEstimate ? '\nWebsite estimate: ' + range(d.webEstimate.lo, d.webEstimate.hi) : '') +
       (d.requestedSlot ? '\nWants: ' + d.requestedSlot.date + ' ' + d.requestedSlot.time + ' (' + d.requestedSlot.calendar + ')' : '');
-    var inbox = fetch('https://mxyrxyhvjndgjqupgstu.supabase.co/functions/v1/inbox-ingest', {
+    var inbox = capped(function (ctrl) {
+    return fetch('https://mxyrxyhvjndgjqupgstu.supabase.co/functions/v1/inbox-ingest', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -2194,8 +2231,10 @@
           : 'Customer has already seen a website estimate of '
             + (d.webEstimate ? range(d.webEstimate.lo, d.webEstimate.hi) : '(not yet calculated)')
             + '. Rapid-fire a brain-based range on WhatsApp to confirm.'
-      })
-    }).then(function (r) { return r.ok ? 'sent' : 'failed ' + r.status; }).catch(function () { return 'failed'; });
+      }),
+      signal: ctrl && ctrl.signal
+    }).then(function (r) { return r.ok ? 'sent' : 'failed ' + r.status; });
+    });
 
     return Promise.all([email, crm, inbox]).then(function (r) { return { emailed: r[0], crm: r[1], inbox: r[2] }; });
   }
