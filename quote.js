@@ -10,6 +10,12 @@
 (function () {
   'use strict';
   var E = window.KithQuoteEngine, root = document.getElementById('kq');
+
+  /* Before the early return below, because a page can carry an enquiry form without carrying
+     the funnel, and a number typed into that form is worth exactly as much as one typed into
+     this one. Function declarations hoist, and the script is deferred, so the DOM is ready. */
+  try { guardOtherForms(); } catch (e) {}
+
   if (!E || !root) return;
 
   var WEB3FORMS_KEY = 'db31da4b-5331-453a-9b9c-d6fb1fbbd264';
@@ -2422,6 +2428,86 @@
     syncPills();
     if ((S.step === 'estimate' || S.step === 'details' || S.step === 'calendar') && !S.offerGone && S.expires) startTimer(); else clearInterval(TICK);
   }
+  /* Phone numbers.
+     The only check used to be "ten digits or more", which 00000000000 passes. A lead came in
+     on 27 Nov with exactly that, and a lead with no number is worse than no lead: it is counted
+     as a conversion, it is paid for if it came from an ad, it sits in the CRM looking like work,
+     and nobody can ever ring it.
+
+     The aim is to stop junk without ever turning away somebody real, so anything that could be
+     a genuine way of writing a number is accepted - spaces, brackets, dashes, +44, 0044 - and
+     only the shapes no customer could have are refused. */
+  function cleanPhone(raw) {
+    var p = String(raw || '').replace(/[^\d+]/g, '');
+    if (p.indexOf('+') > 0) p = p.replace(/\+/g, '');       // a + anywhere but the front is a slip
+    if (p.indexOf('+44') === 0) return '0' + p.slice(3);
+    if (p.indexOf('0044') === 0) return '0' + p.slice(4);
+    if (/^44[1237]/.test(p)) return '0' + p.slice(2);
+    return p;
+  }
+
+  var RUN_UP = '01234567890123456789', RUN_DOWN = '09876543210987654321';
+
+  /* Returns a sentence to show the customer, or '' when the number is fine. The sentences say
+     what is wrong with THIS number rather than "invalid phone number", because a person who
+     mistyped their own number needs to be told which part to look at. */
+  function phoneProblem(raw) {
+    var p = cleanPhone(raw), d = p.replace(/\D/g, '');
+    if (!d) return 'We need a number to ring you back on.';
+    if (d.length < 10) return 'That number is too short &mdash; a UK number has 11 digits.';
+    if (d.length > 15) return 'That number is too long. Check it and try again.';
+    if (/^(\d)\1+$/.test(d)) return 'That is the same digit eleven times. We need a number that rings.';
+    if (RUN_UP.indexOf(d) >= 0 || RUN_DOWN.indexOf(d) >= 0) return 'We need a real number &mdash; that one counts up.';
+    /* Ofcom keeps these aside for television and training so that no real person is ever rung by
+       mistake. Which also means nothing here ever connects. */
+    if (/^07700900/.test(d) || /^1632960/.test(d.slice(1)) || /^2079460/.test(d.slice(1))) {
+      return 'That is a reserved number that does not connect. Please use your own.';
+    }
+    if (p.charAt(0) === '+') return d.length >= 8 ? '' : 'That international number looks too short.';
+    if (d.charAt(0) !== '0') return 'A UK number starts with 0, or use +44.';
+    if (d.charAt(1) === '7') {
+      return d.length === 11 ? '' : 'A UK mobile is 11 digits, like 07923 688259.';
+    }
+    if ('123'.indexOf(d.charAt(1)) >= 0) {
+      return (d.length === 10 || d.length === 11) ? '' : 'That landline number is not the right length.';
+    }
+    return 'That does not look like a UK number. Mobiles start 07, landlines 01, 02 or 03.';
+  }
+
+  window.KithPhone = { clean: cleanPhone, problem: phoneProblem };
+
+  /* The funnel is not the only way a number reaches us. Any other form on the page with a
+     telephone box gets the same check, so a new form added later is covered without anyone
+     remembering to wire it up - and so the one rule lives in one place rather than being
+     copied into each page and drifting. */
+  function guardOtherForms() {
+    var tels = document.querySelectorAll('input[type="tel"]');
+    for (var i = 0; i < tels.length; i++) {
+      var input = tels[i], form = input.form;
+      if (!form || form.closest('#kq') || form.getAttribute('data-phone-guard')) continue;
+      form.setAttribute('data-phone-guard', '1');
+      form.addEventListener('submit', function (ev) {
+        var fields = this.querySelectorAll('input[type="tel"]');
+        for (var k = 0; k < fields.length; k++) {
+          var fl = fields[k];
+          // an optional box left empty is not a bad number, it is no number
+          if (!fl.value.trim() && !fl.required) continue;
+          var why = phoneProblem(fl.value);
+          if (why) {
+            ev.preventDefault();
+            fl.setCustomValidity(why.replace(/&mdash;/g, '—'));
+            fl.reportValidity();
+            fl.focus();
+            return;
+          }
+          fl.setCustomValidity('');
+          fl.value = cleanPhone(fl.value);
+        }
+      });
+      input.addEventListener('input', function () { this.setCustomValidity(''); });
+    }
+  }
+
   /* The hero's service pills are tabs, not links: whichever flow the funnel is on is the one lit.
      Without this the first pill is lit in the markup for ever, so a customer who taps "Accident
      management" watches the card change while "Bodywork & paint" stays red - which reads as a
@@ -2614,8 +2700,21 @@
     });
     f.addEventListener('submit', function (e) {
       e.preventDefault();
-      var err = f.querySelector('.kq-err'), name = f.name.value.trim(), phone = f.phone.value.replace(/[^\d+]/g, '');
-      if (!name || phone.length < 10) { err.textContent = 'Please add your name and a mobile number so we can confirm.'; err.hidden = false; return; }
+      var err = f.querySelector('.kq-err'), name = f.name.value.trim();
+      if (!name) {
+        err.innerHTML = 'Please add your name so we know who we are talking to.';
+        err.hidden = false; f.name.focus(); return;
+      }
+      var bad = phoneProblem(f.phone.value);
+      if (bad) {
+        err.innerHTML = bad; err.hidden = false;
+        f.phone.focus(); try { f.phone.select(); } catch (e2) {}
+        track('quote_phone_rejected', { flow: S.flow });
+        return;
+      }
+      /* Stored in the normalised form, so +44 and 0044 land in the CRM the same way a plain
+         07 number does and an adviser is never deciding how to dial it. */
+      var phone = cleanPhone(f.phone.value);
       S.lead = { id: S.lead && S.lead.id, name: name, phone: phone, email: f.email.value.trim(), reg: f.reg.value.toUpperCase().trim(), collect: f.collect.checked, collectBand: S.collectBand };
       var b = f.querySelector('button[type=submit]'); b.disabled = true; b.textContent = 'Saving…';
       sendLead().then(function (res) {

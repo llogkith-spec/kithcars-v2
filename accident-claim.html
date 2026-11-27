@@ -356,6 +356,30 @@ function render(){
 
 function go(i){cur=Math.max(0,Math.min(STEPS.length-1,i));save();render();window.scrollTo({top:0})}
 
+/* A number that cannot be rung is not a claim, it is a row in a list. Checked here rather
+   than only on the funnel, because this form is the one filled in by someone who has just
+   been hit and whose number is the only way back to them. Kept in step with the same rules
+   in quote.js: anything a person might really type is accepted, only the shapes nobody
+   could have are refused. */
+function phoneProblem(raw){
+ let p=String(raw||'').replace(/[^\d+]/g,'');
+ if(p.indexOf('+')>0)p=p.replace(/\+/g,'');
+ if(p.startsWith('+44'))p='0'+p.slice(3); else if(p.startsWith('0044'))p='0'+p.slice(4);
+ else if(/^44[1237]/.test(p))p='0'+p.slice(2);
+ const d=p.replace(/\D/g,'');
+ if(!d)return 'We need a number to ring you on.';
+ if(d.length<10)return 'That number is too short \u2014 a UK number has 11 digits.';
+ if(d.length>15)return 'That number is too long. Please check it.';
+ if(/^(\d)\1+$/.test(d))return 'That is the same digit over and over. We need a number that rings.';
+ if('01234567890123456789'.includes(d)||'09876543210987654321'.includes(d))return 'We need a real number \u2014 that one counts up.';
+ if(/^07700900/.test(d)||/^1632960/.test(d.slice(1))||/^2079460/.test(d.slice(1)))return 'That is a reserved number that does not connect. Please use your own.';
+ if(p[0]==='+')return d.length>=8?'':'That international number looks too short.';
+ if(d[0]!=='0')return 'A UK number starts with 0, or use +44.';
+ if(d[1]==='7')return d.length===11?'':'A UK mobile is 11 digits, like 07923 688259.';
+ if('123'.includes(d[1]))return (d.length===10||d.length===11)?'':'That landline number is not the right length.';
+ return 'That does not look like a UK number. Mobiles start 07, landlines 01, 02 or 03.';
+}
+
 function validate(){
  let first=null;
  $('form').querySelectorAll('.q').forEach(el=>{el.classList.remove('err');el.querySelector('.errmsg')?.remove()});
@@ -364,6 +388,14 @@ function validate(){
  });
  (all&&!STEPS[cur].review?STEPS.flatMap(x=>x.q):STEPS[cur].q).filter(q=>q.type==='email'&&vis(q)&&d[q.k]&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(d[q.k]).trim())).forEach(q=>{
   const el=$('form').querySelector(`.q[data-k="${q.k}"]`);if(!el)return;el.classList.add('err');el.insertAdjacentHTML('beforeend','<div class="errmsg">Please check this email address.</div>');first=first||el});
+ // a telephone box that has been filled in has to hold something rungable; an optional one
+ // left empty is no number rather than a bad one
+ (all&&!STEPS[cur].review?STEPS.flatMap(x=>x.q):STEPS[cur].q).filter(q=>q.type==='tel'&&vis(q)&&d[q.k]).forEach(q=>{
+  const why=phoneProblem(d[q.k]); if(!why)return;
+  const el=$('form').querySelector(`.q[data-k="${q.k}"]`); if(!el)return;
+  el.classList.add('err'); el.insertAdjacentHTML('beforeend','<div class="errmsg">'+why+'</div>');
+  first=first||el;
+ });
  if(first){first.scrollIntoView({block:'center'});return false}
  return true;
 }
