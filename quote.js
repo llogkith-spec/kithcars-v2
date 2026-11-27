@@ -14,7 +14,7 @@
   /* Before the early return below, because a page can carry an enquiry form without carrying
      the funnel, and a number typed into that form is worth exactly as much as one typed into
      this one. Function declarations hoist, and the script is deferred, so the DOM is ready. */
-  try { guardOtherForms(); } catch (e) {}
+  try { guardOtherForms(); enquiryForms(); } catch (e) {}
 
   if (!E || !root) return;
 
@@ -2484,7 +2484,8 @@
     var tels = document.querySelectorAll('input[type="tel"]');
     for (var i = 0; i < tels.length; i++) {
       var input = tels[i], form = input.form;
-      if (!form || form.closest('#kq') || form.getAttribute('data-phone-guard')) continue;
+      if (!form || form.closest('#kq') || form.hasAttribute('data-kith-enquiry') ||
+          form.getAttribute('data-phone-guard')) continue;
       form.setAttribute('data-phone-guard', '1');
       form.addEventListener('submit', function (ev) {
         var fields = this.querySelectorAll('input[type="tel"]');
@@ -2506,6 +2507,85 @@
       });
       input.addEventListener('input', function () { this.setCustomValidity(''); });
     }
+  }
+
+  /* The standalone enquiry forms.
+     These were built for Netlify, which caught a POST to its own handler and emailed it on.
+     The site moved to Cloudflare Pages, where nothing catches it: functions/ holds estimate.js
+     and vehicle.js and nothing else, so every submission since the migration has gone to a
+     page that is not a form handler and the lead has been lost without anybody seeing an error.
+
+     They now go out by the same route as the funnel's own leads - the one that is known to
+     arrive - and the customer is told what happened on the page instead of being sent to a
+     thank-you page that was lying to them. */
+  function enquiryForms() {
+    var forms = document.querySelectorAll('form[data-kith-enquiry]');
+    for (var i = 0; i < forms.length; i++) {
+      forms[i].addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var form = this;
+        // the honeypot: a real person cannot fill a field that is not rendered
+        var pot = form.querySelector('[name="bot-field"]');
+        if (pot && pot.value) { say(form, 'Thanks &mdash; we&rsquo;ll be in touch.', false); return; }
+
+        var tel = form.querySelector('input[type="tel"]');
+        if (tel) {
+          var why = phoneProblem(tel.value);
+          if (why) { say(form, why, true); tel.focus(); return; }
+        }
+        var btn = form.querySelector('button[type="submit"]');
+        var label = btn ? btn.textContent : '';
+        if (btn) { btn.disabled = true; btn.textContent = 'Sending…'; }
+
+        var get = function (n) { var el = form.querySelector('[name="' + n + '"]'); return el ? el.value.trim() : ''; };
+        var fd = new FormData();
+        fd.append('access_key', WEB3FORMS_KEY);
+        fd.append('from_name', 'KITH website enquiry form');
+        fd.append('subject', 'Enquiry: ' + (get('service_required') || 'General') + ' · ' +
+                  (get('registration').toUpperCase() || 'no reg'));
+        fd.append('Name', get('name'));
+        fd.append('Phone', cleanPhone(get('phone')));
+        if (get('whatsapp')) fd.append('WhatsApp', cleanPhone(get('whatsapp')));
+        fd.append('Registration', get('registration').toUpperCase() || '-');
+        fd.append('Service', get('service_required') || get('service') || 'General enquiry');
+        fd.append('Notes', get('notes') || '-');
+        fd.append('Page', location.pathname);
+
+        capped(function (ctrl) {
+          return fetch('https://api.web3forms.com/submit', { method: 'POST', body: fd, signal: ctrl && ctrl.signal })
+            .then(function (r) { return r.json(); })
+            .then(function (j) { return (j && j.success) ? 'sent' : 'failed'; });
+        }).then(function (res) {
+          if (btn) { btn.disabled = false; btn.textContent = label; }
+          if (res === 'sent') {
+            try { track('generate_lead', { flow: 'enquiry-form' }); } catch (e) {}
+            form.reset();
+            say(form, 'Got it &mdash; we&rsquo;ll come back to you shortly. If it is urgent, ring ' +
+                      '<a href="tel:' + PHONE_TEL + '">' + PHONE + '</a>.', false);
+          } else {
+            /* Never a dead end. If the send fails the customer gets the two routes that do not
+               depend on this page working, rather than a form that quietly ate their enquiry -
+               which is the whole fault being fixed here. */
+            say(form, 'That did not send. Please ring <a href="tel:' + PHONE_TEL + '">' + PHONE +
+                      '</a> or <a href="https://wa.me/' + WA + '">WhatsApp us</a> and we will pick it up.', true);
+          }
+        });
+      });
+    }
+  }
+
+  function say(form, html, isError) {
+    var box = form.querySelector('.kq-formmsg');
+    if (!box) {
+      box = document.createElement('p');
+      box.className = 'kq-formmsg';
+      box.setAttribute('role', 'status');
+      form.appendChild(box);
+    }
+    box.innerHTML = html;
+    box.style.cssText = 'margin:14px 0 0;padding:12px 14px;border-radius:10px;font-size:14px;line-height:1.5;' +
+      (isError ? 'background:#fdecea;color:#8c1d13;border:1px solid #f3c3bd'
+               : 'background:#eaf7ee;color:#14532d;border:1px solid #bfe3c9');
   }
 
   /* The hero's service pills are tabs, not links: whichever flow the funnel is on is the one lit.
