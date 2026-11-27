@@ -128,6 +128,12 @@
   var S = {
     flow: '', suggest: '', step: 'car', reg: '', vehicle: null, manual: false, model: '', band: 'medium',
     acc: { fault: '', drivable: '', replacement: '', reported: '' },  // accident management intake
+    /* How the bodywork damage happened. Asked on the bodywork step because a non-fault
+       accident and a kerbed bumper arrive at this funnel looking identical, and they are
+       not the same job at all: one is a repair the customer pays for, the other is a claim
+       that pays for itself. Left unasked, every non-fault job was being quoted as a cash
+       repair and the claim never came up. */
+    cause: '', bfault: '',
     mark: {},   // panelId -> {x, y, size} in car-diagram units: where the dent is and how big
     wheels: {}, // wheelId -> true for each kerbed alloy the customer taps
     collectBand: '', // which distance band for collection and return, '' until asked
@@ -1191,7 +1197,45 @@
 
   function viewBody() {
     var picked = Object.keys(S.body);
-    var h = '<h2 class="kq-h">Tap where it hurts</h2><p class="kq-help">Tap each damaged panel, then tell us what happened to it. Kerbed an alloy? Tap the wheels down the sides.</p>' +
+
+    /* One question before the diagram. It is not a gate - a customer with a kerbed alloy
+       answers it in a tap and carries straight on - but it is the only chance to notice
+       that this job is a claim rather than a repair, and it has to come before they are
+       shown a figure they will then have to be talked out of paying themselves. */
+    var CAUSE = [['hit', 'Another driver hit me'], ['kerb', 'Kerb, post or car park'], ['other', 'Something else']];
+    var h = '<h2 class="kq-h">Tap where it hurts</h2>' +
+      '<label class="kq-label">How did it happen?</label><div class="kq-pills kq-cause">' +
+      CAUSE.map(function (c) {
+        return '<button type="button" class="kq-pill' + (S.cause === c[0] ? ' on' : '') +
+          '" data-act="cause" data-v="' + c[0] + '"><b>' + c[1] + '</b></button>';
+      }).join('') + '</div>';
+
+    if (S.cause === 'hit') {
+      h += '<label class="kq-label">Whose fault was it?</label><div class="kq-pills kq-cause">' +
+        [['theirs', 'Theirs'], ['mine', 'Mine'], ['unsure', 'Not sure yet']].map(function (f) {
+          return '<button type="button" class="kq-pill' + (S.bfault === f[0] ? ' on' : '') +
+            '" data-act="bfault" data-v="' + f[0] + '"><b>' + f[1] + '</b></button>';
+        }).join('') + '</div>';
+    }
+
+    /* The whole reason the question is here. On a non-fault claim the costs go to the other
+       driver's insurer, so pricing this as a cash repair quotes them for something they may
+       not have to pay for at all - and loses us the claim. They can still carry on and get
+       the repair price underneath; this is a push, not a trap. */
+    if (S.cause === 'hit' && (S.bfault === 'theirs' || S.bfault === 'unsure') && !S.claimNo) {
+      h += '<div class="kq-claim"><b>Then don&rsquo;t pay for this yourself.</b>' +
+        '<p>If the other driver was at fault, the repair is normally recovered from their insurer ' +
+        'rather than from you. Our regulated claims partner handles the claim and we do the car, ' +
+        'here in Hackbridge. Two questions and we ring you back.</p>' +
+        '<button type="button" class="kq-btn kq-btn-main" data-act="to-claim">Start the claim instead</button>' +
+        /* Dismisses the offer without rewriting how the accident happened. Setting the cause
+           back to "kerb" would have been simpler and would have put a false answer into the
+           lead - the adviser would ring someone who had been hit by another driver and see
+           a kerbing. */
+        '<button type="button" class="kq-link" data-act="claim-no">No, just price the repair</button></div>';
+    }
+
+    h += '<p class="kq-help">Tap each damaged panel, then tell us what happened to it. Kerbed an alloy? Tap the wheels down the sides.</p>' +
       '<div class="kq-bodywrap"><svg class="kq-carsvg" viewBox="0 0 260 516" role="group" aria-label="Car diagram: choose the damaged panels">' +
       '<rect x="18" y="8" width="224" height="500" rx="70" fill="#f7f8fa" stroke="#dde1e8" stroke-width="2"/>' +
       '<path class="kq-glass" d="M66 154 L194 154 L188 192 L72 192 Z"/><path class="kq-glass" d="M72 322 L188 322 L194 358 L66 358 Z"/>' +
@@ -2948,6 +2992,19 @@
     else if (a === 'panel') { if (S.body[v]) delete S.body[v]; else S.body[v] = C.bodywork_damage[0].id; save(); render(); }
     else if (a === 'unpanel') { delete S.body[v]; delete S.mark[v]; save(); render(); }
     else if (a === 'dmg') { var p = v.split(':'); S.body[p[0]] = p[1]; save(); render(); }
+    else if (a === 'cause') { S.cause = v; if (v !== 'hit') { S.bfault = ''; } S.claimNo = false; save(); render(); }
+    else if (a === 'bfault') { S.bfault = v; S.claimNo = false; save(); render(); }
+    else if (a === 'claim-no') { S.claimNo = true; save(); render(); }
+    else if (a === 'to-claim') {
+      /* Carry what they have already told us across rather than asking it again. Somebody who
+         has just said another driver hit them and it was not their fault should not then be
+         asked whose fault it was on the next screen. */
+      S.flow = 'accident'; S.suggest = 'accident';
+      S.acc.fault = (S.bfault === 'theirs') ? 'theirs' : 'unsure';
+      S.step = 'build';
+      track('quote_claim_switch', { from: 'bodywork', fault: S.acc.fault });
+      save(); render();
+    }
     else if (a === 'collectband') { S.collectBand = v; save(); render(); }
     else if (a === 'wheel') { if (S.wheels[v]) delete S.wheels[v]; else S.wheels[v] = true; S.lines = []; save(); render(); }
     else if (a === 'unwheels') { S.wheels = {}; S.lines = []; save(); render(); }

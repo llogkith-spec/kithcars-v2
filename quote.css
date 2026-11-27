@@ -583,3 +583,17 @@
 .kq-more-in{padding:0 14px 12px}
 .kq-more-in p{margin:0 0 .7rem;font-size:13.5px;line-height:1.6;opacity:.85}
 .kq-more-in p:last-child{margin-bottom:0}
+
+/* The "how did it happen" row on the bodywork step, and the claim offer it can raise.
+   The offer is deliberately the loudest thing on the step when it appears: a non-fault
+   claim is worth more to the customer and to us than the repair we would otherwise be
+   quoting, and it only gets one chance to be noticed. */
+#kq .kq-cause{margin:0 0 18px}
+#kq .kq-cause .kq-pill{flex:1 1 auto}
+#kq .kq-claim{margin:0 0 20px;padding:16px 16px 14px;border-radius:14px;
+  background:#fffaf0;border:1px solid #f0d9a8;box-shadow:0 6px 18px rgba(0,0,0,.06)}
+#kq .kq-claim b{display:block;font-size:17px;margin:0 0 6px}
+#kq .kq-claim p{margin:0 0 12px;font-size:14px;line-height:1.55;color:#4b5159}
+#kq .kq-claim .kq-btn-main{width:100%;justify-content:center}
+#kq .kq-claim .kq-link{display:block;width:100%;margin:10px 0 0;text-align:center;
+  background:none;border:0;font-size:13.5px;color:#6b7280;text-decoration:underline;cursor:pointer}
