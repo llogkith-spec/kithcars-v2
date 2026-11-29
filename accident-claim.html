@@ -514,7 +514,9 @@ async function submitClaim(){
  form.append('Full answers (paste into the staff tool)',m);
  const email=fetch('https://api.web3forms.com/submit',{method:'POST',body:form}).then(r=>r.json()).then(j=>j&&j.success?'sent':'failed').catch(()=>'failed');
  const inbox=fetch(INBOX,{method:'POST',headers:{'Content-Type':'application/json',apikey:INKEY,Authorization:'Bearer '+INKEY,'x-caller':'kithcars_accident_claim'},
-  body:JSON.stringify({channel:'website',sender_name:d.ownName||'',sender_phone:d.ownTel||'',reg,message_text:'Accident claim (non-fault) from kithcars.com/accident-claim\n\n'+m})})
+  body:JSON.stringify({channel:'website',sender_name:d.ownName||'',sender_phone:d.ownTel||'',sender_email:d.ownEmail||'',reg,
+   source_detail:'Accident claim form',context:{claim:true,prefers:d.ownPref||''},
+   message_text:'Accident claim (non-fault) from kithcars.com/accident-claim\n\n'+m})})
   .then(r=>r.ok?'sent':'failed').catch(()=>'failed');
  const [e,i]=await Promise.all([email,inbox]);
  return {email:e,inbox:i,ok:e==='sent'||i==='sent'};
