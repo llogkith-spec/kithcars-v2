@@ -1884,7 +1884,7 @@
               'It is the quickest way to be sure of the method and the figure. ' +
               '<a href="' + waPhotoLink(Object.keys(S.body)) + '" target="_blank" rel="noopener" data-act="wa-photo">Send a photo on WhatsApp →</a></p>'
             : '')
-        : '<p class="kq-small">Includes VAT, parts and labour, and it&rsquo;s worked out with the same pricing rules our estimators use, so <b>your job will land inside this range</b>. Book in and we&rsquo;ll send the exact figure for your reg in writing before any work starts. If anything we find changes it, you decide whether to go ahead, and you owe us nothing for looking. 3-month workmanship warranty.</p>') +
+        : '<p class="kq-small">Includes VAT, parts and labour, and it&rsquo;s worked out with the same pricing rules our estimators use, so <b>your job will land inside this range</b>. Book in and we&rsquo;ll send the exact figure for your reg in writing before any work starts. If anything we find changes it, you decide whether to go ahead, and you owe us nothing for looking. 6-month workmanship warranty.</p>') +
       '</div>' +
       /* Ask the question the figure actually raises. Two buttons that both mean "go on" leave
          the person who thinks the range is too high with nowhere to go but the back button and
