@@ -269,6 +269,33 @@
   function rememberLead(rec) {
     try { localStorage.setItem(SEEN_KEY, JSON.stringify(rec)); } catch (e) {}
   }
+
+  /* The reference that stops one customer counting as two.
+     A customer fills the funnel in, we have their details, and then they open WhatsApp to send
+     a photo - which is exactly what we asked them to do. It arrives as a separate conversation
+     with nothing tying it to the quote they just submitted, so the desk sees two enquiries and
+     works them twice, and the cost-per-lead arithmetic is wrong in the same direction.
+
+     The message itself carries the reference, so the two can be matched by eye without any
+     integration between WhatsApp and the CRM. It survives the browser being closed, because it
+     comes out of the same stored record the 24-hour dedupe already keeps. */
+  function leadRef() {
+    var id = (S.lead && S.lead.id) || '';
+    if (!id) {
+      var seen = recentLead();
+      id = (seen && seen.id) || '';
+    }
+    if (!id) return '';
+    var tail = String(id).replace(/[^a-z0-9]/gi, '').slice(-6).toUpperCase();
+    return tail ? 'KQ-' + tail : '';
+  }
+
+  /* Opens with the reference and says plainly that it is the same enquiry, so whoever picks it
+     up knows to find the quote rather than start a new one. */
+  function waPrefix() {
+    var ref = leadRef();
+    return ref ? 'Ref ' + ref + ' — following up on the quote I just sent through.\n' : '';
+  }
   function forgetLead() {
     try { localStorage.removeItem(SEEN_KEY); } catch (e) {}
   }
@@ -2094,7 +2121,7 @@
       var p = CAR_PANELS.filter(function (x) { return x.id === id; })[0];
       return p ? p.label : id;
     });
-    var msg = 'Hi KITH, I would like a price for bodywork on my ' + vehicleName() +
+    var msg = waPrefix() + 'Hi KITH, I would like a price for bodywork on my ' + vehicleName() +
       (S.vehicle && S.vehicle.registrationNumber ? ' (' + S.vehicle.registrationNumber + ')' : '') + '.\n' +
       (names.length ? 'Damage to: ' + names.join(', ') + '.\n' : '') +
       'Photo attached.';
@@ -2117,7 +2144,7 @@
     '8.23z"/></svg>';
 
   function waLink() {
-    var msg = 'Hi KITH, I got an online estimate for ' + vehicleName() + (S.vehicle && S.vehicle.registrationNumber ? ' (' + S.vehicle.registrationNumber + ')' : '') + ':\n' +
+    var msg = waPrefix() + 'Hi KITH, I got an online estimate for ' + vehicleName() + (S.vehicle && S.vehicle.registrationNumber ? ' (' + S.vehicle.registrationNumber + ')' : '') + ':\n' +
       S.lines.map(function (l) { return '• ' + l.name + (typeof l.low === 'number' ? ': ' + range(l.low, l.high) : ''); }).join('\n') +
       (S.day && S.time ? '\nSlot: ' + S.day + ' ' + S.time : '');
     return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(msg);
@@ -2519,6 +2546,10 @@
   }
 
   window.KithPhone = { clean: cleanPhone, problem: phoneProblem };
+  /* So the sticky call bar can tag its WhatsApp button with the same reference. That
+     button is a bare wa.me link with no message at all, which makes it the easiest way
+     for a customer who has already submitted to arrive looking like somebody new. */
+  window.KithQuoteRef = leadRef;
 
   /* The funnel is not the only way a number reaches us. Any other form on the page with a
      telephone box gets the same check, so a new form added later is covered without anyone

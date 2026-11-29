@@ -37,6 +37,24 @@
   // bar was a third button competing with the thing it pointed at.
   document.body.appendChild(bar);
 
+  /* If they have already sent a quote through, this button opens with that quote's reference
+     rather than an empty conversation. It is the one tap most likely to turn one customer into
+     two records: they fill the funnel in, then reach for the WhatsApp button to send a photo -
+     which is what we asked them to do - and it lands at the desk looking like a new enquiry.
+     Done at tap time, not at build time: the bar is drawn before anybody has filled anything in. */
+  var waBtn = bar.querySelector('.kc-bar-wa');
+  if (waBtn) {
+    waBtn.addEventListener('click', function () {
+      try {
+        var ref = window.KithQuoteRef && window.KithQuoteRef();
+        if (ref) {
+          this.href = WA + '?text=' + encodeURIComponent(
+            'Ref ' + ref + ' — following up on the quote I just sent through.');
+        }
+      } catch (e) {}
+    });
+  }
+
   // Show it once the reader has committed to the page. 2026-11-11: dropped
   // from "60% of viewport or 420px" to "25% of viewport or 180px" — the
   // floating WhatsApp bubble used to cover the first-screen contact need,
