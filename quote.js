@@ -1284,10 +1284,16 @@
               (d.size ? '<small>' + esc(d.size) + '</small>' : '') + '</button>';
           }).join('') + '</div>' + markUI(id, p) + '</div>';
       }).join('') : '<p class="kq-note">Nothing selected yet. Tap a panel on the car.</p>') +
-      // The offer to confirm the exact price by photo used to sit here, while the customer was
-      // still tapping panels. It asks them to settle a figure they have not been shown yet, and
-      // it competes with the one thing this step is for. It now sits beside the range on the
-      // estimate step, which is the moment the question "what exactly will it be?" occurs to them.
+      /* A photo CTA used to sit here, while the customer was still tapping panels. It asked them
+         to settle a figure they had not been shown yet and competed with the one thing this step
+         is for, so the button moved to the estimate step, beside the range.
+
+         What sits here now is the reason rather than the ask. Knowing that a photo narrows the
+         price is what makes somebody bother taking one, and this is the only moment we know they
+         are standing at the car - they are tapping the panel they can see. The button to send it
+         is one step away, so nothing competes with finishing this step. */
+      (picked.length ? '<p class="kq-note kq-photohint">Standing at the car? Take a photo of the damage now. ' +
+        'You can send it on the next step, and it lets us price the panel at one figure instead of a range.</p>' : '') +
       '</div></div>';
     // The count has to include the wheels, or a customer who picked two alloys and a door is told
     // we are pricing one thing.

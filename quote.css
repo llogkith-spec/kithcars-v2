@@ -26,6 +26,9 @@
 #kq .kq-opt{font-weight:500;color:var(--muted)}
 #kq .kq-help,.kq-note{color:var(--text-2);font-size:14.5px;margin:10px 0 0}
 #kq .kq-note{margin:0 0 16px;background:var(--paper-2);border-radius:10px;padding:12px 14px}
+/* Sits under the car diagram, after at least one panel is picked, so it needs air above it and
+   none below - the step's own button follows. */
+#kq .kq-photohint{margin:18px 0 0}
 /* The size we worked out, stated rather than asked. Sits where the size picker would have been. */
 #kq .kq-sized{margin:16px 0 0}
 #kq .kq-sized .kq-link{margin-left:6px}
