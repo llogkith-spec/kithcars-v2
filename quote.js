@@ -1884,11 +1884,20 @@
           '</div></details>' +
           /* Moved here from the panel picker. A span invites exactly one question - what will it
              actually be? - so the way to settle it belongs next to the span, not two steps earlier
-             while they are still choosing where the damage is. */
+             while they are still choosing where the damage is.
+
+             One WhatsApp box, not two. There used to be a photo invitation here and another
+             WhatsApp button further down, and a customer who took both arrived at the desk as
+             two separate enquiries. It also leads with the callback that is already coming,
+             because the person reaching for WhatsApp at this point is not asking a question -
+             they are impatient, and telling them the call is minutes away is the honest way to
+             settle that. The link carries their panels and their quote reference, so the message
+             lands against the lead they have just created rather than beside it. */
           (Object.keys(S.body).length
-            ? '<p class="kq-small kq-photo"><b>Send us a photo and we&rsquo;ll confirm the exact price.</b> ' +
-              'It is the quickest way to be sure of the method and the figure. ' +
-              '<a href="' + waPhotoLink(Object.keys(S.body)) + '" target="_blank" rel="noopener" data-act="wa-photo">Send a photo on WhatsApp →</a></p>'
+            ? '<a class="kq-wa-box kq-wa-now" href="' + waPhotoLink(Object.keys(S.body)) + '" target="_blank" rel="noopener" data-act="wa-photo">' +
+              '<span class="kq-wa-ico" aria-hidden="true">' + WA_ICON + '</span>' +
+              '<span class="kq-wa-txt"><b>We&rsquo;ll be in touch ' + replyWhen() + '.</b>' +
+              '<em>Can&rsquo;t wait? Message us &mdash; send a photo of the damage while you are there and we&rsquo;ll pin the price to one figure.</em></span></a>'
             : '')
         : '<p class="kq-small">Includes VAT, parts and labour, and it&rsquo;s worked out with the same pricing rules our estimators use, so <b>your job will land inside this range</b>. Book in and we&rsquo;ll send the exact figure for your reg in writing before any work starts. If anything we find changes it, you decide whether to go ahead, and you owe us nothing for looking. 6-month workmanship warranty.</p>') +
       '</div>' +
@@ -2110,7 +2119,7 @@
     }
     return '<div class="kq-done"><h2 class="kq-h">' + (booked ? 'You&rsquo;re booked in.' : 'Your estimate is on its way.') + '</h2>' +
       (booked ? '<p class="kq-big-when">' + esc(when) + '</p><p>' + (cal === 'bodywork' ? 'Drop the car to us at Unit 1, Soho Mills, Hackbridge SM6 7HN.' : 'Bring it to Unit 1, Soho Mills, Hackbridge SM6 7HN.') + ' We&rsquo;ll call to confirm and send the written price first.</p>'
-        : '<p>We&rsquo;ve got your details and will be in touch, usually within 30 minutes during opening hours (Mon–Sat 8am–8pm).</p>') +
+        : '<p>We&rsquo;ve got your details and will be in touch ' + replyWhen() + '. We&rsquo;re open Mon–Fri 8am–8pm and Sat 8am–5pm.</p>') +
       (couponOn() ? '<p class="kq-saved"><b>' + money(coupon().amount) + ' off your final bill</b> · code ' + esc(coupon().code) + ' · applied when we invoice, whatever the job comes to</p>' : '') +
       // They came for a repair; the MOT date is something we happen to know and they often don't.
       // Worth one line on the way out, whichever flow they used.
@@ -2148,6 +2157,23 @@
     'a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.22 8.22 0 0 1-1.26-4.38c0-4.54 ' +
     '3.7-8.23 8.25-8.23 2.2 0 4.27.86 5.83 2.42a8.19 8.19 0 0 1 2.41 5.82c0 4.54-3.7 8.23-8.24 ' +
     '8.23z"/></svg>';
+
+  /* Opening hours in one place, and the only place a reply time is written down.
+
+     "We'll be in touch in the next five minutes" is a promise somebody has to keep, and at
+     eleven on a Sunday night nobody is there to keep it. The old line said "within 30 minutes
+     during opening hours (Mon-Sat 8am-8pm)", which was wrong twice over: it ran past closing
+     on a Saturday, and it was a different promise from the one Logan now makes. */
+  function openNow(d) {
+    d = d || new Date();
+    var day = d.getDay(), h = d.getHours() + d.getMinutes() / 60;
+    if (day === 0) return false;                // closed Sunday
+    if (day === 6) return h >= 8 && h < 17;     // Saturday, 8am-5pm
+    return h >= 8 && h < 20;                    // Monday to Friday, 8am-8pm
+  }
+  function replyWhen() {
+    return openNow() ? 'in the next five minutes' : 'as soon as we open';
+  }
 
   function waLink() {
     var msg = waPrefix() + 'Hi KITH, I got an online estimate for ' + vehicleName() + (S.vehicle && S.vehicle.registrationNumber ? ' (' + S.vehicle.registrationNumber + ')' : '') + ':\n' +

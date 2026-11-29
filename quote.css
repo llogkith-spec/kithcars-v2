@@ -600,3 +600,7 @@
 #kq .kq-claim .kq-btn-main{width:100%;justify-content:center}
 #kq .kq-claim .kq-link{display:block;width:100%;margin:10px 0 0;text-align:center;
   background:none;border:0;font-size:13.5px;color:#6b7280;text-decoration:underline;cursor:pointer}
+
+/* The one WhatsApp box on the estimate step. It leads with the callback that is already on its
+   way, so it reads as "we are coming to you" rather than a second place to start again. */
+#kq .kq-wa-now{margin-top:16px}
