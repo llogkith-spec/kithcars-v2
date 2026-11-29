@@ -32,7 +32,9 @@
           sender_name: val(f, 'name'),
           sender_phone: wa || val(f, 'phone'),
           reg: val(f, 'registration').toUpperCase().replace(/\s+/g, ''),
-          message_text: lines.join('\n')
+          message_text: lines.join('\n'),
+          source_detail: 'Website quote form',
+          context: { page: location.pathname }
         })
       }).then(function (r) {
         if (!r.ok) throw new Error('status ' + r.status);
