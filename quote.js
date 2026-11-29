@@ -2445,9 +2445,11 @@
        collection, MOT, discount and the page the customer came from. */
     var utm = {};
     try { new URLSearchParams(location.search).forEach(function (v, k) { if (/^(utm_|fbclid|gclid)/.test(k)) utm[k] = String(v).slice(0, 120); }); } catch (e) {}
-    // Wait at most 5 seconds for the CRM write: a slow CRM must not hold the customer up.
-    // Still going after 5s almost always means it lands, so the link is sent anyway.
-    var crmOrWait = Promise.race([crm, new Promise(function (r) { setTimeout(function () { r('pending'); }, 5000); })]);
+    // Wait at most 3 seconds for the CRM write: a slow CRM must not hold the customer up.
+    // If it is still going, the lead goes in unlinked and is linked the moment the CRM
+    // write lands (a small follow-up post), so it never points at a job that isn't there.
+    var INBOX_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im14eXJ4eWh2am5kZ2pxdXBnc3R1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIyMTMyNjgsImV4cCI6MjA5Nzc4OTI2OH0.z7F_sUqx56bIcBLxjWFJSP3rT1jhNPAL9_1SWZ7cUog';
+    var crmOrWait = Promise.race([crm, new Promise(function (r) { setTimeout(function () { r('pending'); }, 3000); })]);
     var inbox = crmOrWait.then(function (crmResult) { return capped(function (ctrl) {
     return fetch('https://mxyrxyhvjndgjqupgstu.supabase.co/functions/v1/inbox-ingest', {
       method: 'POST',
@@ -2472,7 +2474,7 @@
            and until this they were left with no record of any of it. The exact wording to send
            is written out here rather than described, so the triage step has nothing to compose
            and nothing to get wrong. */
-        job_id: (crmResult === 'sent' || crmResult === 'pending') ? id : '',
+        job_id: crmResult === 'sent' ? id : '',
         source_detail: (S.flow === 'accident' ? 'Website accident quote' : 'Website instant quote') + ' \u00b7 ' + d.service,
         urgent: d.priority === 'urgent',
         context: {
@@ -2495,7 +2497,15 @@
             + '. Rapid-fire a brain-based range on WhatsApp to confirm.'
       }),
       signal: ctrl && ctrl.signal
-    }).then(function (r) { return r.ok ? 'sent' : 'failed ' + r.status; });
+    }).then(function (r) {
+      if (crmResult === 'pending') crm.then(function (late) {
+        if (late !== 'sent') return;
+        fetch('https://mxyrxyhvjndgjqupgstu.supabase.co/functions/v1/inbox-ingest', { method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: INBOX_KEY, Authorization: 'Bearer ' + INBOX_KEY, 'x-caller': 'kithcars_website_form' },
+          body: JSON.stringify({ channel: 'website', sender_name: d.name, sender_phone: d.phone, sender_email: d.email || '', job_id: id }) }).catch(function () {});
+      });
+      return r.ok ? 'sent' : 'failed ' + r.status;
+    });
     }); });
 
     return Promise.all([email, crm, inbox]).then(function (r) { return { emailed: r[0], crm: r[1], inbox: r[2] }; });
