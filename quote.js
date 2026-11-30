@@ -1856,12 +1856,13 @@
           'Main dealer labour in London runs around half as much again as ours, and their parts carry a bigger margin.</p>';
       }
     }
+    var offerBox = '';
     if (eligible) {
-      h += '<div class="kq-offer"><div><b>' + money(offer.amount) + ' off if you book online now</b>' +
+      offerBox = '<div class="kq-offer"><div><b>' + money(offer.amount) + ' off if you book online now</b>' +
         '<span>Book a slot in the next <i id="kq-timer">' + fmtLeft() + '</i> and we take ' + money(offer.amount) + ' off your <b>final bill</b>, whatever the job turns out to be. Code ' + esc(offer.code) + '. ' +
         'The figure above is an estimate, not the final price &mdash; we confirm that in writing once we have seen the car, and the ' + money(offer.amount) + ' comes off it.</span></div></div>';
     }
-    h += (S.flow === 'recovery'
+    var covers = (S.flow === 'recovery'
         ? '<p class="kq-small">A fixed price, inc VAT, to bring the car to our workshop. Nothing is added for traffic or waiting time. Anything we then do to the car is quoted separately, in writing, before it starts.</p>'
         : S.flow === 'bodywork'
         /* Was a single block of ten lines sitting between the figure and the buttons. Nobody
@@ -1898,8 +1899,14 @@
              the panel step, while they are standing at the car, and the way to send one is on
              the booking step. */
           ''
-        : '<p class="kq-small">Includes VAT, parts and labour, and it&rsquo;s worked out with the same pricing rules our estimators use, so <b>your job will land inside this range</b>. Book in and we&rsquo;ll send the exact figure for your reg in writing before any work starts. If anything we find changes it, you decide whether to go ahead, and you owe us nothing for looking. 6-month workmanship warranty.</p>') +
-      '</div>' +
+        : '<p class="kq-small">Includes VAT, parts and labour, and it&rsquo;s worked out with the same pricing rules our estimators use, so <b>your job will land inside this range</b>. Book in and we&rsquo;ll send the exact figure for your reg in writing before any work starts. If anything we find changes it, you decide whether to go ahead, and you owe us nothing for looking. 6-month workmanship warranty.</p>');
+    h += '</div>';
+    /* Order on this screen, after Logan looked at it: the figure, then the decision, then
+       the reasons. The question and its two buttons used to sit below the offer box and a
+       fold-out of what the price covers, which put roughly a screen of reassurance between
+       somebody reading their number and the only two things they can do about it. The
+       reassurance still earns its place - it just belongs to the people who scroll for it,
+       not in front of the people who have already decided. */
       /* Ask the question the figure actually raises. Two buttons that both mean "go on" leave
          the person who thinks the range is too high with nowhere to go but the back button and
          the tab close, and that is the majority of the people who see a price and do not book.
@@ -1914,7 +1921,8 @@
         '</button>' +
         '<button type="button" class="kq-btn kq-btn-ghost" data-act="too-much">It&rsquo;s more than I expected</button>' +
       '</div>' +
-      '<p class="kq-small kq-change"><button type="button" class="kq-link-btn" data-act="back" data-v="build">Change the job</button></p>';
+      '<p class="kq-small kq-change"><button type="button" class="kq-link-btn" data-act="back" data-v="build">Change the job</button></p>' +
+      offerBox + covers;
       /* Two choices and nothing else. This screen used to carry a WhatsApp box as well, and
          under that a second one, and a phone number under that - four ways out of a screen whose
          only question is whether the number is acceptable. Every extra route took somebody who
@@ -2103,14 +2111,11 @@
       '<a class="kq-wa-box kq-wa-slot" href="' + (Object.keys(S.body).length ? waPhotoLink(Object.keys(S.body)) : waLink()) + '" ' +
       'target="_blank" rel="noopener" data-act="wa"><span class="kq-wa-ico" aria-hidden="true">' + WA_ICON + '</span>' +
       '<span class="kq-wa-txt"><b>None of these work? Message us.</b>' +
-      '<em>We&rsquo;ll find you a slot &mdash; and you can send a photo of the damage while you are there.</em></span></a>' +
-      /* "I'll sort the time later" was a dead end: it took the booking without a slot and left
-         the customer with nothing to do next. The people who tap it are the ones who cannot
-         commit to a time from their phone, which is exactly who WhatsApp is for. */
-      '<a class="kq-wa-box" href="' + waLink() + '" target="_blank" rel="noopener">' +
-      '<span class="kq-wa-ico" aria-hidden="true">' + WA_ICON + '</span>' +
-      '<span class="kq-wa-txt"><b>Don&rsquo;t know what time suits yet?</b>' +
-      '<em>Message us on WhatsApp and we&rsquo;ll sort the slot with you.</em></span></a>' +
+      '<em>We&rsquo;ll sort a slot with you &mdash; and you can send a photo of the damage while you are there.</em></span></a>' +
+      /* There were two of these, a line apart, both green, both WhatsApp, one asking about days
+         and one about times. Two boxes that do the same thing read as two different things, and
+         a customer who taps both arrives at the desk twice. One box, covering both reasons
+         somebody stalls here: no day suits, or they cannot commit to a time from their phone. */
       // Last step before booking, and the one where people remember the panel they forgot.
       // Without this the only way back is the browser button, which drops the whole widget.
       '<div class="kq-nav kq-nav-amend"><button type="button" class="kq-btn kq-btn-link" data-act="back" data-v="' +
@@ -3163,6 +3168,28 @@
     if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); el.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
   });
 
+  /* Coming back from the why-our-price page with "#book".
+
+     Those buttons pointed at an anchor that did not exist, so they landed at the top of the
+     landing page and the customer had to find the funnel and scroll to where they already were.
+     Somebody arriving on #book has been priced, has read the argument and has decided; the only
+     correct place to put them is the calendar.
+
+     Their answers are still in sessionStorage, so this is a step change, not a rebuild. If they
+     arrive on #book with nothing priced - a shared link, a bookmark - there is nothing to book,
+     so the funnel opens where it normally would and the hash is ignored. */
+  function bookHash() {
+    if ((location.hash || '').toLowerCase() !== '#book') return;
+    if (!C) { PENDING = { book: true }; return; }
+    var priced = S.lines && S.lines.length;
+    if (!priced && !Object.keys(S.body || {}).length) return;
+    if (S.sent) return;
+    S.step = 'calendar';
+    save(); render(); reveal();
+  }
+  bookHash();
+  window.addEventListener('hashchange', bookHash);
+
   /* Anything on the page with data-quote="bodywork" (etc.) opens that flow. */
   document.addEventListener('click', function (e) {
     var t = e.target.closest ? e.target.closest('[data-quote]') : null;
@@ -3231,6 +3258,12 @@
       else if (!S.flow) S.step = 'flow';
     }
     if (S.step === 'estimate' && !S.lines.length) S.step = 'build';
+    /* A #book arrival that got here before the price book had loaded. Applied after the
+       step rules above, because those would otherwise send them back to the plate. */
+    if (PENDING && PENDING.book && !S.sent &&
+        ((S.lines && S.lines.length) || Object.keys(S.body || {}).length)) {
+      S.step = 'calendar';
+    }
     render();
     if (PENDING && PENDING.reg) { var rf = $('.kq-reg'); if (rf) { rf.requestSubmit ? rf.requestSubmit() : rf.querySelector('button[type=submit]').click(); } }
     PENDING = null;

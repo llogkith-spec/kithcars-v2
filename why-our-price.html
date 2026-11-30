@@ -112,7 +112,12 @@ a{color:inherit}
 .vsl-book{display:block;max-width:420px;margin:14px auto 0;text-align:center}
 @media (max-width:480px){.vsl-book{max-width:100%}}
 /* The differentiator, promoted out of small print into its own band. */
-.why-cheaper{background:#15161a}
+.why-cheaper{background:var(--ink-2);color:#fff}
+.why-cheaper p{color:rgba(255,255,255,.76)}
+.why-cheaper b{color:#fff}
+.vsl-sound{display:block;margin:0 auto 12px;padding:9px 18px;border-radius:999px;border:0;
+  background:var(--yellow);color:var(--ink);font:700 14px/1 inherit;cursor:pointer}
+.vsl-sound[hidden]{display:none}
 .why-cheaper h2{margin-bottom:.5em}
 .why-cheaper p{margin:0 0 .8em;max-width:60ch}
 .why-cheaper p:last-child{margin-bottom:0}
@@ -168,8 +173,14 @@ a{color:inherit}
 
          preload="none" so the 7.6MB costs nothing until someone presses play; the poster is
          34KB and is what they actually see on arrival. -->
+    <h1 id="top-h1">If that looks high, it&rsquo;s probably being compared with a different job.</h1>
+    <p>There are cheaper bodywork prices than ours in South London. Almost all of them are for
+      a different kind of repair, and it&rsquo;s worth two minutes knowing which one you&rsquo;re buying
+      before you decide.</p>
+
     <div class="vsl-film">
-      <video id="vsl-video" controls playsinline preload="none"
+      <button type="button" class="vsl-sound" id="vsl-sound">Sound is off &mdash; tap for sound</button>
+      <video id="vsl-video" controls playsinline autoplay muted preload="metadata"
              poster="/video/why-our-price-poster.jpg"
              width="1080" height="1920"
              aria-label="Logan from KITH on why our price is what it is">
@@ -184,10 +195,6 @@ a{color:inherit}
       <a class="btn btn-main vsl-book" href="/scuff-repair-offer.html#book">Seen enough &mdash; book me in</a>
     </div>
 
-    <h1 id="top-h1">If that looks high, it&rsquo;s probably being compared with a different job.</h1>
-    <p>There are cheaper bodywork prices than ours in South London. Almost all of them are for
-      a different kind of repair, and it&rsquo;s worth two minutes knowing which one you&rsquo;re buying
-      before you decide.</p>
   </div>
 </section>
 
@@ -264,7 +271,6 @@ a{color:inherit}
         <a class="btn btn-main" href="/scuff-repair-offer.html#book">Book it in anyway</a>
       </div>
       <div class="btns" style="margin-top:11px;grid-template-columns:1fr">
-        <a class="btn btn-ghost" href="tel:+442046299469">Or call 020 4629 9469</a>
       </div>
       <a class="back" href="javascript:history.back()">&larr; Back to my estimate</a>
       <p class="small" style="margin:18px 0 0">Mon&ndash;Fri 8am&ndash;8pm &middot; Sat 8am&ndash;5pm &middot;
@@ -319,6 +325,26 @@ a{color:inherit}
       if (document.hidden && !film.paused) film.pause();
     });
   }
+})();
+</script>
+<script>
+/* Autoplay is only allowed muted, so the page starts the film silently and offers the sound as
+   one tap. Once they have taken it - or paused the film themselves - the prompt has done its job
+   and goes. If autoplay is refused anyway (some phones, data saver, reduced motion), the controls
+   are still there and the poster frame is what they see, which is the old behaviour. */
+(function () {
+  var v = document.getElementById('vsl-video'), b = document.getElementById('vsl-sound');
+  if (!v || !b) return;
+  function sound() {
+    v.muted = false;
+    if (v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+    b.hidden = true;
+  }
+  b.addEventListener('click', sound);
+  v.addEventListener('click', function () { if (v.muted) sound(); });
+  v.addEventListener('volumechange', function () { if (!v.muted) b.hidden = true; });
+  var go = v.play();
+  if (go && go.catch) go.catch(function () { b.textContent = 'Press play \u2014 63 seconds'; });
 })();
 </script>
 </body>
