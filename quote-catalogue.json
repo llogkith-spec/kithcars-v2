@@ -45,14 +45,14 @@
     }
   },
   "body_panels_ex_vat": {
-    "roof": 400,
-    "boot": 350,
+    "roof": 250,
+    "boot": 250,
     "front-bumper": 250,
-    "bonnet": 300,
-    "door": 300,
-    "rear-bumper": 275,
-    "front-wing": 275,
-    "rear-quarter": 275,
+    "bonnet": 250,
+    "door": 250,
+    "rear-bumper": 250,
+    "front-wing": 250,
+    "rear-quarter": 250,
     "trim": 200
   },
   "body_band_surcharge_ex_vat": {
@@ -64,7 +64,7 @@
   },
   "body_blend_ex_vat": {
     "default": 50,
-    "door": 100
+    "door": 50
   },
   "categories": [
     {
@@ -1394,7 +1394,7 @@
   },
   "vat_rate": 0.2,
   "_readme_rates": "Labour rates INC VAT. Ex VAT is inc / (1 + vat_rate): LOW £50, TOP £70, BODY £70. Retail has two tiers - LOW for servicing and brakes, TOP for everything else (SOP v8). The page shows the ex-VAT rate with 'plus VAT' after it, which is how KITH quotes. BODY is carried for reference only; bodywork prices off body_panels_ex_vat.",
-  "_readme_bodywork": "Panel prices are the SOP bodywork table, 5-seater base, ex VAT. Front bumper corrected to \u00a3250 by Logan on 26 Nov 2026; the rest of the table he confirmed unchanged the same day. Any scratch or scuff is 10% off the full panel price (panel_fraction 0.9, Logan 26 Nov 2026). The live figure comes from the KITH Brain, which reads the SOP the director edits; these numbers are only the fallback shown if the Brain cannot be reached, so keep them in step with the SOP. Blends £50 a side, £100 for a door.",
+  "_readme_bodywork": "Panel prices are the SOP bodywork table, 5-seater base, ex VAT. Front bumper corrected to £250 by Logan on 26 Nov 2026; the rest of the table he confirmed unchanged the same day. Any scratch or scuff is 10% off the full panel price (panel_fraction 0.9, Logan 26 Nov 2026). The live figure comes from the KITH Brain, which reads the SOP the director edits; these numbers are only the fallback shown if the Brain cannot be reached, so keep them in step with the SOP. Blends £50 a side, £100 for a door. 30 Nov 2026 (Logan): every panel is now a flat £250 ex VAT (trim stays £200), and every blend is £50 a panel, doors included.",
   "body_dent_uplift_ex_vat": {
     "low": 70,
     "high": 300,

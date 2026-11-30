@@ -99,7 +99,7 @@
     return out;
   }
   /* Blending is charged, not free: about £50 for each panel the new paint is carried into
-     (£100 for a door, per the SOP). The customer cannot judge it, so we assume one blend per
+     (doors included, Logan 30 Nov 2026). The customer cannot judge it, so we assume one blend per
      damaged panel that has an undamaged panel beside it. The only exception is a dent the
      customer has marked well inside the panel, where there is nothing to blend. */
   function panelBlend(id) {
@@ -1245,7 +1245,7 @@
       }).join('') + '</div>' +
       (m
         ? '<p class="kq-mark-out' + (blend ? ' blend' : '') + '">' + (blend
-            ? '<b>Close to the edge.</b> The new colour will be carried into the panel next door so the repair does not stop at a hard line. Blending is about £50 a panel (£100 for a door) and is already in your price.'
+            ? '<b>Close to the edge.</b> The new colour will be carried into the panel next door so the repair does not stop at a hard line. Blending is £50 a panel and is already in your price.'
             : '<b>Well inside the panel.</b> The repair stays on this panel, so there is nothing to blend into the next one.') + '</p>'
         : '<p class="kq-mark-out kq-mark-wait">Tap the panel above and we will work out whether it needs blending into the next one.</p>') +
       '</div>';
@@ -1365,7 +1365,7 @@
       }).join('') +
       '<button type="button" class="kq-pill' + (S.adjOk ? ' on' : '') + '" data-act="adj-ok"><b>No, that&rsquo;s all the damage</b></button></div>' +
       '<p class="kq-note">Even when it hasn&rsquo;t spread, the new paint is usually blended into the panel beside it so the colour matches. ' +
-      'That is about £50 a panel (£100 for a door) and is already in your price.</p></div>';
+      'That is £50 a panel and is already in your price.</p></div>';
   }
 
   function viewTune() {
