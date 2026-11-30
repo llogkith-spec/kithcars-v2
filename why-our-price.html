@@ -107,6 +107,15 @@ a{color:inherit}
 .vsl-cap{margin:10px 0 0;text-align:center;font-size:13px;color:rgba(255,255,255,.55)}
 .vsl-fallback{padding:18px;font-size:14px;line-height:1.6}
 @media (max-width:480px){.vsl-film video{max-width:100%;border-radius:12px}}
+/* The one action above the fold on this page. Sized to the video rather than the column so it
+   reads as part of the player, not as a banner bolted on underneath. */
+.vsl-book{display:block;max-width:420px;margin:14px auto 0;text-align:center}
+@media (max-width:480px){.vsl-book{max-width:100%}}
+/* The differentiator, promoted out of small print into its own band. */
+.why-cheaper{background:#15161a}
+.why-cheaper h2{margin-bottom:.5em}
+.why-cheaper p{margin:0 0 .8em;max-width:60ch}
+.why-cheaper p:last-child{margin-bottom:0}
 
 
 
@@ -169,6 +178,10 @@ a{color:inherit}
           out below &mdash; nothing in the film is missing from the page.</p>
       </video>
       <p class="vsl-cap">63 seconds, and the written version is right below it.</p>
+      <!-- Somebody who has watched the film and is convinced should not have to scroll past the
+           whole written argument to act on it. The people this page wins are the ones it wins in
+           the first minute. -->
+      <a class="btn btn-main vsl-book" href="/scuff-repair-offer.html#book">Seen enough &mdash; book me in</a>
     </div>
 
     <h1 id="top-h1">If that looks high, it&rsquo;s probably being compared with a different job.</h1>
@@ -222,9 +235,19 @@ a{color:inherit}
       <li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="#0a0a0b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>12 months on the workmanship.</b> If it lifts, flakes or shades, it comes back to us.</span></li>
       <li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="#0a0a0b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>Courtesy car available at &pound;40 a day</b> while yours is with us, if you need one.</span></li>
     </ul>
-    <p class="small" style="margin-top:18px">For the same work, we are around 40% cheaper than a main dealer bodyshop.
-      We are an independent bodyshop, not on an insurer panel and not part of a manufacturer scheme &mdash; which is
-      a large part of why.</p>
+  </div>
+</section>
+
+<!-- Was the last line of grey small print under the list above, which is where a reader's eye
+     goes last. It is the only sentence on the page that answers the question the page exists to
+     answer - why this number and not the dealer's - so it gets a section of its own. -->
+<section class="why-cheaper">
+  <div class="wrap">
+    <h2>Why we are cheaper than the dealer</h2>
+    <p>For the same work, we are around <b>40% cheaper than a main dealer bodyshop</b>.</p>
+    <p>We are an independent bodyshop. We are not on an insurer panel and not part of a
+      manufacturer scheme, and that is a large part of why &mdash; there is no network taking
+      a margin out of your repair before we have touched the car.</p>
   </div>
 </section>
 
