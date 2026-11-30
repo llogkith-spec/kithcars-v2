@@ -441,8 +441,30 @@ const W3K='db31da4b-5331-453a-9b9c-d6fb1fbbd264';
 const INBOX='https://mxyrxyhvjndgjqupgstu.supabase.co/functions/v1/inbox-ingest';
 const INKEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im14eXJ4eWh2am5kZ2pxdXBnc3R1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIyMTMyNjgsImV4cCI6MjA5Nzc4OTI2OH0.z7F_sUqx56bIcBLxjWFJSP3rT1jhNPAL9_1SWZ7cUog';
 function submittedAt(){try{return localStorage.getItem('kith-claim-sent')||''}catch(e){return''}}
+/* CRM: the same jobs board the website quote form writes to (stage 1 · Intake, CRM-native job shape) */
+const CRM_REST='https://mxyrxyhvjndgjqupgstu.supabase.co/rest/v1/jobs?on_conflict=id';
+function claimJob(id,qdosLink){
+ const now=new Date(),iso=now.toISOString(),reg=String(d.reg||'').toUpperCase().replace(/\s+/g,''),yn=v=>v||'not answered';
+ const log=[{t:iso,s:'Taken in from the website accident claim form (kithcars.com/accident-claim)'},
+  {t:iso,s:'🚗 ACCIDENT CLAIM — other driver’s fault: '+yn(d.nonfault)+' · car '+(d.status||'drivable? not answered')+' · replacement car: '+yn(d.replace)+' · injured: '+yn(d.injured)},
+  {t:iso,s:'📍 '+(d.when?fd(d.when):'date not given')+(d.loc?' · '+String(d.loc).replace(/\s*\n+\s*/g,', '):'')},
+  {t:iso,s:'💬 What happened: '+String(d.desc||'—').replace(/\s*\n+\s*/g,' ').slice(0,600)},
+  {t:iso,s:'🧾 Other driver: '+[d.tpName,String(d.tpReg||'').toUpperCase(),d.tpIns?('insurer '+d.tpIns):''].filter(Boolean).join(' · ')||'🧾 Other driver: not given'},
+  {t:iso,s:'📄 Qdos claim form (opens filled, downloads as PDF): '+qdosLink},
+  {t:iso,s:'📸 Photos and walk-round video come in on WhatsApp 07923 688259'}];
+ return {id,reg,name:String(d.ownName||''),phone:String(d.ownTel||''),email:String(d.ownEmail||''),make:String(d.make||''),model:String(d.model||''),
+  work:'Accident repair (non-fault claim)'+(d.dmgDesc?' — '+String(d.dmgDesc).replace(/\s*\n+\s*/g,' ').slice(0,300):''),
+  stage:'intake',stageAt:now.getTime(),source:'Website accident claim',enquiredAt:iso,parts:[],payments:[],log,
+  accidentClaim:{qdosLink,submittedAt:iso,answers:Object.assign({},d)}};
+}
 async function submitClaim(){
- const m=msg(),reg=String(d.reg||'').toUpperCase().replace(/\s+/g,'');
+ const m=msg(),reg=String(d.reg||'').toUpperCase().replace(/\s+/g,''),qdosLink=STAFF_URL+'#claim='+b64e(m);
+ const id='acc-'+Date.now().toString(36);
+ // 1 · CRM job first (waits at most 4 s, so a slow CRM never holds the customer up)
+ const crmWrite=fetch(CRM_REST,{method:'POST',headers:{apikey:INKEY,Authorization:'Bearer '+INKEY,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},
+  body:JSON.stringify({id,data:claimJob(id,qdosLink),updated_at:new Date().toISOString()})}).then(r=>r.ok?'sent':'failed').catch(()=>'failed');
+ const crm=await Promise.race([crmWrite,new Promise(r=>setTimeout(()=>r('pending'),4000))]);
+ // 2 · email
  const form=new FormData();
  form.append('access_key',W3K);
  form.append('subject','ACCIDENT CLAIM: '+(reg||'no reg')+' · '+(d.ownName||'no name'));
@@ -453,14 +475,18 @@ async function submitClaim(){
  form.append('Accident',(d.when?fd(d.when):'-')+(d.loc?' · '+d.loc:''));
  form.append('Other driver’s fault',d.nonfault||'not answered');
  form.append('Needs replacement car',d.replace||'not answered');
- form.append('Download the filled Qdos form',STAFF_URL+'#claim='+b64e(m));
+ form.append('CRM',crm==='sent'?'Job '+id+' is on the CRM board at 1 · Intake':'Not on the CRM board yet — add it from the KITH inbox');
+ form.append('Download the filled Qdos form',qdosLink);
  form.append('Full answers (paste into the staff tool)',m);
  const email=fetch('https://api.web3forms.com/submit',{method:'POST',body:form}).then(r=>r.json()).then(j=>j&&j.success?'sent':'failed').catch(()=>'failed');
- const inbox=fetch(INBOX,{method:'POST',headers:{'Content-Type':'application/json',apikey:INKEY,Authorization:'Bearer '+INKEY,'x-caller':'kithcars_accident_claim'},
-  body:JSON.stringify({channel:'website',sender_name:d.ownName||'',sender_phone:d.ownTel||'',reg,message_text:'Accident claim (non-fault) from kithcars.com/accident-claim\n\n'+m})})
-  .then(r=>r.ok?'sent':'failed').catch(()=>'failed');
+ // 3 · KITH inbox, linked to the CRM job so it shows "Open in CRM", not a second "Send to the CRM"
+ const post=body=>fetch(INBOX,{method:'POST',headers:{'Content-Type':'application/json',apikey:INKEY,Authorization:'Bearer '+INKEY,'x-caller':'kithcars_accident_claim'},body:JSON.stringify(body)}).then(r=>r.ok?'sent':'failed').catch(()=>'failed');
+ const inbox=post({channel:'website',sender_name:d.ownName||'',sender_phone:d.ownTel||'',sender_email:d.ownEmail||'',reg,make:d.make||'',model:d.model||'',
+  message_text:'Accident claim (non-fault) from kithcars.com/accident-claim\n\n'+m,job_id:crm==='sent'?id:'',source_detail:'Website accident claim form',
+  context:{accident:{fault:d.nonfault||'',drivable:d.status||'',replacement:d.replace||'',injured:d.injured||'',when:d.when||'',qdos:qdosLink.slice(0,1500)}}});
+ if(crm==='pending')crmWrite.then(late=>{if(late==='sent')post({channel:'website',sender_name:d.ownName||'',sender_phone:d.ownTel||'',sender_email:d.ownEmail||'',job_id:id})});
  const [e,i]=await Promise.all([email,inbox]);
- return {email:e,inbox:i,ok:e==='sent'||i==='sent'};
+ return {email:e,inbox:i,crm,ok:e==='sent'||i==='sent'||crm==='sent'};
 }
 
 function plain(){
@@ -577,10 +603,14 @@ $('mStep').addEventListener('click',()=>setMode(false));$('mAll').addEventListen
 $('back').addEventListener('click',()=>go(all&&STEPS[cur].review?0:cur-1));
 $('next').addEventListener('click',()=>{if(validate())go(all?STEPS.length-1:cur+1)});
 if(cur>=STEPS.length)cur=0;
+const fromLink=MODE==='staff'&&/^#claim=/.test(location.hash||'');
 if(MODE==='staff'){try{const h=location.hash||'';if(h.indexOf('#claim=')===0){const nd=parseMsg(b64d(h.slice(7)));if(Object.keys(nd).length){d=nd;save();cur=STEPS.length-1;all=false}
  try{history.replaceState(null,'',location.pathname)}catch(e){}}}catch(e){}}
 render();
 if(MODE==='staff'&&STEPS[cur].review&&$('st')&&!$('st').textContent)$('st').textContent='Check it over, then press Download Qdos form (PDF).';
+if(fromLink&&STEPS[cur].review&&window.PDFLib){const st0=$('st');if(st0)st0.textContent='Preparing the Qdos PDF…';
+ makePdf().then(b=>saveFile(b,fileName()+'.pdf')).then(()=>{const s2=$('st');if(s2)s2.textContent='Downloaded the filled Qdos PDF — attach it to your email to Qdos. If nothing downloaded, press Download Qdos form (PDF).'})
+ .catch(()=>{const s2=$('st');if(s2)s2.textContent='Press Download Qdos form (PDF) to get the filled form.'})}
 }
 </script>
 </body>
