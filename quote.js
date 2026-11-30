@@ -1893,12 +1893,11 @@
              they are impatient, and telling them the call is minutes away is the honest way to
              settle that. The link carries their panels and their quote reference, so the message
              lands against the lead they have just created rather than beside it. */
-          (Object.keys(S.body).length
-            ? '<a class="kq-wa-box kq-wa-now" href="' + waPhotoLink(Object.keys(S.body)) + '" target="_blank" rel="noopener" data-act="wa-photo">' +
-              '<span class="kq-wa-ico" aria-hidden="true">' + WA_ICON + '</span>' +
-              '<span class="kq-wa-txt"><b>We&rsquo;ll be in touch ' + replyWhen() + '.</b>' +
-              '<em>Can&rsquo;t wait? Message us &mdash; send a photo of the damage while you are there and we&rsquo;ll pin the price to one figure.</em></span></a>'
-            : '')
+          /* The photo invitation came off this screen too, for the same reason: it is a third
+             route out of a two-choice decision. The reason to send a photo is already made on
+             the panel step, while they are standing at the car, and the way to send one is on
+             the booking step. */
+          ''
         : '<p class="kq-small">Includes VAT, parts and labour, and it&rsquo;s worked out with the same pricing rules our estimators use, so <b>your job will land inside this range</b>. Book in and we&rsquo;ll send the exact figure for your reg in writing before any work starts. If anything we find changes it, you decide whether to go ahead, and you owe us nothing for looking. 6-month workmanship warranty.</p>') +
       '</div>' +
       /* Ask the question the figure actually raises. Two buttons that both mean "go on" leave
@@ -1915,15 +1914,19 @@
         '</button>' +
         '<button type="button" class="kq-btn kq-btn-ghost" data-act="too-much">It&rsquo;s more than I expected</button>' +
       '</div>' +
-      '<p class="kq-small kq-change"><button type="button" class="kq-link-btn" data-act="back" data-v="build">Change the job</button></p>' +
-      /* Was a thin line of grey text under the buttons. The people who reach a price and
-         do not book are overwhelmingly the ones with a question the page has not answered, and
-         they want a human now rather than a form. Given the weight it deserves. */
-      '<a class="kq-wa-box kq-wa-urgent" href="' + waLink() + '" target="_blank" rel="noopener" '
-      + 'data-act="wa"><span class="kq-wa-ico" aria-hidden="true">' + WA_ICON + '</span>'
-      + '<span class="kq-wa-txt"><b>Or WhatsApp us now</b>'
-      + '<em>If it&rsquo;s urgent &mdash; instant response, 24/7.</em></span></a>'
-      + '<p class="kq-or">or <a href="tel:' + PHONE_TEL + '">call ' + PHONE + '</a></p>';
+      '<p class="kq-small kq-change"><button type="button" class="kq-link-btn" data-act="back" data-v="build">Change the job</button></p>';
+      /* Two choices and nothing else. This screen used to carry a WhatsApp box as well, and
+         under that a second one, and a phone number under that - four ways out of a screen whose
+         only question is whether the number is acceptable. Every extra route took somebody who
+         was one tap from booking and sent them to an inbox instead, where they arrived as a
+         fresh enquiry nobody could match to the quote they had just been given.
+
+         The WhatsApp option now sits on the booking step, which is where somebody who wants to
+         talk to a person actually wants it.
+
+         The box also claimed "instant response, 24/7". We are open Mon-Fri 8am-8pm and Sat
+         8am-5pm. At eleven on a Sunday night that line was simply untrue, and it was being shown
+         to somebody deciding whether to trust our price. */
     return h;
   }
   function fmtLeft() {
@@ -2092,6 +2095,15 @@
         day.slots.map(function (s) { var gone = (day.taken || []).indexOf(s) !== -1; return '<button type="button" class="kq-pill' + (gone ? ' kq-pill-gone' : (S.time === s ? ' on' : '')) + '" data-act="time" data-v="' + s + '"' + (gone ? ' disabled aria-label="' + s + ' - already booked"' : '') + '>' + s + (gone ? '<i>Booked</i>' : '') + '</button>'; }).join('') + '</div>' : '') +
       '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-main" data-act="confirm"' +
       (S.day && S.time ? '' : ' disabled') + '>Confirm my booking</button></div>' +
+      /* The one WhatsApp route in the funnel, and it sits here rather than beside the price.
+         Somebody picking a slot has decided; what stops them now is a practical problem - none
+         of these days work, or they want to send a photo before committing - and that is a
+         conversation. It carries the quote reference, so they arrive as the lead they already
+         are instead of a second one. */
+      '<a class="kq-wa-box kq-wa-slot" href="' + (Object.keys(S.body).length ? waPhotoLink(Object.keys(S.body)) : waLink()) + '" ' +
+      'target="_blank" rel="noopener" data-act="wa"><span class="kq-wa-ico" aria-hidden="true">' + WA_ICON + '</span>' +
+      '<span class="kq-wa-txt"><b>None of these work? Message us.</b>' +
+      '<em>We&rsquo;ll find you a slot &mdash; and you can send a photo of the damage while you are there.</em></span></a>' +
       /* "I'll sort the time later" was a dead end: it took the booking without a slot and left
          the customer with nothing to do next. The people who tap it are the ones who cannot
          commit to a time from their phone, which is exactly who WhatsApp is for. */
