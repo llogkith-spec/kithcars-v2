@@ -67,6 +67,46 @@
     { id: 'rrq', key: 'rear-quarter', label: 'Right rear quarter', d: 'M238 354 L198 354 L204 452 Q230 460 238 440 Z' }
   ];
 
+  /* Which panels touch which. Used for the "has it spread onto the next panel?" question.
+     Customers tap the panel they think is damaged and miss the one next to it: a rear quarter
+     scuff that runs onto the door was quoted as one panel when it is two (Logan, 30 Nov 2026).
+     So once they have tapped, we name the neighbours and ask before showing a price. */
+  var PANEL_ADJ = {
+    fbumper: ['bonnet', 'lfwing', 'rfwing'],
+    bonnet: ['fbumper', 'lfwing', 'rfwing'],
+    roof: ['boot'],
+    boot: ['rbumper', 'lrq', 'rrq', 'roof'],
+    rbumper: ['boot', 'lrq', 'rrq'],
+    lfwing: ['fbumper', 'bonnet', 'lfdoor'],
+    rfwing: ['fbumper', 'bonnet', 'rfdoor'],
+    lfdoor: ['lfwing', 'lrdoor'],
+    rfdoor: ['rfwing', 'rrdoor'],
+    lrdoor: ['lfdoor', 'lrq'],
+    rrdoor: ['rfdoor', 'rrq'],
+    lrq: ['lrdoor', 'rbumper', 'boot'],
+    rrq: ['rrdoor', 'rbumper', 'boot']
+  };
+  function panelById(id) { return CAR_PANELS.filter(function (x) { return x.id === id; })[0]; }
+  // Undamaged panels touching any damaged one, each with the damaged panel it touches.
+  function neighbours() {
+    var out = [], seen = {};
+    Object.keys(S.body).forEach(function (id) {
+      (PANEL_ADJ[id] || []).forEach(function (n) {
+        if (S.body[n] || seen[n]) return;
+        seen[n] = true; out.push({ id: n, from: id });
+      });
+    });
+    return out;
+  }
+  /* Blending is charged, not free: about £50 for each panel the new paint is carried into
+     (£100 for a door, per the SOP). The customer cannot judge it, so we assume one blend per
+     damaged panel that has an undamaged panel beside it. The only exception is a dent the
+     customer has marked well inside the panel, where there is nothing to blend. */
+  function panelBlend(id) {
+    if (S.mark[id]) return needsBlend(id, S.mark[id]);
+    return (PANEL_ADJ[id] || []).some(function (n) { return !S.body[n]; });
+  }
+
 
   /* Where the damage sits on the panel, and what that means for blending.
 
@@ -135,6 +175,7 @@
        repair and the claim never came up. */
     cause: '', bfault: '',
     mark: {},   // panelId -> {x, y, size} in car-diagram units: where the dent is and how big
+    adjOk: false, // customer has confirmed no further panels next to the damage need painting
     wheels: {}, // wheelId -> true for each kerbed alloy the customer taps
     collectBand: '', // which distance band for collection and return, '' until asked
     bandAuto: false, bandOpen: false,   // bandAuto: we worked the size out; bandOpen: they asked to change it
@@ -1204,7 +1245,7 @@
       }).join('') + '</div>' +
       (m
         ? '<p class="kq-mark-out' + (blend ? ' blend' : '') + '">' + (blend
-            ? '<b>Close to the edge.</b> The new colour will be carried into the panel next door so the repair does not stop at a hard line. That blending is included.'
+            ? '<b>Close to the edge.</b> The new colour will be carried into the panel next door so the repair does not stop at a hard line. Blending is about £50 a panel (£100 for a door) and is already in your price.'
             : '<b>Well inside the panel.</b> The repair stays on this panel, so there is nothing to blend into the next one.') + '</p>'
         : '<p class="kq-mark-out kq-mark-wait">Tap the panel above and we will work out whether it needs blending into the next one.</p>') +
       '</div>';
@@ -1284,6 +1325,7 @@
               (d.size ? '<small>' + esc(d.size) + '</small>' : '') + '</button>';
           }).join('') + '</div>' + markUI(id, p) + '</div>';
       }).join('') : '<p class="kq-note">Nothing selected yet. Tap a panel on the car.</p>') +
+      adjacentUI() +
       /* A photo CTA used to sit here, while the customer was still tapping panels. It asked them
          to settle a figure they had not been shown yet and competed with the one thing this step
          is for, so the button moved to the estimate step, beside the range.
@@ -1298,7 +1340,32 @@
     // The count has to include the wheels, or a customer who picked two alloys and a door is told
     // we are pricing one thing.
     var items = picked.length + Object.keys(S.wheels).length;
-    return h + nav('flow', 'to-estimate', items ? 'Show my price (' + items + ')' : 'Tap a panel or a wheel', !items);
+    // No price until they have answered the neighbour question, or the quote misses a panel.
+    var waiting = adjWaiting();
+    return h + nav('flow', 'to-estimate',
+      !items ? 'Tap a panel or a wheel' : waiting ? 'Answer the question above' : 'Show my price (' + items + ')',
+      !items || waiting);
+  }
+
+  function adjWaiting() { return !S.adjOk && Object.keys(S.body).length > 0 && neighbours().length > 0; }
+
+  /* The question that stops a two-panel job being priced as one. Asked once panels are tapped,
+     naming the actual neighbours so the customer looks at the car rather than guessing. Tapping
+     a neighbour adds it with the same damage as the panel it touches; they can change that. */
+  function adjacentUI() {
+    if (!Object.keys(S.body).length) return '';
+    var nb = neighbours();
+    if (!nb.length) return '';
+    return '<div class="kq-adj' + (S.adjOk ? ' done' : '') + '">' +
+      '<p class="kq-adj-h"><b>Does the damage carry onto a panel next to it?</b> ' +
+      'Look along the car. If a scratch or dent runs over the gap onto the next panel, that panel has to be painted too.</p>' +
+      '<div class="kq-pills">' + nb.map(function (n) {
+        return '<button type="button" class="kq-pill" data-act="adj-add" data-v="' + n.id + ':' + n.from + '"><b>+ ' +
+          esc(panelById(n.id).label) + '</b><small>damaged too</small></button>';
+      }).join('') +
+      '<button type="button" class="kq-pill' + (S.adjOk ? ' on' : '') + '" data-act="adj-ok"><b>No, that&rsquo;s all the damage</b></button></div>' +
+      '<p class="kq-note">Even when it hasn&rsquo;t spread, the new paint is usually blended into the panel beside it so the colour matches. ' +
+      'That is about £50 a panel (£100 for a door) and is already in your price.</p></div>';
   }
 
   function viewTune() {
@@ -1394,13 +1461,12 @@
     else if (S.flow === 'tyres') lines = [E.tyreLine(C, { width: S.tyre.w, profile: S.tyre.p, rim: S.tyre.r, runflat: S.tyre.rf }, S.tyre.tier, S.tyre.qty)];
     else if (S.flow === 'bodywork') lines = Object.keys(S.body).map(function (id) {
       var p = CAR_PANELS.filter(function (x) { return x.id === id; })[0];
-      var line = E.bodyLine(C, p.key, p.label, S.body[id], S.band);
+      var blend = panelBlend(id);
+      var line = E.bodyLine(C, p.key, p.label, S.body[id], S.band, blend);
       // What the marker told us about this panel travels with the price, so the estimate can
       // explain the blending rather than leaving the customer to wonder what they paid for.
-      if (line && S.mark[id]) {
-        line.blend = needsBlend(id, S.mark[id]);
-        line.markSize = markSize(S.mark[id].size).label.toLowerCase();
-      }
+      if (line) line.blend = blend;
+      if (line && S.mark[id]) line.markSize = markSize(S.mark[id].size).label.toLowerCase();
       return line;
     }).filter(Boolean).concat(
       // Kerbed alloys are priced per wheel, alongside whatever the panels come to.
@@ -1493,8 +1559,7 @@
     var panels = Object.keys(S.body || {}).map(function (id) {
       var p = CAR_PANELS.filter(function (x) { return x.id === id; })[0];
       if (!p) return null;
-      var blend = S.mark && S.mark[id] ? needsBlend(id, S.mark[id]) : null;
-      return { panel: p.key, label: p.label, damage: S.body[id], blend: blend };
+      return { panel: p.key, label: p.label, damage: S.body[id], blend: panelBlend(id) };
     }).filter(Boolean);
     if (!panels.length) return null;
     return { panels: panels, size: S.band || 'medium',
@@ -1774,7 +1839,7 @@
         if (l.part) tags.push('Panel cost confirmed after we see it');
         // What the customer told us with the marker, said back to them so the price is explained.
         if (l.markSize) tags.push('About the size of a ' + l.markSize);
-        if (l.blend === true) tags.push('Near the edge, so blended into the next panel');
+        if (l.blend === true) tags.push('Includes blending into the next panel');
         else if (l.blend === false) tags.push('Well inside the panel, no blending needed');
         /* No per-line figure any more. Two panels at £210 and £126 sitting above a total of
            £335 - £440 invited arithmetic that does not work: the line prices are a point each,
@@ -3082,8 +3147,12 @@
         go('done');
       });
     }
-    else if (a === 'panel') { if (S.body[v]) delete S.body[v]; else S.body[v] = C.bodywork_damage[0].id; save(); render(); }
-    else if (a === 'unpanel') { delete S.body[v]; delete S.mark[v]; save(); render(); }
+    else if (a === 'panel') { if (S.body[v]) delete S.body[v]; else S.body[v] = C.bodywork_damage[0].id; S.adjOk = false; save(); render(); }
+    else if (a === 'unpanel') { delete S.body[v]; delete S.mark[v]; S.adjOk = false; save(); render(); }
+    // A neighbour added from the question takes the damage of the panel it touches. The question
+    // stays open, because the new panel has neighbours of its own.
+    else if (a === 'adj-add') { var q = v.split(':'); S.body[q[0]] = S.body[q[1]] || C.bodywork_damage[0].id; S.adjOk = false; track('quote_adjacent_added', { panel: q[0] }); save(); render(); }
+    else if (a === 'adj-ok') { S.adjOk = true; save(); render(); }
     else if (a === 'dmg') { var p = v.split(':'); S.body[p[0]] = p[1]; save(); render(); }
     else if (a === 'cause') { S.cause = v; if (v !== 'hit') { S.bfault = ''; } S.claimNo = false; save(); render(); }
     else if (a === 'bfault') { S.bfault = v; S.claimNo = false; save(); render(); }
