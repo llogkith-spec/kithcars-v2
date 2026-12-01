@@ -445,8 +445,9 @@ section{padding-block:clamp(40px,6vw,72px)}
 
   <section class="close">
     <div class="wrap">
-      <h2>30% off ends <em>Monday.</em></h2>
-      <p class="lede">Book online and get <b>&pound;50 extra off</b> on top.</p>
+      <h2>Book it online, save <em>&pound;50.</em></h2>
+      <p class="lede">It comes off the final bill, whatever the job turns out to be. No deposit,
+        and nothing starts until you have the price in writing.</p>
       <div class="close-form" id="kq-foot-host"></div>
       <p class="addr">
         Unit 1, Soho Mills, London Road, Hackbridge SM6 7HN<br>
@@ -510,8 +511,13 @@ section{padding-block:clamp(40px,6vw,72px)}
   'use strict';
   var ENDS = new Date('2026-11-30T23:59:59+00:00').getTime();
   var bar = document.querySelector('.bfbar');
+  /* Compared against the deadline itself, not against a count of days to it. The old guard
+     asked whether Math.ceil((ENDS - now) / 86400000) was below zero, and for the whole of the
+     day after the offer closed that expression is -0, which is not below zero. So on 1 December
+     the bar stayed up and the label fell through to "last day" - the page went on advertising an
+     offer that had finished the night before, to people arriving from a paid ad. */
+  if (Date.now() > ENDS) { if (bar && bar.parentNode) bar.parentNode.removeChild(bar); return; }
   var days = Math.ceil((ENDS - Date.now()) / 86400000);
-  if (days < 0) { if (bar && bar.parentNode) bar.parentNode.removeChild(bar); return; }
   var slot = document.getElementById('bf-left');
   if (slot) slot.textContent = days <= 0 ? ' · last day' : days === 1 ? ' · 1 day left' : ' · ' + days + ' days left';
 })();

@@ -103,8 +103,13 @@
 (function () {
   'use strict';
   var ENDS = new Date('2026-11-30T23:59:59+00:00').getTime();
+  /* Against the deadline, not a day count. Math.ceil((ENDS - now) / 86400000) is -0 for the
+     whole of the day after the offer closes, and -0 is not below zero, so the old guard let the
+     label fall through to "last day" on the first of the month. The block below removes the bar
+     a moment later so nothing was visibly wrong here, but the same test written on the landing
+     page had no such safety net and kept the bar up all day. */
+  if (Date.now() > ENDS) return;
   var days = Math.ceil((ENDS - Date.now()) / 86400000);
-  if (days < 0) return;
   var txt = days <= 0 ? ' · last day' : days === 1 ? ' · 1 day left' : ' · ' + days + ' days left';
   var slots = document.querySelectorAll('.ob-left');
   for (var i = 0; i < slots.length; i++) slots[i].textContent = txt;
