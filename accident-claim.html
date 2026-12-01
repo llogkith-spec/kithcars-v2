@@ -40,6 +40,7 @@ footer{max-width:720px;margin:0 auto;padding:0 16px 110px;font-size:13px;color:v
 .bar{height:4px;background:var(--soft);border-radius:4px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--acc);transition:width .3s}
 h2{font:800 30px/1.1 Archivo,sans-serif;margin:26px 0 6px}
+.q.desk{border:2px solid var(--acc);border-radius:12px;padding:18px 16px;margin-top:8px}.desk textarea{min-height:140px}
 .stage{margin:22px 0 -14px;font-size:14px;color:var(--mute)}.stage b{color:var(--acc)}
 .lede{color:var(--mute);margin:0 0 18px}
 .q{padding:18px 0;border-top:1px solid var(--line)}
@@ -151,11 +152,12 @@ const person=(p,n,show)=>[{type:'h',l:n,show},F(p+'Name','Full name','text',{sho
 const people=(p,label,cnt)=>[1,2,3].flatMap(i=>person(p+i,label+' '+i,d=>+(d[cnt]||0)>=i));
 
 const SSTEPS=[
- {t:'Start',h:'Before we start',lede:'Take the details once and we pass the claim to our regulated claims partner, who handles it and tells you what you’re entitled to. We do the car: recovery, and the repair in our own Hackbridge bodyshop.',q:[
+ {t:'Start',h:'Qdos claim form',lede:'',q:[
+  {type:'import',show:()=>MODE==='staff'},
+  {type:'h',l:'Or take a claim over the phone'},
   F('nonfault','Was the accident the other driver’s fault?','choice',{o:['Yes','No','Not sure']}),
   {type:'note',show:d=>d.nonfault==='No',l:'We can only take on claims where the other driver was at fault. You can still carry on, or call us on 020 4629 9469 and we’ll talk through your repair options.'},
-  F('filler','Who is filling this in?','choice',{o:['The customer','A KITH adviser on the phone'],show:()=>MODE==='staff'}),
-  {type:'import',show:()=>MODE==='staff'}]},
+  F('filler','Who is filling this in?','choice',{o:['The customer','A KITH adviser on the phone'],show:()=>MODE==='staff'})]},
  {t:'Your details',h:'Your details',lede:'The registered owner of the car.',q:[
   F('ownName','Full name','text',{req:1}),...addr('own'),
   F('ownTel','Mobile number','tel',{req:1}),F('ownAlt','Another number (optional)','tel'),F('ownEmail','Email address','email'),
@@ -322,7 +324,7 @@ function fieldHTML(q){
  if(q.type==='h')return `<div class="sub">${esc(q.l)}</div>`;
  if(q.type==='note')return `<div class="note">${esc(q.l)}</div>`;
  if(q.type==='langask')return `<button type="button" class="langask" data-lang><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg><span>Another language? <u>Choose</u></span></button>`;
- if(q.type==='import')return `<div class="q imp"><span class="lab">Got answers from a customer?</span><span class="help">Paste the WhatsApp or email message they sent from the customer questionnaire. It fills in every answer and takes you to the claim form.</span><textarea id="imp" placeholder="Paste the customer’s message here"></textarea><div class="actions"><button type="button" class="btn main" id="impBtn">Fill in from message</button></div><div class="status" id="impSt" role="status"></div></div>`;
+ if(q.type==='import')return `<div class="q imp desk"><span class="lab">Got a claim from a customer?</span><span class="help">Copy the whole claim email (or WhatsApp message) and paste it here. The Qdos form fills itself in and downloads.</span><textarea id="imp" placeholder="Paste the claim email here"></textarea><div class="actions"><button type="button" class="btn main" id="impBtn">Download filled Qdos form (PDF)</button></div><div class="status" id="impSt" role="status"></div></div>`;
  const id='f_'+q.k,v=d[q.k]??'',star=q.req?' <span class="req">*</span>':'';
  const help=q.help?`<span class="help">${esc(q.help)}</span>`:'';
  let c;
@@ -356,30 +358,6 @@ function render(){
 
 function go(i){cur=Math.max(0,Math.min(STEPS.length-1,i));save();render();window.scrollTo({top:0})}
 
-/* A number that cannot be rung is not a claim, it is a row in a list. Checked here rather
-   than only on the funnel, because this form is the one filled in by someone who has just
-   been hit and whose number is the only way back to them. Kept in step with the same rules
-   in quote.js: anything a person might really type is accepted, only the shapes nobody
-   could have are refused. */
-function phoneProblem(raw){
- let p=String(raw||'').replace(/[^\d+]/g,'');
- if(p.indexOf('+')>0)p=p.replace(/\+/g,'');
- if(p.startsWith('+44'))p='0'+p.slice(3); else if(p.startsWith('0044'))p='0'+p.slice(4);
- else if(/^44[1237]/.test(p))p='0'+p.slice(2);
- const d=p.replace(/\D/g,'');
- if(!d)return 'We need a number to ring you on.';
- if(d.length<10)return 'That number is too short \u2014 a UK number has 11 digits.';
- if(d.length>15)return 'That number is too long. Please check it.';
- if(/^(\d)\1+$/.test(d))return 'That is the same digit over and over. We need a number that rings.';
- if('01234567890123456789'.includes(d)||'09876543210987654321'.includes(d))return 'We need a real number \u2014 that one counts up.';
- if(/^07700900/.test(d)||/^1632960/.test(d.slice(1))||/^2079460/.test(d.slice(1)))return 'That is a reserved number that does not connect. Please use your own.';
- if(p[0]==='+')return d.length>=8?'':'That international number looks too short.';
- if(d[0]!=='0')return 'A UK number starts with 0, or use +44.';
- if(d[1]==='7')return d.length===11?'':'A UK mobile is 11 digits, like 07923 688259.';
- if('123'.includes(d[1]))return (d.length===10||d.length===11)?'':'That landline number is not the right length.';
- return 'That does not look like a UK number. Mobiles start 07, landlines 01, 02 or 03.';
-}
-
 function validate(){
  let first=null;
  $('form').querySelectorAll('.q').forEach(el=>{el.classList.remove('err');el.querySelector('.errmsg')?.remove()});
@@ -388,14 +366,6 @@ function validate(){
  });
  (all&&!STEPS[cur].review?STEPS.flatMap(x=>x.q):STEPS[cur].q).filter(q=>q.type==='email'&&vis(q)&&d[q.k]&&!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(d[q.k]).trim())).forEach(q=>{
   const el=$('form').querySelector(`.q[data-k="${q.k}"]`);if(!el)return;el.classList.add('err');el.insertAdjacentHTML('beforeend','<div class="errmsg">Please check this email address.</div>');first=first||el});
- // a telephone box that has been filled in has to hold something rungable; an optional one
- // left empty is no number rather than a bad one
- (all&&!STEPS[cur].review?STEPS.flatMap(x=>x.q):STEPS[cur].q).filter(q=>q.type==='tel'&&vis(q)&&d[q.k]).forEach(q=>{
-  const why=phoneProblem(d[q.k]); if(!why)return;
-  const el=$('form').querySelector(`.q[data-k="${q.k}"]`); if(!el)return;
-  el.classList.add('err'); el.insertAdjacentHTML('beforeend','<div class="errmsg">'+why+'</div>');
-  first=first||el;
- });
  if(first){first.scrollIntoView({block:'center'});return false}
  return true;
 }
@@ -435,7 +405,7 @@ function reviewHTML(){
  const S=sections();let blank=0,total=0;
  const body=S.map(([h,rows,step])=>`<div class="sec"><h3>${esc(h)}<button type="button" data-go="${step}">Edit</button></h3><table>${rows.map(r=>{const v=val(r);total++;if(!v)blank++;return`<tr><td>${esc(r[0])}</td><td class="${v?'v':'blank'}">${v?esc(v):'—'}</td></tr>`}).join('')}</table></div>`).join('');
  return `<p class="lede">Check it over, then download the Qdos claim form with every box filled in, ready to send to them.</p>
- <div class="actions"><button type="button" class="btn main" id="dl">Download filled Qdos claim form</button><button type="button" class="btn" id="cp">Copy as text</button><button type="button" class="btn" id="clr">Start a new claim</button></div>
+ <div class="actions"><button type="button" class="btn main" id="dlpdf">Download Qdos form (PDF)</button><button type="button" class="btn" id="dl">Download as Word</button><button type="button" class="btn" id="cp">Copy as text</button><button type="button" class="btn" id="clr">Start a new claim</button></div>
  <div class="status" id="st" role="status"></div>
  <p class="miss">${total-blank} of ${total} boxes filled${blank?` — tap Edit on a section to fill the blanks.`:'.'}</p>
  <div class="sheet"><div class="hd"><b>Vehicle Collision Claim Form</b><span>Prepared by KITH Cars · ${esc(new Date().toLocaleDateString('en-GB'))}</span></div>${body}</div>
@@ -498,8 +468,30 @@ const W3K='db31da4b-5331-453a-9b9c-d6fb1fbbd264';
 const INBOX='https://mxyrxyhvjndgjqupgstu.supabase.co/functions/v1/inbox-ingest';
 const INKEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im14eXJ4eWh2am5kZ2pxdXBnc3R1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIyMTMyNjgsImV4cCI6MjA5Nzc4OTI2OH0.z7F_sUqx56bIcBLxjWFJSP3rT1jhNPAL9_1SWZ7cUog';
 function submittedAt(){try{return localStorage.getItem('kith-claim-sent')||''}catch(e){return''}}
+/* CRM: the same jobs board the website quote form writes to (stage 1 · Intake, CRM-native job shape) */
+const CRM_REST='https://mxyrxyhvjndgjqupgstu.supabase.co/rest/v1/jobs?on_conflict=id';
+function claimJob(id,qdosLink){
+ const now=new Date(),iso=now.toISOString(),reg=String(d.reg||'').toUpperCase().replace(/\s+/g,''),yn=v=>v||'not answered';
+ const log=[{t:iso,s:'Taken in from the website accident claim form (kithcars.com/accident-claim)'},
+  {t:iso,s:'🚗 ACCIDENT CLAIM — other driver’s fault: '+yn(d.nonfault)+' · car '+(d.status||'drivable? not answered')+' · replacement car: '+yn(d.replace)+' · injured: '+yn(d.injured)},
+  {t:iso,s:'📍 '+(d.when?fd(d.when):'date not given')+(d.loc?' · '+String(d.loc).replace(/\s*\n+\s*/g,', '):'')},
+  {t:iso,s:'💬 What happened: '+String(d.desc||'—').replace(/\s*\n+\s*/g,' ').slice(0,600)},
+  {t:iso,s:'🧾 Other driver: '+[d.tpName,String(d.tpReg||'').toUpperCase(),d.tpIns?('insurer '+d.tpIns):''].filter(Boolean).join(' · ')||'🧾 Other driver: not given'},
+  {t:iso,s:'📄 Qdos claim form (opens filled, downloads as PDF): '+qdosLink},
+  {t:iso,s:'📸 Photos and walk-round video come in on WhatsApp 07923 688259'}];
+ return {id,reg,name:String(d.ownName||''),phone:String(d.ownTel||''),email:String(d.ownEmail||''),make:String(d.make||''),model:String(d.model||''),
+  work:'Accident repair (non-fault claim)'+(d.dmgDesc?' — '+String(d.dmgDesc).replace(/\s*\n+\s*/g,' ').slice(0,300):''),
+  stage:'intake',stageAt:now.getTime(),source:'Website accident claim',enquiredAt:iso,parts:[],payments:[],log,
+  accidentClaim:{qdosLink,submittedAt:iso,answers:Object.assign({},d)}};
+}
 async function submitClaim(){
- const m=msg(),reg=String(d.reg||'').toUpperCase().replace(/\s+/g,'');
+ const m=msg(),reg=String(d.reg||'').toUpperCase().replace(/\s+/g,''),qdosLink=STAFF_URL+'#claim='+b64e(m);
+ const id='acc-'+Date.now().toString(36);
+ // 1 · CRM job first (waits at most 4 s, so a slow CRM never holds the customer up)
+ const crmWrite=fetch(CRM_REST,{method:'POST',headers:{apikey:INKEY,Authorization:'Bearer '+INKEY,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},
+  body:JSON.stringify({id,data:claimJob(id,qdosLink),updated_at:new Date().toISOString()})}).then(r=>r.ok?'sent':'failed').catch(()=>'failed');
+ const crm=await Promise.race([crmWrite,new Promise(r=>setTimeout(()=>r('pending'),4000))]);
+ // 2 · email
  const form=new FormData();
  form.append('access_key',W3K);
  form.append('subject','ACCIDENT CLAIM: '+(reg||'no reg')+' · '+(d.ownName||'no name'));
@@ -510,16 +502,18 @@ async function submitClaim(){
  form.append('Accident',(d.when?fd(d.when):'-')+(d.loc?' · '+d.loc:''));
  form.append('Other driver’s fault',d.nonfault||'not answered');
  form.append('Needs replacement car',d.replace||'not answered');
- form.append('Download the filled Qdos form',STAFF_URL+'#claim='+b64e(m));
+ form.append('CRM',crm==='sent'?'Job '+id+' is on the CRM board at 1 · Intake':'Not on the CRM board yet — add it from the KITH inbox');
+ form.append('Download the filled Qdos form',qdosLink);
  form.append('Full answers (paste into the staff tool)',m);
  const email=fetch('https://api.web3forms.com/submit',{method:'POST',body:form}).then(r=>r.json()).then(j=>j&&j.success?'sent':'failed').catch(()=>'failed');
- const inbox=fetch(INBOX,{method:'POST',headers:{'Content-Type':'application/json',apikey:INKEY,Authorization:'Bearer '+INKEY,'x-caller':'kithcars_accident_claim'},
-  body:JSON.stringify({channel:'website',sender_name:d.ownName||'',sender_phone:d.ownTel||'',sender_email:d.ownEmail||'',reg,
-   source_detail:'Accident claim form',context:{claim:true,prefers:d.ownPref||''},
-   message_text:'Accident claim (non-fault) from kithcars.com/accident-claim\n\n'+m})})
-  .then(r=>r.ok?'sent':'failed').catch(()=>'failed');
+ // 3 · KITH inbox, linked to the CRM job so it shows "Open in CRM", not a second "Send to the CRM"
+ const post=body=>fetch(INBOX,{method:'POST',headers:{'Content-Type':'application/json',apikey:INKEY,Authorization:'Bearer '+INKEY,'x-caller':'kithcars_accident_claim'},body:JSON.stringify(body)}).then(r=>r.ok?'sent':'failed').catch(()=>'failed');
+ const inbox=post({channel:'website',sender_name:d.ownName||'',sender_phone:d.ownTel||'',sender_email:d.ownEmail||'',reg,make:d.make||'',model:d.model||'',
+  message_text:'Accident claim (non-fault) from kithcars.com/accident-claim\n\n'+m,job_id:crm==='sent'?id:'',source_detail:'Website accident claim form',
+  context:{accident:{fault:d.nonfault||'',drivable:d.status||'',replacement:d.replace||'',injured:d.injured||'',when:d.when||'',qdos:qdosLink.slice(0,1500)}}});
+ if(crm==='pending')crmWrite.then(late=>{if(late==='sent')post({channel:'website',sender_name:d.ownName||'',sender_phone:d.ownTel||'',sender_email:d.ownEmail||'',job_id:id})});
  const [e,i]=await Promise.all([email,inbox]);
- return {email:e,inbox:i,ok:e==='sent'||i==='sent'};
+ return {email:e,inbox:i,crm,ok:e==='sent'||i==='sent'||crm==='sent'};
 }
 
 function plain(){
@@ -555,6 +549,30 @@ async function makeDocx(){
  return z.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
 }
 
+/* ---------- Qdos form as PDF: blank Qdos PDF + the position of every answer box ---------- */
+const QDOS_PDF="";
+const QDOS_BOXES=[];
+const san=t=>String(t).replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/…/g,'...').replace(/\r/g,'').replace(/[^\n\x20-\x7e\xa0-\xff€]/g,'?');
+async function makePdf(){
+ const L=window.PDFLib,pdf=await L.PDFDocument.load(QDOS_PDF),font=await pdf.embedFont(L.StandardFonts.Helvetica),bold=await pdf.embedFont(L.StandardFonts.HelveticaBold),pages=pdf.getPages();
+ const wrap=(t,sz,w)=>{const out=[];for(const para of t.split('\n')){let line='';for(const word of para.split(/\s+/)){const tryL=line?line+' '+word:word;
+   if(font.widthOfTextAtSize(tryL,sz)<=w||!line)line=tryL;else{out.push(line);line=word}}out.push(line)}return out};
+ for(const c of QDOS_BOXES){const pg=pages[c.p],H=pg.getHeight();
+  if(c.opt){if(qv(c.k)===c.opt){const sz=(c.bbottom-c.btop)*0.95;pg.drawText('X',{x:c.bx+sz*0.12,y:H-c.bbottom+sz*0.18,size:sz,font:bold})}continue}
+  const v=san(qv(c.k)).trim();if(!v)continue;
+  const [x0,y0,x1,y1]=c.cell,pad=3,maxW=x1-x0-2*pad,availH=y1-y0-2*pad;let sz=9,lines=wrap(v,sz,maxW);
+  while(sz>5&&(lines.length>1?lines.length*sz*1.15>availH+2:sz>y1-y0-1)){sz-=0.5;lines=wrap(v,sz,maxW)}
+  lines.forEach((ln,i)=>{const w=font.widthOfTextAtSize(ln,sz),x=c.al==='c'&&lines.length===1?(x0+x1)/2-w/2:x0+pad;
+   const y=lines.length===1?H-(c.bottom-2.5):H-(y0+pad+sz*0.9+i*sz*1.15);pg.drawText(ln,{x,y,size:sz,font})});
+ }
+ return new Blob([await pdf.save()],{type:'application/pdf'});
+}
+const fileName=()=>`Qdos claim form ${(g('reg')||'').toUpperCase()} ${g('ownName')}`.replace(/[^\w \-]/g,'').replace(/\s+/g,' ').trim()||'Qdos claim form';
+async function saveFile(blob,name){
+ if(downloads){await downloads.save({filename:name,data:blob});return}
+ const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+}
+
 let downloads=null;
 
 let clrArm=false;
@@ -572,7 +590,19 @@ $('form').addEventListener('click',async e=>{
    const w=$('waPhotos');if(w)w.classList.add('main');}
   else{b.disabled=false;b.textContent='Submit my claim';st.textContent='That didn’t send. Please try again, or use “Send your answers on WhatsApp” below.'}
   return}
- if(b.id==='impBtn'){const nd=parseMsg($('imp').value),n=Object.keys(nd).length;if(!n){$('impSt').textContent='No answers found — paste the whole message, starting from “KITH Cars accident claim”.';return}d=nd;save();go(STEPS.length-1);return}
+ if(b.id==='impBtn'){const nd=parseMsg($('imp').value),n=Object.keys(nd).length;const ist=$('impSt');
+  if(!n){ist.textContent='No answers found — paste the whole email, including the part that starts “KITH Cars Accident Management – new claim”.';return}
+  d=nd;save();b.disabled=true;b.textContent='Filling in…';
+  try{if(!window.PDFLib)throw 0;const name=fileName()+'.pdf';await saveFile(await makePdf(),name);
+   go(STEPS.length-1);const s2=$('st');if(s2)s2.textContent='Downloaded “'+name+'” — attach it to your email to Qdos. Check the answers below for anything missing.'}
+  catch(err){b.disabled=false;b.textContent='Download filled Qdos form (PDF)';go(STEPS.length-1);const s2=$('st');if(s2)s2.textContent='Answers loaded. Press Download Qdos form (PDF) below.'}
+  return}
+ if(b.id==='dlpdf'){
+  if(!window.PDFLib){st.textContent='PDF isn’t available in this view — use Download as Word instead.';return}
+  st.textContent='Preparing the PDF…';
+  try{await saveFile(await makePdf(),fileName()+'.pdf');st.textContent='Saved — check your downloads.'}
+  catch(err){st.textContent=err&&err.code==='declined'?'Download cancelled.':'Couldn’t make the PDF — try Download as Word.'}
+  return}
  if(b.id==='dl'){
   if(typeof JSZip==='undefined'){st.textContent='Downloading isn’t available in this view — use Copy as text instead.';return}
   st.textContent='Preparing the file…';
@@ -599,10 +629,14 @@ $('mStep').addEventListener('click',()=>setMode(false));$('mAll').addEventListen
 $('back').addEventListener('click',()=>go(all&&STEPS[cur].review?0:cur-1));
 $('next').addEventListener('click',()=>{if(validate())go(all?STEPS.length-1:cur+1)});
 if(cur>=STEPS.length)cur=0;
+const fromLink=MODE==='staff'&&/^#claim=/.test(location.hash||'');
 if(MODE==='staff'){try{const h=location.hash||'';if(h.indexOf('#claim=')===0){const nd=parseMsg(b64d(h.slice(7)));if(Object.keys(nd).length){d=nd;save();cur=STEPS.length-1;all=false}
  try{history.replaceState(null,'',location.pathname)}catch(e){}}}catch(e){}}
 render();
-if(MODE==='staff'&&STEPS[cur].review&&$('st')&&!$('st').textContent)$('st').textContent='Check it over, then press Download filled Qdos claim form.';
+if(MODE==='staff'&&STEPS[cur].review&&$('st')&&!$('st').textContent)$('st').textContent='Check it over, then press Download Qdos form (PDF).';
+if(fromLink&&STEPS[cur].review&&window.PDFLib){const st0=$('st');if(st0)st0.textContent='Preparing the Qdos PDF…';
+ makePdf().then(b=>saveFile(b,fileName()+'.pdf')).then(()=>{const s2=$('st');if(s2)s2.textContent='Downloaded the filled Qdos PDF — attach it to your email to Qdos. If nothing downloaded, press Download Qdos form (PDF).'})
+ .catch(()=>{const s2=$('st');if(s2)s2.textContent='Press Download Qdos form (PDF) to get the filled form.'})}
 }
 
 /* ---------- language picker: shows the form through Google Translate; answers still reach KITH with English questions ---------- */
