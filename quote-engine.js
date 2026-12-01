@@ -388,7 +388,14 @@
     };
   }
 
-  function bodyLine(cat, panelKey, panelLabel, damageId, band) {
+  /* blend: true = one blend into the next panel is charged (about £50, £100 for a door);
+     false = none; undefined = not known, allowed for at the top of the range only. */
+  function blendFor(cat, panelKey, blend) {
+    var b = cat.body_blend_ex_vat || {};
+    var cost = panelKey === 'door' ? Number(b.door || 100) : Number(b['default'] || 50);
+    return blend === true ? [cost, cost] : blend === false ? [0, 0] : [0, cost];
+  }
+  function bodyLine(cat, panelKey, panelLabel, damageId, band, blend) {
     var d = null, list = cat.bodywork_damage;
     for (var i = 0; i < list.length; i++) if (list[i].id === damageId) d = list[i];
     if (!d || !has(cat.body_panels_ex_vat, panelKey)) return null;
@@ -398,8 +405,9 @@
     if (isFinite(Number(d.panel_fraction)) && Number(d.panel_fraction) > 0) {
       var addP = has(cat.body_band_surcharge_ex_vat, band) ? cat.body_band_surcharge_ex_vat[band] : 0;
       var smart = (cat.body_panels_ex_vat[panelKey] + addP) * Number(d.panel_fraction);
+      var bl = blendFor(cat, panelKey, blend);
       return { id: 'panel-' + panelKey, name: panelLabel + ': ' + d.label.toLowerCase(), kind: 'range',
-               low: roundDown5(smart * 1.2), high: roundDown5(smart * 1.2), part: false, note: d.hint || '' };
+               low: roundDown5((smart + bl[0]) * 1.2), high: roundDown5((smart + bl[1]) * 1.2), part: false, note: d.hint || '' };
     }
     // Older forms: an explicit range, or a single flat figure.
     if (isFinite(Number(d.low)) && isFinite(Number(d.high))) {
@@ -412,8 +420,8 @@
     }
     var add = has(cat.body_band_surcharge_ex_vat, band) ? cat.body_band_surcharge_ex_vat[band] : 0, lo = 0, hi = 0;
     if (d.paint) {
-      var base = cat.body_panels_ex_vat[panelKey] + add;
-      lo += base; hi += base + (panelKey === 'door' ? cat.body_blend_ex_vat.door : cat.body_blend_ex_vat['default']);
+      var base = cat.body_panels_ex_vat[panelKey] + add, bp = blendFor(cat, panelKey, blend);
+      lo += base + bp[0]; hi += base + bp[1];
     }
     // A dent on a panel being painted anyway is an uplift on the panel price, not a standalone dent
     // job: the SOP puts it at +£50 small, +£100 big. Using the standalone range put the top at +£500.

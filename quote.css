@@ -260,6 +260,10 @@
 #kq .kq-mark-out{margin:12px 0 0;font-size:13px;line-height:1.55;color:#3f6b4f;background:#f1f8f3;border-radius:9px;padding:10px 12px}
 #kq .kq-mark-out.blend{color:#7a5a16;background:#fdf6e7}
 #kq .kq-mark-out.kq-mark-wait{color:var(--muted);background:#f4f5f7}
+#kq .kq-adj{margin:14px 0 0;padding:12px;border:2px solid #f0b429;background:#fffaf0;border-radius:11px}
+#kq .kq-adj.done{border-color:#dde1e8;background:#f7f8fa}
+#kq .kq-adj-h{margin:0 0 10px;font-size:14px;line-height:1.5}
+#kq .kq-adj .kq-note{margin:10px 0 0}
 @media (min-width:560px){#kq .kq-mark-sizes{grid-template-columns:repeat(4,1fr)}}
 
 /* Alloy wheels on the diagram. Outside the body outline on purpose: a kerbed rim is a different

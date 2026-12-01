@@ -45,26 +45,26 @@
     }
   },
   "body_panels_ex_vat": {
-    "roof": 400,
-    "boot": 350,
+    "roof": 300,
+    "boot": 300,
     "front-bumper": 250,
     "bonnet": 300,
-    "door": 300,
-    "rear-bumper": 275,
-    "front-wing": 275,
-    "rear-quarter": 275,
-    "trim": 200
+    "door": 250,
+    "rear-bumper": 250,
+    "front-wing": 250,
+    "rear-quarter": 300,
+    "trim": 100
   },
   "body_band_surcharge_ex_vat": {
     "small": 0,
     "medium": 0,
     "prestige": 0,
-    "large": 40,
+    "large": 20,
     "van": 100
   },
   "body_blend_ex_vat": {
     "default": 50,
-    "door": 100
+    "door": 50
   },
   "categories": [
     {
@@ -859,15 +859,15 @@
       "id": "smart",
       "label": "Light scuff or scratch",
       "size": "Smaller than your phone",
-      "hint": "Repaired on the panel without taking it off. We confirm this is the right method when we see it.",
-      "panel_fraction": 0.9
+      "hint": "Every scratch or scuff is a full respray of the panel, not a smart repair, so it lasts. We confirm when we see it.",
+      "panel_fraction": 1.0
     },
     {
       "id": "scuff",
       "label": "Scuff or scratch",
       "size": "Bigger than your phone",
-      "panel_fraction": 0.9,
-      "hint": "Scratches and scuffs are 10% off painting the whole panel. We confirm the method when we see it."
+      "panel_fraction": 1.0,
+      "hint": "Scratches and scuffs are priced as a full respray of the panel. We confirm when we see it."
     },
     {
       "id": "dent",
@@ -1394,10 +1394,10 @@
   },
   "vat_rate": 0.2,
   "_readme_rates": "Labour rates INC VAT. Ex VAT is inc / (1 + vat_rate): LOW £50, TOP £70, BODY £70. Retail has two tiers - LOW for servicing and brakes, TOP for everything else (SOP v8). The page shows the ex-VAT rate with 'plus VAT' after it, which is how KITH quotes. BODY is carried for reference only; bodywork prices off body_panels_ex_vat.",
-  "_readme_bodywork": "Panel prices are the SOP bodywork table, 5-seater base, ex VAT. Front bumper corrected to \u00a3250 by Logan on 26 Nov 2026; the rest of the table he confirmed unchanged the same day. Any scratch or scuff is 10% off the full panel price (panel_fraction 0.9, Logan 26 Nov 2026). The live figure comes from the KITH Brain, which reads the SOP the director edits; these numbers are only the fallback shown if the Brain cannot be reached, so keep them in step with the SOP. Blends £50 a side, £100 for a door.",
+  "_readme_bodywork": "Panel prices are the SOP bodywork table, 5-seater base, ex VAT. Front bumper corrected to £250 by Logan on 26 Nov 2026; the rest of the table he confirmed unchanged the same day. Any scratch or scuff is 10% off the full panel price (panel_fraction 0.9, Logan 26 Nov 2026). The live figure comes from the KITH Brain, which reads the SOP the director edits; these numbers are only the fallback shown if the Brain cannot be reached, so keep them in step with the SOP. Blends £50 a side, £100 for a door. 30 Nov 2026 (Logan): every panel is now a flat £250 ex VAT (trim stays £200), and every blend is £50 a panel, doors included. 1 Dec 2026 rulebook (Logan): panels £250 ex VAT; bonnet, roof, boot/tailgate and rear quarter £300; small painted parts (trim) £100; SUV +£20, vans +£100 (small vans are +£50, confirmed on inspection); scratches and scuffs are FULL panel price (a full respray); a dent on a painted panel +£50 small / +£100 big; blends £50 a panel, doors included; paint & materials £30 a job sits inside the bodywork range headroom.",
   "body_dent_uplift_ex_vat": {
-    "low": 70,
-    "high": 300,
+    "low": 50,
+    "high": 100,
     "_note": "Cost of pulling or filling the dent, on top of painting the panel. We do not do paintless repair, so there is no dent price that excludes paint. The spread is wide because severity is: a shallow door ding and a deep crease are not the same job."
   },
   "alloy_refurb_ex_vat": {
