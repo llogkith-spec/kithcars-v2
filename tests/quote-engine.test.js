@@ -18,24 +18,24 @@ t('panel door respray: flat £250 ex -> £300 inc, blend both sides on top', () 
    confirmed unchanged the same day. Any future change to a panel price has to be made here
    too, deliberately, rather than discovered by a customer. */
 t('every panel matches the SOP inc VAT', () => {
-  // 30 Nov 2026 (Logan): every panel is a flat £250 ex VAT, £300 inc.
-  const sop = { 'front-bumper': 300, 'rear-bumper': 300, bonnet: 300, door: 300, 'front-wing': 300,
-                'rear-quarter': 300, roof: 300, boot: 300 };
+  // 1 Dec 2026 rulebook (Logan): £250 ex VAT (£300 inc); bonnet, roof, boot, rear quarter £300 ex (£360 inc).
+  const sop = { 'front-bumper': 300, 'rear-bumper': 300, bonnet: 360, door: 300, 'front-wing': 300,
+                'rear-quarter': 360, roof: 360, boot: 360 };
   for (const [panel, inc] of Object.entries(sop)) {
     const r = E.priceJob(cat, 'panel-' + panel, 'small');
     assert.strictEqual(r.low, inc, `${panel}: expected £${inc} inc VAT, got £${r.low}`);
   } });
-t('a scratch or scuff is 10% off the full panel: front bumper 250 x 0.9 = 225 ex -> £270 inc', () => {
-  assert.strictEqual(E.bodyLine(cat, 'front-bumper', 'Front bumper', 'scuff', 'small').low, 270);
-  assert.strictEqual(E.bodyLine(cat, 'front-bumper', 'Front bumper', 'smart', 'small').low, 270); });
-t('trim scratch: 200 x 0.9 -> £215 inc', () => {
+t('a scratch or scuff is the FULL panel price (1 Dec rulebook): front bumper £250 ex -> £300 inc', () => {
+  assert.strictEqual(E.bodyLine(cat, 'front-bumper', 'Front bumper', 'scuff', 'small').low, 300);
+  assert.strictEqual(E.bodyLine(cat, 'front-bumper', 'Front bumper', 'smart', 'small').low, 300); });
+t('trim (small painted part) scratch: £100 ex -> £120 inc', () => {
   const r = E.bodyLine(cat, 'trim', 'Trim', 'scuff', 'small');
-  assert.strictEqual(r.low, 215); });
+  assert.strictEqual(r.low, 120); });
 t('blends are chargeable: £50 a panel, doors included (Logan 30 Nov 2026)', () => {
   assert.strictEqual(cat.body_blend_ex_vat.default, 50);
   assert.strictEqual(cat.body_blend_ex_vat.door, 50); });
-t('SUV surcharge +40 ex: front bumper 250+40 -> £348 inc', () =>
-  assert.strictEqual(E.priceJob(cat, 'panel-front-bumper', 'large').low, Math.round(290 * 1.2)));
+t('SUV surcharge +20 ex: front bumper 250+20 -> £324 inc', () =>
+  assert.strictEqual(E.priceJob(cat, 'panel-front-bumper', 'large').low, Math.round(270 * 1.2)));
 t('van surcharge +100 ex: rear bumper 250+100 -> £420 inc', () =>
   assert.strictEqual(E.priceJob(cat, 'panel-rear-bumper', 'van').low, Math.round(350 * 1.2)));
 t('tyres £20 each', () => assert.strictEqual(E.priceJob(cat, 'tyres', 'small', { qty: 4 }).low, 80));
