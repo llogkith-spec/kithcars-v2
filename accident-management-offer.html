@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Non-fault accident? We handle everything, free | KITH Cars</title>
+<meta name="description" content="Had an accident that wasn’t your fault? KITH Cars handles the whole claim at no cost to you and gets you in a courtesy car within 24 hours.">
+<link rel="canonical" href="https://www.kithcars.com/accident-management-offer">
+<meta name="robots" content="noindex,follow">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
+<link rel="stylesheet" href="/quote.css?v=c7f95ab5">
+
+<style>
+/* ===================================================================================
+   Scuff repair landing page - built to Logan's mockup, 25 Nov.
+
+   The brief with the mockup was "good set up, not too much text", and that is the rule
+   the page is held to: one claim per block, no paragraph where a line will do.
+
+   The three job prices are KITH's own rate card, read out of quote-catalogue.json through
+   the quote engine at medium band, inc VAT - the same figures the funnel on this page
+   quotes. That is why the line under the heading says they come from the rate card rather
+   than "what our customers actually paid": these are prices, not invoice totals, and the
+   two are not the same claim. Give me the real invoiced figures and they go straight in.
+
+   The hero photo carries no price. The panel rates are known; what this particular Insignia
+   was charged is not, and a figure under one named car's photograph is a claim about that
+   job. Rating and review count are the real ones Logan confirmed: 4.9 from 199.
+   =================================================================================== */
+:root{
+  --ink:#0a0a0b;
+  --ink-2:#17171a;
+  --yellow:#ffd400;
+  --red:#e01b24;
+  --red-dark:#b8141c;
+  --green:#25d366;
+  --green-dark:#128c4a;
+  --paper:#ffffff;
+  --stone:#f4f4f2;
+  --line:#e6e6e3;
+  --muted:#6b6b72;
+  --muted-dark:rgba(255,255,255,.66);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;line-height:1.5;
+}
+img{max-width:100%;display:block}
+a{color:inherit}
+
+.wrap{
+  width:100%;max-width:1180px;margin:0 auto;
+  padding-left:max(18px,env(safe-area-inset-left,0px));
+  padding-right:max(18px,env(safe-area-inset-right,0px));
+}
+
+/* ---- headings: heavy, tight, uppercase, as drawn ---- */
+h1,h2{margin:0;font-weight:900;letter-spacing:-.025em;line-height:.97;text-transform:uppercase;text-wrap:balance}
+h1{font-size:clamp(2.4rem,6.4vw,3.6rem)}
+h2{font-size:clamp(1.8rem,5vw,2.9rem)}
+h3{margin:0;font-weight:800;font-size:1rem;letter-spacing:-.01em}
+.sec-sub{margin:.6rem 0 0;color:var(--muted);font-size:clamp(.95rem,2.4vw,1.05rem);text-align:center}
+
+/* =========================== campaign bar =========================== */
+.bfbar{
+  background:var(--yellow);color:var(--ink);
+  font-size:clamp(10.5px,2.5vw,12.5px);font-weight:800;letter-spacing:.08em;
+  text-transform:uppercase;text-decoration:none;
+  display:flex;align-items:center;justify-content:center;gap:.6em;flex-wrap:wrap;
+  padding:9px max(14px,env(safe-area-inset-left,0px));
+  text-align:center;
+}
+.bfbar b{font-weight:900}
+.bfbar .ends{
+  background:var(--ink);color:#fff;border-radius:999px;
+  padding:3px 10px;letter-spacing:.04em;white-space:nowrap;
+}
+
+/* =========================== header =========================== */
+.hd{background:var(--ink);color:#fff}
+.hd-in{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:14px}
+.hd-logo{font-weight:900;font-size:19px;letter-spacing:.02em;text-decoration:none;color:#fff}
+.hd-logo span{color:var(--yellow)}
+.hd-wa{
+  display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:#fff;
+  font-weight:800;font-size:clamp(13px,3vw,15px);white-space:nowrap;
+}
+.hd-wa svg{flex:0 0 auto}
+
+/* =========================== hero =========================== */
+.hero{background:var(--ink);color:#fff;padding-block:clamp(22px,4vw,44px) clamp(34px,6vw,64px)}
+.hero-in{display:grid;gap:clamp(26px,4vw,48px);align-items:start}
+@media(min-width:960px){
+  .hero-in{grid-template-columns:minmax(0,1fr) minmax(0,560px)}
+}
+.hero h1 em{font-style:normal;color:var(--yellow);display:block}
+.hero .lede{
+  margin:.9rem 0 0;color:var(--muted-dark);
+  font-size:clamp(.98rem,2.4vw,1.06rem);max-width:34ch;
+}
+
+/* the live funnel, dressed to match the mockup */
+#kq-hero-host{min-width:0;margin-top:1.6rem}
+/* Step one is a reg box and belongs in the column. Everything after it - panels, details,
+   a twelve-day date strip - does not, so the hero drops to one column and the photos step
+   out of the way rather than squeezing the funnel into 460px. */
+@media(min-width:960px){
+  .hero-in:has(#kq[data-step="car"]){grid-template-columns:minmax(0,1fr) minmax(0,560px)}
+  .hero-in:has(#kq:not([data-step="car"])){grid-template-columns:minmax(0,1fr)}
+  .hero-in:has(#kq:not([data-step="car"])) .shots-hero{display:none}
+}
+
+/* ---- the KITH plate + buttons, overriding quote.css on this page only ---- */
+/* The funnel presents here exactly as it does on the homepage: a white card standing off the
+   dark hero, carrying its own step tracker, its own heading and the plate. Logan wants one
+   recognisable way of asking for a reg across the site, so the landing page stopped stripping
+   the card back to a bare input on a black ground. Only the button copy differs, because this
+   page is answering an ad about a price range. */
+.hero #kq{
+  background:#fff;color:var(--ink);border:1px solid rgba(0,0,0,.08);border-radius:18px;
+  box-shadow:0 24px 60px rgba(0,0,0,.35);padding:clamp(20px,3vw,28px);max-width:none;min-height:0;
+}
+.hero #kq .kq-steps{display:flex}
+.hero #kq .kq-h{color:var(--ink)}
+.hero #kq .kq-label,.hero #kq .kq-small,.hero #kq p{color:var(--muted)}
+.hero #kq .kq-help{color:var(--muted)}
+.hero #kq .kq-link{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.hero #kq input[type=text]{color:var(--ink)}
+.hero #kq .kq-btn-main{
+  background:var(--red);border-color:var(--red);color:#fff;font-weight:900;font-size:16px;
+  padding:16px 20px;border-radius:12px;width:100%;
+}
+.hero #kq .kq-btn-main:hover{background:var(--red-dark);border-color:var(--red-dark)}
+
+.wa-btn{
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  margin-top:10px;padding:14px 18px;border-radius:12px;
+  border:1.5px solid rgba(37,211,102,.55);background:rgba(37,211,102,.08);
+  color:#fff;font-weight:800;font-size:15px;text-decoration:none;
+}
+.wa-btn:hover{background:rgba(37,211,102,.16)}
+
+.trust{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:10px 18px;margin-top:40px;
+  font-size:13px;font-weight:600;color:rgba(255,255,255,.78);
+}
+.trust span{display:inline-flex;align-items:center;gap:6px}
+.stars{color:var(--yellow);letter-spacing:.06em}
+
+/* ---- hero before/after ---- */
+.shots-hero{position:relative}
+/* the price tag is anchored to the photo, not to the whole column: otherwise it lands on
+   whatever is added below the photo. The wrapper carries the tag's overhang as padding. */
+.shot-wrap{position:relative;padding-bottom:34px}
+/* Both hero photographs are portrait (900x1600). In a 4:3 landscape box object-fit was
+   throwing away most of the car, which is the one picture on the page that has to carry the
+   work. A tall box on phones shows the whole panel; a little wider than tall on desktop so
+   it sits level with the funnel beside it rather than towering over it. */
+.shots-hero .ba{aspect-ratio:5/6}
+@media(min-width:960px){.shots-hero .ba{aspect-ratio:4/5}}
+/* Two photographs side by side make you look twice and compare from memory. One photograph
+   with the other underneath it, and a handle to wipe between them, puts the same panel in
+   the same place at both moments - which is the point of showing it at all. Drag, touch or
+   arrow keys; with no JavaScript the finished side simply shows, which is the honest
+   default. */
+.ba{
+  position:relative;border-radius:14px;overflow:hidden;background:#1b1b1f;
+  aspect-ratio:4/3;touch-action:pan-y;--x:50%;
+}
+.ba .lyr{position:absolute;inset:0}
+.ba .lyr img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.ba .lyr-before{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+.ba .tag,.job .shot .tag{
+  position:absolute;top:10px;z-index:3;
+  font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+  padding:4px 9px;border-radius:5px;pointer-events:none;
+}
+.ba .tag-b,.job .shot .tag-b{left:10px;background:rgba(0,0,0,.72);color:#fff}
+.ba .tag-a{right:10px;background:var(--yellow);color:var(--ink)}
+.ba .tag-ill{background:#8a4b12;color:#fff;letter-spacing:.05em}
+/* Three cards across leaves roughly 250px of photo, and at that width the two corner tags
+   meet in the middle. Inside a job card they shrink; the hero slider, which has the whole
+   column to itself, keeps the full size. */
+.job .ba .tag{font-size:9.5px;letter-spacing:.06em;padding:3px 7px;top:8px}
+.job .ba .tag-b{left:8px}
+.job .ba .tag-a{right:8px}
+/* A third of a 700px page is a 213px photo, and the two tags together need more than that at
+   the size above. One tier tighter below 900 keeps them apart rather than letting the longer
+   one run under the shorter. Same words at every width - no second copy of the text to render
+   twice if the stylesheet is ever late. */
+@media(max-width:900px){
+  .job .ba .tag{font-size:8.5px;letter-spacing:.02em;padding:3px 6px;top:7px}
+  .job .ba .tag-b{left:7px}
+  .job .ba .tag-a{right:7px}
+}
+.ba .grip{
+  position:absolute;top:0;bottom:0;left:var(--x);z-index:4;
+  width:3px;margin-left:-1.5px;background:#fff;border:0;padding:0;
+  cursor:ew-resize;box-shadow:0 0 0 1px rgba(0,0,0,.25);
+}
+.ba .grip::after{
+  content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:38px;height:38px;border-radius:999px;background:#fff;
+  box-shadow:0 3px 12px rgba(0,0,0,.4);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 7l-5 5 5 5M14 7l5 5-5 5' fill='none' stroke='%230a0a0b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-size:19px 19px;background-position:center;background-repeat:no-repeat;
+}
+.ba .grip:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+/* The hint used to sit dead centre, which is exactly where the handle is: the handle cut
+   the words in half. Pinned to the bottom-left corner it stays clear of the handle wherever
+   the handle happens to be. */
+.ba .hint{
+  position:absolute;left:10px;bottom:10px;z-index:3;
+  background:rgba(0,0,0,.6);color:#fff;font-size:10.5px;font-weight:700;
+  letter-spacing:.04em;padding:4px 10px;border-radius:999px;pointer-events:none;
+  transition:opacity .25s;
+}
+.ba.touched .hint{opacity:0}
+.shots-hero .ba .hint{bottom:auto;top:46px}
+/* The after layer is full width but only the strip to the right of the handle is visible,
+   so its placeholder caption is centred in that strip rather than in the whole box -
+   otherwise half the words sit underneath the before photo. */
+.ba .lyr-after .slot{padding-left:calc(var(--x) + 14px)}
+.ba-tag{
+  position:absolute;left:50%;bottom:-18px;transform:translateX(-50%);
+  background:#fff;color:var(--ink);border-radius:10px;
+  box-shadow:0 10px 26px rgba(0,0,0,.35);
+  padding:9px 16px;text-align:center;white-space:nowrap;
+}
+.ba-tag small{display:block;font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:.02em}
+/* laid out rather than left inline: at 19px against 14px the two prices were running into
+   each other, so the full price and the offer price get a row with a real gap. */
+.ba-price{display:flex;align-items:baseline;justify-content:center;gap:9px}
+.ba-tag b{font-size:19px;font-weight:900;line-height:1.1}
+.ba-tag s{color:var(--muted);font-weight:700;font-size:14px;line-height:1.1}
+
+/* placeholder photo slot - deliberately obvious */
+.slot{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:14px;
+  background:repeating-linear-gradient(135deg,#232327 0 10px,#1c1c20 10px 20px);
+  color:rgba(255,255,255,.48);font-size:11.5px;font-weight:700;line-height:1.4;
+}
+.slot.on-light{
+  background:repeating-linear-gradient(135deg,#e9e9e6 0 10px,#e1e1dd 10px 20px);
+  color:#8a8a90;
+}
+
+/* =========================== sections =========================== */
+section{padding-block:clamp(40px,6vw,72px)}
+.sec-head{text-align:center;margin-bottom:clamp(24px,4vw,40px)}
+.stone{background:var(--stone)}
+
+/* ---- real jobs grid ---- */
+/* Three across, and three across is the point: the section only works as a row you read
+   left to right. auto-fit was still dropping one card onto its own line in a preview pane or
+   a half-screen window, because it packs by a minimum width rather than by a count. An
+   explicit three columns from 640px up holds the row together everywhere but a phone, where
+   one card at full width is right anyway. minmax(0,1fr) rather than 1fr so a long job title
+   cannot push a column wider than its share. */
+.jobs{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:640px){.jobs{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
+@media(min-width:1000px){.jobs{gap:16px}}
+
+/* At a third of a narrow page the title and the price tag will not sit side by side, so the
+   foot stacks and the price moves under the title instead of squeezing it. */
+@media(min-width:640px) and (max-width:860px){
+  .jobs .job-foot{flex-direction:column;align-items:flex-start;gap:8px}
+  .jobs .job-foot h3{font-size:15px}
+  .jobs .price-tag{align-self:flex-start}
+}
+.job{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff}
+.job .shot{position:relative;aspect-ratio:3/2;background:#e9e9e6;overflow:hidden}
+.job .shot img{width:100%;height:100%;object-fit:cover;display:block}
+.job-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px}
+.job-foot p{margin:.2rem 0 0;font-size:12px;color:var(--muted)}
+.price-tag{
+  background:var(--yellow);color:var(--ink);font-weight:900;font-size:15px;
+  padding:6px 12px;border-radius:8px;white-space:nowrap;
+}
+
+/* ---- 3 steps ---- */
+.steps{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:760px){.steps{grid-template-columns:repeat(3,1fr)}}
+.step{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}
+.step .n{
+  display:flex;align-items:center;justify-content:center;
+  width:34px;height:34px;border-radius:999px;background:var(--ink);color:var(--yellow);
+  font-weight:900;font-size:15px;margin-bottom:12px;
+}
+.step p{margin:.4rem 0 0;color:var(--muted);font-size:14px}
+
+/* ---- reviews ---- */
+.revs{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:760px){.revs{grid-template-columns:repeat(3,1fr)}}
+.rev{background:var(--ink);color:#fff;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.rev .pic{position:relative;aspect-ratio:4/3;background:#1b1b1f}
+.rev .pic img{width:100%;height:100%;object-fit:cover}
+.rev .body{padding:16px}
+.rev blockquote{margin:.5rem 0 0;font-size:14.5px;line-height:1.5;color:#f0f0f2}
+.rev cite{display:block;margin-top:10px;font-style:normal;font-size:12px;color:rgba(255,255,255,.55)}
+
+/* ---- guarantee strip ---- */
+.strip{background:var(--yellow);color:var(--ink)}
+.strip-in{
+  display:grid;gap:18px 20px;grid-template-columns:repeat(2,1fr);
+  padding-block:clamp(22px,3.5vw,30px);text-align:center;
+}
+@media(min-width:860px){.strip-in{grid-template-columns:repeat(4,1fr)}}
+.strip b{display:block;font-size:clamp(1.15rem,3vw,1.5rem);font-weight:900;letter-spacing:-.02em;text-transform:uppercase}
+.strip span{font-size:12.5px;font-weight:600;color:rgba(0,0,0,.66)}
+
+/* ---- closing CTA ---- */
+.close{background:var(--ink);color:#fff;text-align:center}
+.close h2 em{font-style:normal;color:var(--yellow)}
+.close .lede{margin:.9rem auto 0;color:var(--muted-dark);font-size:1rem;max-width:34ch}
+.close .lede b{color:#fff}
+.close-form{max-width:430px;margin:22px auto 0}
+.close .addr{
+  margin:26px 0 0;padding-top:20px;border-top:1px solid rgba(255,255,255,.14);
+  font-size:12.5px;color:rgba(255,255,255,.5);line-height:1.7;
+}
+
+
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* two reviews, and no customer photographs to put beside them, so the card is the words.
+   An empty photo slot on a finished page reads as a broken image, not as a placeholder. */
+.rev-plain{display:block}
+.rev-plain .body{padding:22px 24px}
+.rev-plain blockquote{font-size:15.5px;line-height:1.6}
+@media(min-width:760px){.revs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ill-note{margin:22px auto 0;max-width:60ch;text-align:center;font-size:13px;line-height:1.6;color:var(--muted)}
+
+/* 5 Dec 2026 — Christmas campaign pages (mechanical / bodywork / starlights / accident management), built on the
+   scuff-repair ad page so every campaign looks and works the same: offer bar, reg funnel first, three steps, reviews,
+   guarantees strip, closing call to action. */
+.hero-photo{border-radius:14px;overflow:hidden;aspect-ratio:4/5;background:#1b1b1f}
+.hero-photo img{width:100%;height:100%;object-fit:cover}
+.ticks{list-style:none;padding:0;margin:1.2rem 0 0;display:grid;gap:.5rem;color:#fff;font-weight:600}
+.ticks li::before{content:"\2713";color:var(--yellow);margin-right:.5rem;font-weight:900}
+.card2{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;max-width:760px;margin:0 auto}
+.card2 h3{font-size:1.15rem;margin-bottom:.4rem}
+.small{font-size:12.5px;color:var(--muted);line-height:1.45}
+.btn-red{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:12px;padding:16px 20px;border-radius:12px;background:var(--red);color:#fff;font-weight:900;font-size:16px;text-decoration:none}
+.btn-red:hover{background:var(--red-dark)}
+.wa-dark{color:var(--ink)!important;border-color:rgba(18,140,74,.55)!important;background:rgba(37,211,102,.10)!important}
+</style>
+</head>
+<body>
+
+<a class="bfbar" href="#kq-hero-host">
+  Non-fault accident? &middot; <b>It costs you nothing</b>
+  <span class="ends">Courtesy car in 24h</span>
+</a>
+
+<header class="hd">
+  <div class="wrap hd-in">
+    <a class="hd-logo" href="/">KITH <span>CARS</span></a>
+    <a class="hd-wa" href="tel:+442046299469" data-track="hdr_call">020 4629 9469</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap hero-in">
+      <div>
+        <h1>Accident that wasn&rsquo;t your fault?<em>We handle everything.</em></h1>
+        <p class="lede">It costs you nothing. We claim from the other driver&rsquo;s insurer, repair your car in our own bodyshop, and get you into a courtesy car within 24 hours.</p>
+        <ul class="ticks"><li>Nothing to pay if it wasn&rsquo;t your fault</li><li>Courtesy car within 24 hours</li><li>We deal with the insurers, not you</li></ul>
+        <div id="kq-hero-host"><div id="kq" data-flow="accident" data-cta="Start your claim">
+          <p class="kq-loading">Loading&hellip;</p>
+        </div></div>
+        <a class="wa-btn" href="https://wa.me/447923688259?text=Hi%20KITH%2C%20I%20have%20had%20an%20accident%20that%20was%20not%20my%20fault%20and%20need%20help%20with%20the%20claim." target="_blank" rel="noopener" data-track="hero_wa">Message us on WhatsApp</a>
+      </div>
+      <div class="shots-hero">
+        <div class="hero-photo"><img src="/gallery/insignia-stands.webp" alt="Car being repaired in the KITH Cars bodyshop, Hackbridge" loading="eager" width="900" height="1125"></div>
+        <div class="trust">
+          <span><b class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</b> 4.9 on Google &middot; 199 reviews</span>
+          <span>&#10003; 12-month guarantee</span>
+          <span>&#10003; Nothing to pay if not your fault</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stone">
+    <div class="wrap">
+      <div class="sec-head"><h2>Sorted in 3 steps</h2></div>
+      <div class="steps">
+        <div class="step"><div class="n">1</div><h3>Tell us what happened</h3><p>Two minutes, online or on WhatsApp.</p></div><div class="step"><div class="n">2</div><h3>Courtesy car</h3><p>Within 24 hours. We sort the claim.</p></div><div class="step"><div class="n">3</div><h3>Repaired properly</h3><p>In our own bodyshop. You pay nothing.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Happy drivers of Hackbridge</h2>
+        <p class="sec-sub"><b class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</b> 4.9 from 199 Google reviews</p>
+      </div>
+      <div class="revs">
+        <article class="rev rev-plain"><div class="body"><div class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+          <blockquote>&ldquo;Rust bubbling on the wheel arch and scuffs all down the side from a tight parking space. They treated the rust, repaired the panels and resprayed both sides. The paint match is spot on and the finish looks factory fresh. Fair price, done on time and the car came back spotless.&rdquo;</blockquote>
+          <cite>Jennifer Fitzwater &middot; BMW 1 Series &middot; Google review</cite></div></article>
+        <article class="rev rev-plain"><div class="body"><div class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+          <blockquote>&ldquo;They gave me a fair quote upfront, fixed the dent, resprayed the panel and colour-matched it perfectly. You honestly can&rsquo;t tell where the damage was. Car came back clean inside and out, and ready on the day they promised.&rdquo;</blockquote>
+          <cite>Solomon &middot; Audi A3 &middot; Google review</cite></div></article>
+      </div>
+    </div>
+  </section>
+
+  <div class="strip">
+    <div class="wrap strip-in">
+      <div><b>&pound;0</b><span>If it wasn&rsquo;t your fault</span></div><div><b>24 hours</b><span>To get you a courtesy car</span></div><div><b>Your choice</b><span>Of repairer &mdash; not the insurer&rsquo;s</span></div><div><b>Own bodyshop</b><span>Repaired properly, guaranteed</span></div>
+    </div>
+  </div>
+
+  <section class="close">
+    <div class="wrap">
+      <h2>Back on the road, <em>at no cost.</em></h2>
+      <p class="lede">Tell us what happened and we&rsquo;ll take it from there.</p>
+      <div class="close-form" id="kq-foot-host"></div>
+      <p class="addr">
+        Unit 1, Soho Mills, London Road, Hackbridge SM6 7HN<br>
+        Mon&ndash;Fri 8am&ndash;8pm &middot; Sat 8am&ndash;5pm &middot; Know someone who needs us? Your friend gets &pound;20 off, and so do you.
+      </p>
+    </div>
+  </section>
+</main>
+
+
+<script src="/quote-engine.js?v=a3f28398"></script>
+<script src="/quote.js?v=46b9adb0"></script>
+<script src="/analytics.js?v=8f375c14"></script>
+<script>
+(function () {
+  'use strict';
+  /* Before/after wipe. One handler covers mouse, pen and touch through pointer events, and
+     the handle is a real button so it is reachable by keyboard and announced as a slider. */
+  var cmps = document.querySelectorAll('[data-cmp]');
+  for (var i = 0; i < cmps.length; i++) (function (box) {
+    var grip = box.querySelector('.grip');
+    if (!grip) return;
+    var dragging = false;
+    function setTo(clientX) {
+      var r = box.getBoundingClientRect();
+      if (!r.width) return;
+      var pct = ((clientX - r.left) / r.width) * 100;
+      pct = pct < 0 ? 0 : pct > 100 ? 100 : pct;
+      box.style.setProperty('--x', pct.toFixed(2) + '%');
+      grip.setAttribute('aria-valuenow', Math.round(pct));
+      box.classList.add('touched');
+    }
+    box.addEventListener('pointerdown', function (e) {
+      dragging = true;
+      try { box.setPointerCapture(e.pointerId); } catch (x) {}
+      setTo(e.clientX);
+    });
+    box.addEventListener('pointermove', function (e) { if (dragging) { e.preventDefault(); setTo(e.clientX); } });
+    function stop(e) { dragging = false; try { box.releasePointerCapture(e.pointerId); } catch (x) {} }
+    box.addEventListener('pointerup', stop);
+    box.addEventListener('pointercancel', stop);
+    grip.addEventListener('keydown', function (e) {
+      var now = +grip.getAttribute('aria-valuenow') || 50, step = e.shiftKey ? 10 : 4, next;
+      if (e.key === 'ArrowLeft') next = now - step;
+      else if (e.key === 'ArrowRight') next = now + step;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = 100;
+      else return;
+      e.preventDefault();
+      next = next < 0 ? 0 : next > 100 ? 100 : next;
+      box.style.setProperty('--x', next + '%');
+      grip.setAttribute('aria-valuenow', next);
+      box.classList.add('touched');
+    });
+  })(cmps[i]);
+})();
+
+/* Days left in the campaign bar, worked out rather than typed, and the bar removes itself
+   once the offer is over so the page cannot go on advertising an expired discount. */
+(function () {
+  'use strict';
+  var ENDS = new Date('2026-12-24T23:59:59+00:00').getTime();
+  var bar = document.querySelector('.bfbar');
+  /* Compared against the deadline itself, not against a count of days to it. The old guard
+     asked whether Math.ceil((ENDS - now) / 86400000) was below zero, and for the whole of the
+     day after the offer closed that expression is -0, which is not below zero. So on 1 December
+     the bar stayed up and the label fell through to "last day" - the page went on advertising an
+     offer that had finished the night before, to people arriving from a paid ad. */
+  if (Date.now() > ENDS) { if (bar && bar.parentNode) bar.parentNode.removeChild(bar); return; }
+  var days = Math.ceil((ENDS - Date.now()) / 86400000);
+  var slot = document.getElementById('bf-left');
+  if (slot) slot.textContent = days <= 0 ? ' · last day' : days === 1 ? ' · 1 day left' : ' · ' + days + ' days left';
+})();
+
+/* The closing block repeats the offer, so its button sends people back to the one funnel
+   rather than standing up a second copy that would keep its own half-finished answers. */
+(function () {
+  'use strict';
+  var host = document.getElementById('kq-foot-host');
+  if (!host) return;
+  host.innerHTML = '<a class="wa-btn" href="#kq-hero-host" data-track="foot_to_quote"' +
+    ' style="background:#e01b24;border-color:#e01b24;justify-content:center;font-size:16px;padding:16px 20px">' +
+    'Start your claim &rarr;</a>';
+})();
+</script>
+</body>
+</html>
