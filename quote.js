@@ -1965,7 +1965,7 @@
              the booking step. */
           ''
         : '<p class="kq-small">Includes VAT, parts and labour, and it&rsquo;s worked out with the same pricing rules our estimators use, so <b>your job will land inside this range</b>. Book in and we&rsquo;ll send the exact figure for your reg in writing before any work starts. If anything we find changes it, you decide whether to go ahead, and you owe us nothing for looking. 6-month workmanship warranty.</p>');
-    h += '</div>';
+       h += '</div>' +
     /* Order on this screen, after Logan looked at it: the figure, then the decision, then
        the reasons. The question and its two buttons used to sit below the offer box and a
        fold-out of what the price covers, which put roughly a screen of reassurance between
