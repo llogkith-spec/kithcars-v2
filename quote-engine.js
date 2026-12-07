@@ -371,6 +371,32 @@
 
   /* One damaged panel: paint (with blending at the top of the range) and/or dent work. */
 
+    /* Damage that has run over the gap onto the next panel.
+
+     It used to be added as a second damaged panel, which priced painting the whole of it: a
+     scratch crossing from a door onto a wing came out at two full panels. In the shop it is not
+     two panels. The second one is cut in and blended where the damage reaches -- the normal
+     blend done further than normal -- so Logan prices it at double the ordinary blend rather
+     than at the panel rate (6 Dec 2026).
+
+     One line for however many panels the damage runs onto, because what is being paid for is
+     the one operation of carrying the repair across the gap. Like alloyLine it stands on its
+     own rather than being bent into bodyLine, which prices a panel. */
+  function carryLine(cat, panels) {
+    var rate = Number(cat && cat.body_carry_blend_ex_vat);
+    var list = (panels || []).filter(Boolean);
+    if (!isFinite(rate) || rate <= 0 || !list.length) return null;
+    var inc = Math.round(rate * list.length * 1.2);
+    return {
+      id: 'carry-blend', kind: 'fixed', low: inc, high: inc, part: false,
+      name: list.length === 1
+        ? 'Blended onto the ' + String(list[0]).toLowerCase()
+        : 'Blended onto ' + list.length + ' neighbouring panels',
+      note: 'Where the damage crosses the gap we cut into the next panel and blend the colour out '
+          + 'across it, rather than painting the whole panel. Charged as a blend, not a second panel.'
+    };
+  }
+
   /* A kerbed alloy, priced per wheel. It is not a panel -- there is no paint-the-panel figure
      behind it and no blending -- so it gets its own line rather than being bent into bodyLine. */
   function alloyLine(cat, wheels) {
@@ -389,7 +415,11 @@
   }
 
   /* blend: true = one blend into the next panel is charged (about £50, £100 for a door);
-     false = none; undefined = not known, allowed for at the top of the range only. */
+     false = none; undefined = not known, so it is allowed for at the top of the range only.
+
+     The caller knows which, because it can see the whole car: a panel with an undamaged
+     neighbour gets a blend, a dent marked well inside one does not, and a neighbour the damage
+     has actually run onto is charged separately by carryLine instead. */
   function blendFor(cat, panelKey, blend) {
     var b = cat.body_blend_ex_vat || {};
     var cost = panelKey === 'door' ? Number(b.door || 100) : Number(b['default'] || 50);
@@ -792,7 +822,7 @@
   return { labourCost: labourCost, labourRange: labourRange, guessBand: guessBand, bandFromText: bandFromText,
            ulezLikely: ulezLikely,
            priceJob: priceJob, totals: totals, bodyBand: bodyBand, clampAi: clampAi, findJob: findJob, tyrePrice: tyrePrice,
-           tyreLine: tyreLine, bodyLine: bodyLine, alloyLine: alloyLine, tuneLines: tuneLines, recoveryLine: recoveryLine, milesFrom: milesFrom,
+           tyreLine: tyreLine, bodyLine: bodyLine, alloyLine: alloyLine, carryLine: carryLine, tuneLines: tuneLines, recoveryLine: recoveryLine, milesFrom: milesFrom,
            svcLine: svcLine, svcPrice: svcPrice, partsGrade: partsGrade, repairPartsMultiplier: repairPartsMultiplier, svcAddon: svcAddon, addonLine: addonLine, addonsFor: addonsFor, svcBand: svcBand, svcBandById: svcBandById, svcLevel: svcLevel, motWithService: motWithService,
            ccFromCarSize: ccFromCarSize,
            couponEligible: couponEligible, bookableDays: bookableDays, safeNote: safeNote };

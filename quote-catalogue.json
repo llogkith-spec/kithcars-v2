@@ -45,27 +45,28 @@
     }
   },
   "body_panels_ex_vat": {
-    "roof": 300,
-    "boot": 300,
+    "roof": 400,
+    "boot": 350,
     "front-bumper": 250,
     "bonnet": 300,
-    "door": 250,
-    "rear-bumper": 250,
-    "front-wing": 250,
-    "rear-quarter": 300,
-    "trim": 100
+    "door": 300,
+    "rear-bumper": 275,
+    "front-wing": 275,
+    "rear-quarter": 275,
+    "trim": 200
   },
   "body_band_surcharge_ex_vat": {
     "small": 0,
     "medium": 0,
     "prestige": 0,
-    "large": 20,
+    "large": 40,
     "van": 100
   },
   "body_blend_ex_vat": {
     "default": 50,
     "door": 50
   },
+  "body_carry_blend_ex_vat": 100,
   "categories": [
     {
       "id": "bodywork",
@@ -859,15 +860,15 @@
       "id": "smart",
       "label": "Light scuff or scratch",
       "size": "Smaller than your phone",
-      "hint": "Every scratch or scuff is a full respray of the panel, not a smart repair, so it lasts. We confirm when we see it.",
-      "panel_fraction": 1.0
+      "hint": "Repaired on the panel without taking it off. We confirm this is the right method when we see it.",
+      "panel_fraction": 0.9
     },
     {
       "id": "scuff",
       "label": "Scuff or scratch",
       "size": "Bigger than your phone",
-      "panel_fraction": 1.0,
-      "hint": "Scratches and scuffs are priced as a full respray of the panel. We confirm when we see it."
+      "panel_fraction": 0.9,
+      "hint": "Scratches and scuffs are 10% off painting the whole panel. We confirm the method when we see it."
     },
     {
       "id": "dent",
@@ -1394,10 +1395,10 @@
   },
   "vat_rate": 0.2,
   "_readme_rates": "Labour rates INC VAT. Ex VAT is inc / (1 + vat_rate): LOW £50, TOP £70, BODY £70. Retail has two tiers - LOW for servicing and brakes, TOP for everything else (SOP v8). The page shows the ex-VAT rate with 'plus VAT' after it, which is how KITH quotes. BODY is carried for reference only; bodywork prices off body_panels_ex_vat.",
-  "_readme_bodywork": "Panel prices are the SOP bodywork table, 5-seater base, ex VAT. Front bumper corrected to £250 by Logan on 26 Nov 2026; the rest of the table he confirmed unchanged the same day. Any scratch or scuff is 10% off the full panel price (panel_fraction 0.9, Logan 26 Nov 2026). The live figure comes from the KITH Brain, which reads the SOP the director edits; these numbers are only the fallback shown if the Brain cannot be reached, so keep them in step with the SOP. Blends £50 a side, £100 for a door. 30 Nov 2026 (Logan): every panel is now a flat £250 ex VAT (trim stays £200), and every blend is £50 a panel, doors included. 1 Dec 2026 rulebook (Logan): panels £250 ex VAT; bonnet, roof, boot/tailgate and rear quarter £300; small painted parts (trim) £100; SUV +£20, vans +£100 (small vans are +£50, confirmed on inspection); scratches and scuffs are FULL panel price (a full respray); a dent on a painted panel +£50 small / +£100 big; blends £50 a panel, doors included; paint & materials £30 a job sits inside the bodywork range headroom.",
+  "_readme_bodywork": "Panel prices are the SOP bodywork table, 5-seater base, ex VAT. Front bumper corrected to £250 by Logan on 26 Nov 2026; the rest of the table he confirmed unchanged the same day. Any scratch or scuff is 10% off the full panel price (panel_fraction 0.9, Logan 26 Nov 2026). The live figure comes from the KITH Brain, which reads the SOP the director edits; these numbers are only the fallback shown if the Brain cannot be reached, so keep them in step with the SOP. Blends £50 a side, £100 for a door.",
   "body_dent_uplift_ex_vat": {
-    "low": 50,
-    "high": 100,
+    "low": 70,
+    "high": 300,
     "_note": "Cost of pulling or filling the dent, on top of painting the panel. We do not do paintless repair, so there is no dent price that excludes paint. The spread is wide because severity is: a shallow door ding and a deep crease are not the same job."
   },
   "alloy_refurb_ex_vat": {
@@ -1870,12 +1871,79 @@
     "percent": 20,
     "flows": [
       "bodywork",
-      "accident"
+      "accident",
+      "starlight"
     ],
     "ends": "2026-12-25T23:59:59+00:00",
     "code": "KITHXMAS20",
-    "_note": "20% off bodywork and accident work for the Christmas campaign. Logan, 6 Dec 2026: runs through Christmas Day itself and is off on Boxing Day. One discount per job, so it does not stack with the GBP 50 online-booking discount. Take the promo out by deleting this block; nothing else needs editing.",
+    "_note": "20% off bodywork and accident work for the Christmas campaign, set by Logan on 6 Dec 2026. Ends at midnight at the end of 25 December, so the offer runs through Christmas Day itself and is off on Boxing Day. Logan confirmed the 25th on 6 Dec. One discount per job: the funnel hides the GBP 50 online-booking discount while this is running, which matches the 29 Nov rule that discounts do not stack. 20% beats GBP 50 once a job passes GBP 250. Take the promo out by deleting this block; nothing else needs editing. Starlight headliners run at 15% rather than 20% (Logan, 6 Dec 2026): percent_by_flow holds the exceptions and everything not listed there takes the headline percent. Note 15% of the GBP 300 Starter is GBP 45, which is less than the GBP 50 online-booking discount it replaces, so the Starter tier is the one case where the campaign is worth slightly less than the offer it suppresses; every tier above it is better off. Flagged to Logan 6 Dec, awaiting his call.",
     "stacks_with_coupon": false,
-    "insurance_work": true
+    "insurance_work": true,
+    "percent_by_flow": {
+      "starlight": 15
+    }
+  },
+  "photo_upload": {
+    "bucket": "quote-photos",
+    "_note": "Where photographs attached in the funnel are stored: a public Supabase storage bucket on the same project the lead inbox posts to, with an insert policy for the anon role. Remove this block and the attach box disappears from the funnel and the WhatsApp photo route is all that is offered - which is what it was before, so nothing breaks. Set by Logan's request on 6 Dec 2026."
+  },
+  "starlight": {
+    "_note": "Starlight headliner packages, fixed prices set by Logan on 6 Dec 2026 (300/500/800/1000 - he said 600 for the second one earlier in the same call and then corrected it to 500). Prices are inc VAT and are the same whatever the car, so this flow produces one figure rather than a range. 'density' drives how thick the stars are drawn in the roof preview and is a picture, not a claim. 'stars' is the real fibre count and is null until Logan gives it: the funnel prints the count only when it is a number, so nothing is claimed that he has not said.",
+    "tiers": [
+      {
+        "id": "s1",
+        "label": "Starter",
+        "price_inc_vat": 300,
+        "density": 1,
+        "stars": 250,
+        "blurb": "A scatter across the centre of the roof."
+      },
+      {
+        "id": "s2",
+        "label": "Standard",
+        "price_inc_vat": 500,
+        "density": 2,
+        "stars": 500,
+        "blurb": "Fuller, and spread further towards the edges."
+      },
+      {
+        "id": "s3",
+        "label": "Premium",
+        "price_inc_vat": 800,
+        "density": 3,
+        "stars": 750,
+        "blurb": "Dense across the whole headliner."
+      },
+      {
+        "id": "s4",
+        "label": "Signature",
+        "price_inc_vat": 1000,
+        "density": 4,
+        "stars": 1000,
+        "blurb": "Our thickest fit, edge to edge."
+      }
+    ],
+    "_stars_note": "Signature is 1,000 fibres: Logan's own figure, given 6 Dec 2026 for the van in the gallery video. The other three are scaled off it by the tier densities (1:2:3:4) and are PROVISIONAL - Logan to confirm or correct each one. They print on the package cards and drive the price-per-star line in the upsell, so a wrong figure here is a wrong figure in front of a customer."
+  },
+  "qualify": {
+    "_note": "The three compulsory questions between the contact details and the price, set by Logan on 6 Dec 2026: urgency, budget, and price vs quality. The budget bands below are editable - they are asked BEFORE the customer sees a figure, so they are bands to sort leads by and not a claim about what anything costs.",
+    "budget": [
+      {
+        "id": "b1",
+        "label": "Under £300"
+      },
+      {
+        "id": "b2",
+        "label": "£300 – £600"
+      },
+      {
+        "id": "b3",
+        "label": "£600 – £1,200"
+      },
+      {
+        "id": "b4",
+        "label": "Whatever it takes"
+      }
+    ]
   }
 }

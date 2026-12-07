@@ -28,6 +28,11 @@
     bodywork:   { label: 'Bodywork',   sub: 'Bumpers, panels, dents, paint',   cal: 'bodywork' },
     tuning:     { label: 'Tuning',     sub: 'Remaps, lowering, wheels',        cal: 'mechanical' },
     recovery:   { label: 'Recovery',   sub: 'Broken down, or needs collecting', cal: 'mechanical' },
+    /* Fixed-price packages rather than a rate-card job, so this one produces a single figure
+       and not a span - the only flow in the funnel that does. It lives on its own landing page
+       and is deliberately not on the homepage service chooser: nobody arrives at a garage
+       site looking for a starlight headliner, they arrive from an advert for one. */
+    starlight:  { label: 'Starlight headliner', sub: 'Fibre-optic stars in your roof', cal: 'bodywork' },
     // Not priced from the rate card: a claim is handled, not quoted. This one collects the
     // incident and gets a callback booked, which is what a non-fault claim actually needs.
     accident:   { label: 'Accident management', sub: 'Not your fault? Nothing for you to pay', cal: 'bodywork' }
@@ -67,10 +72,9 @@
     { id: 'rrq', key: 'rear-quarter', label: 'Right rear quarter', d: 'M238 354 L198 354 L204 452 Q230 460 238 440 Z' }
   ];
 
-  /* Which panels touch which. Used for the "has it spread onto the next panel?" question.
-     Customers tap the panel they think is damaged and miss the one next to it: a rear quarter
-     scuff that runs onto the door was quoted as one panel when it is two (Logan, 30 Nov 2026).
-     So once they have tapped, we name the neighbours and ask before showing a price. */
+  /* Which panels touch which. A scuff on a rear quarter that runs onto the door was being
+     quoted as one panel when it is two (Logan, 30 Nov 2026), so once panels are tapped we name
+     the neighbours and ask before showing a price. */
   var PANEL_ADJ = {
     fbumper: ['bonnet', 'lfwing', 'rfwing'],
     bonnet: ['fbumper', 'lfwing', 'rfwing'],
@@ -87,25 +91,43 @@
     rrq: ['rrdoor', 'rbumper', 'boot']
   };
   function panelById(id) { return CAR_PANELS.filter(function (x) { return x.id === id; })[0]; }
-  // Undamaged panels touching any damaged one, each with the damaged panel it touches.
+  /* Undamaged panels touching a damaged one. A panel already marked as carrying the damage is
+     not offered again: that is an answer, not a question, and unlike a second damaged panel it
+     brings no neighbours of its own. The damage stops where it stops. */
   function neighbours() {
     var out = [], seen = {};
     Object.keys(S.body).forEach(function (id) {
       (PANEL_ADJ[id] || []).forEach(function (n) {
-        if (S.body[n] || seen[n]) return;
+        if (S.body[n] || S.carry[n] || seen[n]) return;
         seen[n] = true; out.push({ id: n, from: id });
       });
     });
     return out;
   }
-  /* Blending is charged, not free: about £50 for each panel the new paint is carried into
-     (doors included, Logan 30 Nov 2026). The customer cannot judge it, so we assume one blend per
-     damaged panel that has an undamaged panel beside it. The only exception is a dent the
-     customer has marked well inside the panel, where there is nothing to blend. */
+  /* Blending is charged, not free: about £50 for each panel the new paint is carried into,
+     doors included (Logan, 30 Nov 2026). The customer cannot judge it, so we assume one blend
+     per damaged panel that has an undamaged panel beside it. Two exceptions: a dent marked well
+     inside the panel, where there is nothing to blend, and a neighbour the damage has actually
+     run onto -- that panel is already on the quote at the carry rate, which is the same
+     brushwork done further, so charging the ordinary blend into it as well would bill it twice. */
   function panelBlend(id) {
     if (S.mark[id]) return needsBlend(id, S.mark[id]);
-    return (PANEL_ADJ[id] || []).some(function (n) { return !S.body[n]; });
+    return (PANEL_ADJ[id] || []).some(function (n) { return !S.body[n] && !S.carry[n]; });
   }
+  function adjWaiting() { return !S.adjOk && Object.keys(S.body).length > 0 && neighbours().length > 0; }
+  /* A carry only means anything next to the panel it runs from. Untick that panel and the carry
+     goes with it, or the quote keeps charging a blend onto a wing from a door that is no longer
+     on the job. */
+  function pruneCarry() {
+    Object.keys(S.carry).forEach(function (id) {
+      if (S.body[id] || !S.body[S.carry[id]]) delete S.carry[id];
+    });
+  }
+  // In diagram order, so the estimate reads down the car.
+  function carryLabels() {
+    return CAR_PANELS.filter(function (p) { return S.carry[p.id]; }).map(function (p) { return p.label; });
+  }
+
 
 
   /* Where the damage sits on the panel, and what that means for blending.
@@ -174,14 +196,27 @@
        that pays for itself. Left unasked, every non-fault job was being quoted as a cash
        repair and the claim never came up. */
     cause: '', bfault: '',
+    carry: {},  // panelId -> the damaged panel the damage runs onto it from (charged as a blend)
+    adjOk: false,  // they have confirmed no further panel is involved
     mark: {},   // panelId -> {x, y, size} in car-diagram units: where the dent is and how big
-    adjOk: false, // customer has confirmed no further panels next to the damage need painting
     wheels: {}, // wheelId -> true for each kerbed alloy the customer taps
     collectBand: '', // which distance band for collection and return, '' until asked
     bandAuto: false, bandOpen: false,   // bandAuto: we worked the size out; bandOpen: they asked to change it
     mech: [], tyre: { w: 205, p: 55, r: 16, qty: 4, tier: 'mid', rf: false },
     body: {}, tune: { fuel: 'tp', bhp: '', stage: 's1', addons: [] }, rec: { what: '', where: '', when: 'book' },
     ai: {}, lines: [], totals: null, power: null, expires: 0, offerGone: false,
+    /* The two questions between the details and the price. Both are compulsory: the price
+       screen is not reachable without them. They are not here to sort the customer out, they
+       are here to sort the callback order out - "this week" and "quality" is a job to ring
+       first, "six months" and "price" is one to send the written estimate to and leave alone.
+       netSent records that the safety net below fired before they answered, so the answers go
+       out as a follow-up to a lead already on the desk instead of as a second customer. */
+    star: '',   // chosen starlight package id
+    photosAsked: false, photosLater: false,  // the photo step: answered, and how
+    accepted: false,  // they pressed "I like this range" on a funnel with no slot step
+    qual: { when: '', budget: '', care: '' }, netSent: false, qualSent: false,
+    // Public links to the photographs they attached on the page, in the order they sent them.
+    photos: [], photoSent: false,
     lead: null, day: null, time: null, sent: false, wantMot: false, addTo: '',
     cc: null, ccBand: null, oil: null, parts: null, addons: []
   };
@@ -435,12 +470,50 @@
   }
 
   function go(step) {
+    /* Hold the page still across a step change.
+       -------------------------------------------------------------------------------------
+       Logan, 6 Dec: "after the panel bit the page jumped down and I had to scroll up."
+       Nothing in this file was scrolling - no scrollTo fired at all. The browser moves the
+       page itself when a tall step is replaced by a short one, and on the landing pages it
+       was lurching 912px down, landing the customer below the form they had just asked for.
+
+       So the funnel stops reasoning about it and simply asserts the scroll position it had.
+       Twice: once on the next frame, and once a beat later, because the move was happening
+       after the first frame had already been painted. Cheap, and it cannot be argued with.
+
+       It only asserts while the funnel is on screen. Somebody arriving from the film on #book,
+       or tapping a docked bar from halfway down the page, still gets brought to it. */
+    var was = window.pageYOffset;
+    var r0 = root.getBoundingClientRect();
+    var visible = r0.bottom > 0 && r0.top < window.innerHeight;
+    /* Holding the scroll is only right while the customer can still see the START of the
+       funnel. Logan, 6 Dec 2026, on the photo step: "when I press next I see this and then
+       have to scroll up again."
+       He was reading the bottom of a tall step - the Back button and the opt-out link - when he
+       pressed Next. The funnel counted as visible, so the position was held, and the next step
+       rendered above where he was looking: he landed on its last two lines with the rest of the
+       landing page below, and had to scroll back up to find the question he had just been
+       asked. Held position only makes sense when the top is already on screen. When it is not,
+       the step change is exactly the moment to bring him back to it. */
+    var topShowing = r0.top >= -4 && r0.top < window.innerHeight * 0.5;
     S.step = step; save(); render();
-    if (docked()) return;
-    var top = root.getBoundingClientRect().top + window.pageYOffset;
-    var header = document.querySelector('header');
-    var offset = (header ? header.getBoundingClientRect().height : 0) + 12;
-    window.scrollTo({ top: Math.max(0, top - offset), behavior: 'auto' });
+
+    if (!visible || !topShowing) {
+      if (docked()) return;
+      // Deliberate move: suspend the hold, place the funnel, then let it resume.
+      HOLD_OFF = true; HOLD_Y = null;
+      requestAnimationFrame(function () {
+        var header = document.querySelector('header');
+        var offset = (header ? header.getBoundingClientRect().height : 0) + 12;
+        var box = root.getBoundingClientRect();
+        window.scrollTo({ top: Math.max(0, box.top + window.pageYOffset - offset), behavior: 'auto' });
+        HOLD_OFF = false;
+      });
+      return;
+    }
+    /* On-screen step change: render() has already taken the hold, and `was` is only kept so
+       the intent of this branch stays readable. Nothing else to do. */
+    void was;
   }
   function chips(items, current, act) {
     return items.map(function (i) {
@@ -462,7 +535,9 @@
     var shown = shownSteps();
     // "How you want it done" is a second page of the same step, not a sixth dot on the bar: the
     // customer is still answering "the work", and a bar that grows mid-flow reads as going backwards.
-    var i = shown.indexOf(S.step === 'options' ? 'build' : S.step);
+    // "Two last things" is the back half of the details step, not a seventh dot. The customer is
+    // still finishing their enquiry, and the price step after it is the one they are counting to.
+    var i = shown.indexOf(S.step === 'options' ? 'build' : S.step === 'qualify' ? 'details' : S.step === 'photos' ? 'build' : S.step);
     if (S.step === 'done') i = shown.length;
     // On a claim the middle step is not "the work" - there is no work priced yet, there is an
     // incident being taken down.
@@ -560,16 +635,37 @@
     var seen = (!S.addTo && !S.reg && !S.vehicle && !S.manual && !(S.lines && S.lines.length))
       ? recentLead() : null;
     if (seen) {
+      /* Logan, 6 Dec: "never let one reg number that has already come through the landing page
+         go and enter another job. If they want other services, tell them to reach us on our
+         website. It is so we don't get double entries on Meta."
+
+         The "Add another job to it" button came off. It was built to keep a second job on the
+         same reference rather than raising a second lead, which it did - but it still sends a
+         second enquiry through this funnel for a car already on the board, and from an advert
+         that is a second conversion against one customer. Meta then optimises towards whatever
+         produced the duplicate.
+
+         So the funnel stops here for that car. Not a dead end: a person is already coming, and
+         anything else they want is one message away on a route that does not count as a new
+         lead from the advert. "It's a different car" stays, because it is a different car -
+         somebody with two on the drive is two jobs, and refusing that would cost real work. */
+      var waMsg = 'Hi KITH' + (seen.reg ? ' - about ' + seen.reg : '') +
+        '. I have already sent an enquiry through and I would like to ask about something else.';
       return '<h2 class="kq-h">You&rsquo;re already with us</h2>' +
         '<p class="kq-note">We have your ' + esc(seen.service || 'enquiry') +
           (seen.name ? ' under ' + esc(seen.name) : '') +
           (seen.reg ? ' for ' + esc(seen.reg) : '') +
-        '. Someone will be in touch &mdash; no need to send it twice.</p>' +
+        '. Someone will be in touch &mdash; there is no need to send it twice, and sending it ' +
+        'again puts the same car on our board twice.</p>' +
+        '<p class="kq-help">Want something else doing to it as well? Tell whoever rings you, or ' +
+        'message us and we will add it to the job you already have.</p>' +
         '<div class="kq-nav-wrap">' +
-          '<button type="button" class="kq-btn kq-btn-main" data-act="lead-add">Add another job to it</button> ' +
-          '<button type="button" class="kq-btn kq-btn-ghost" data-act="lead-new">It&rsquo;s a different car</button>' +
+          '<a class="kq-btn kq-btn-wa" href="https://wa.me/' + WA + '?text=' + encodeURIComponent(waMsg) +
+            '" target="_blank" rel="noopener" data-act="wa">Message us about this car</a> ' +
+          '<a class="kq-btn kq-btn-ghost" href="tel:' + PHONE_TEL + '">Call ' + PHONE + '</a>' +
         '</div>' +
-        '<p class="kq-help">Need it sooner? <a href="tel:' + PHONE_TEL + '">Call ' + PHONE + '</a>.</p>';
+        '<p class="kq-small kq-change"><button type="button" class="kq-link-btn" data-act="lead-new">' +
+        'It&rsquo;s a different car</button></p>';
     }
     var v = S.vehicle || {}, found = !S.manual && v.make;
     /* The heading asks for the reg and says what you get back for it. "Which car is it?" asked
@@ -739,6 +835,7 @@
     if (S.flow === 'tyres') return viewTyres();
     if (S.flow === 'bodywork') return viewBody();
     if (S.flow === 'tuning') return viewTune();
+    if (S.flow === 'starlight') return viewStarlight();
     return viewMech();
   }
 
@@ -1245,7 +1342,7 @@
       }).join('') + '</div>' +
       (m
         ? '<p class="kq-mark-out' + (blend ? ' blend' : '') + '">' + (blend
-            ? '<b>Close to the edge.</b> The new colour will be carried into the panel next door so the repair does not stop at a hard line. Blending is £50 a panel and is already in your price.'
+            ? '<b>Close to the edge.</b> The new colour will be carried into the panel next door so the repair does not stop at a hard line. That blending is included.'
             : '<b>Well inside the panel.</b> The repair stays on this panel, so there is nothing to blend into the next one.') + '</p>'
         : '<p class="kq-mark-out kq-mark-wait">Tap the panel above and we will work out whether it needs blending into the next one.</p>') +
       '</div>';
@@ -1270,21 +1367,37 @@
        answers it in a tap and carries straight on - but it is the only chance to notice
        that this job is a claim rather than a repair, and it has to come before they are
        shown a figure they will then have to be talked out of paying themselves. */
-    var CAUSE = [['hit', 'Another driver hit me'], ['kerb', 'Kerb, post or car park'], ['other', 'Something else']];
+    /* One question, not two.
+       -------------------------------------------------------------------------------------
+       Logan, 6 Dec: "Kerb post or car park / Something else - make these two questions one.
+       Also make them compulsory."
+
+       It was "How did it happen?" and then, only if another driver was involved, "Whose fault
+       was it?" - two screens-worth of taps for the one thing we actually need to know, which
+       is whether this is a claim or a repair. Folding the fault into the first question's own
+       options answers it in a single tap and makes the non-fault route the first thing on the
+       list rather than something hidden behind a follow-up.
+
+       It is compulsory now. Unanswered, a non-fault claim gets priced as a cash repair and
+       quoted to somebody who may not have to pay a penny of it - which loses them the claim
+       and loses us the job. That is worth one tap before the diagram. */
+    var CAUSE = [
+      ['hit-theirs', 'Another driver hit me', 'and it was not my fault'],
+      ['hit-mine',   'Another driver and me', 'my fault, or not settled yet'],
+      ['kerb',       'Kerb, post or car park', 'nobody else involved'],
+      ['other',      'Something else',        'wear, weather, or I am not sure']
+    ];
+    // The merged answer is stored as the two fields the rest of the funnel already reads, so
+    // the lead, the claim nudge and the adviser's note all keep working unchanged.
+    var causeKey = S.cause === 'hit'
+      ? (S.bfault === 'theirs' ? 'hit-theirs' : S.bfault ? 'hit-mine' : '')
+      : S.cause;
     var h = '<h2 class="kq-h">Tap where it hurts</h2>' +
       '<label class="kq-label">How did it happen?</label><div class="kq-pills kq-cause">' +
       CAUSE.map(function (c) {
-        return '<button type="button" class="kq-pill' + (S.cause === c[0] ? ' on' : '') +
-          '" data-act="cause" data-v="' + c[0] + '"><b>' + c[1] + '</b></button>';
+        return '<button type="button" class="kq-pill' + (causeKey === c[0] ? ' on' : '') +
+          '" data-act="cause" data-v="' + c[0] + '"><b>' + c[1] + '</b><small>' + c[2] + '</small></button>';
       }).join('') + '</div>';
-
-    if (S.cause === 'hit') {
-      h += '<label class="kq-label">Whose fault was it?</label><div class="kq-pills kq-cause">' +
-        [['theirs', 'Theirs'], ['mine', 'Mine'], ['unsure', 'Not sure yet']].map(function (f) {
-          return '<button type="button" class="kq-pill' + (S.bfault === f[0] ? ' on' : '') +
-            '" data-act="bfault" data-v="' + f[0] + '"><b>' + f[1] + '</b></button>';
-        }).join('') + '</div>';
-    }
 
     /* The whole reason the question is here. On a non-fault claim the costs go to the other
        driver's insurer, so pricing this as a cash repair quotes them for something they may
@@ -1295,6 +1408,39 @@
         '<p>If the other driver was at fault, the repair is normally recovered from their insurer ' +
         'rather than from you. Our regulated claims partner handles the claim and we do the car, ' +
         'here in Hackbridge. Two questions and we ring you back.</p>' +
+        /* The three things every non-fault customer asks before they will let anybody start a
+           claim: can I keep driving, will it cost me my no-claims, and who actually repairs it.
+           Left unanswered on this screen they get asked on the phone, which is twenty minutes
+           of an adviser's day per enquiry - and plenty of people never ring to ask.
+
+           Each one is written to what is actually true and no further:
+
+           - The replacement car is NOT promised. It is the partner's to arrange and confirm
+             against the other side's insurer, and promising one here is a promise KITH is not
+             the party to make. Our own courtesy car is £40 a day and is named as such, because
+             "courtesy car" said without a price in a claims context reads as free.
+           - The no-claims line is conditional, because it is conditional: it turns on liability
+             being accepted and on their own policy. KITH does not advise on policies and must
+             not be the one telling somebody their premium is safe.
+           - "Repaired to insurance standard" is the phrase Logan asked for and the one phrase
+             that cannot go on this page: it implies BS10125, which KITH does not hold. What IS
+             true is the right to choose your repairer, which is the stronger argument anyway -
+             and the 12-month warranty, which a panel shop ties to the insurer rather than to
+             the customer. */
+        '<ul class="kq-claim-pts">' +
+          '<li><b>Something to drive.</b> A replacement vehicle is usually part of a non-fault ' +
+            'claim. Our partner arranges that and confirms what you are entitled to &mdash; we ' +
+            'will not promise you one from here. If you would rather not wait, our own courtesy ' +
+            'car is &pound;40 a day.</li>' +
+          '<li><b>Your no-claims.</b> Where the other side&rsquo;s insurer accepts liability and ' +
+            'the costs are recovered from them, a non-fault claim should not cost you your ' +
+            'no-claims discount. That depends on your own policy, so the partner confirms it ' +
+            'with you before anything starts. We do not advise on policies.</li>' +
+          '<li><b>Who repairs it.</b> You choose. An insurer cannot make you use their approved ' +
+            'network. We are an independent bodyshop &mdash; not on an insurer panel and not ' +
+            'BS10125 accredited &mdash; which is why there is no network taking a margin out of ' +
+            'your repair. The work carries our own 12-month warranty, to you rather than to them.</li>' +
+        '</ul>' +
         '<button type="button" class="kq-btn kq-btn-main" data-act="to-claim">Start the claim instead</button>' +
         /* Dismisses the offer without rewriting how the accident happened. Setting the cause
            back to "kerb" would have been simpler and would have put a false answer into the
@@ -1340,32 +1486,50 @@
     // The count has to include the wheels, or a customer who picked two alloys and a door is told
     // we are pricing one thing.
     var items = picked.length + Object.keys(S.wheels).length;
-    // No price until they have answered the neighbour question, or the quote misses a panel.
+    /* Compulsory, as Logan asked: no panels and no "how did it happen" means no price. The
+       button says which of the two is missing rather than sitting greyed out with no reason,
+       because a dead button with no explanation is the one people tap twice and then leave. */
+    var saidHow = !!S.cause;
     var waiting = adjWaiting();
-    return h + nav('flow', 'to-estimate',
-      !items ? 'Tap a panel or a wheel' : waiting ? 'Answer the question above' : 'Show my price (' + items + ')',
-      !items || waiting);
+    var ready = items && saidHow && !waiting;
+    var label = !items ? 'Tap a panel or a wheel'
+      : !saidHow ? 'Tell us how it happened'
+      : waiting ? 'Answer the question above'
+      : 'Show my price (' + items + ')';
+    return h + nav('flow', 'to-estimate', label, !ready);
   }
 
-  function adjWaiting() { return !S.adjOk && Object.keys(S.body).length > 0 && neighbours().length > 0; }
-
-  /* The question that stops a two-panel job being priced as one. Asked once panels are tapped,
-     naming the actual neighbours so the customer looks at the car rather than guessing. Tapping
-     a neighbour adds it with the same damage as the panel it touches; they can change that. */
+  /* The question that stops a two-panel job being priced as one. Tapping a neighbour records a
+     carry, not a second damaged panel: the shop cuts into it and blends the colour out across
+     where the damage reaches, so it is charged at double the ordinary blend rather than at the
+     panel rate (Logan, 6 Dec 2026). Both figures are worked out from the catalogue so the
+     sentence and the arithmetic cannot drift apart. */
   function adjacentUI() {
     if (!Object.keys(S.body).length) return '';
-    var nb = neighbours();
-    if (!nb.length) return '';
+    var nb = neighbours(), chosen = carryLabels();
+    if (!nb.length && !chosen.length) return '';
+    var vat = Number((C && C.vat_rate) || 0.2) + 1;
+    var blendInc = Math.round(Number(((C && C.body_blend_ex_vat) || {})['default'] || 50) * vat);
+    var carryInc = Math.round(Number((C && C.body_carry_blend_ex_vat) || 100) * vat);
     return '<div class="kq-adj' + (S.adjOk ? ' done' : '') + '">' +
       '<p class="kq-adj-h"><b>Does the damage carry onto a panel next to it?</b> ' +
-      'Look along the car. If a scratch or dent runs over the gap onto the next panel, that panel has to be painted too.</p>' +
+      'Look along the car. If a scratch or dent runs over the gap onto the next panel, we have ' +
+      'to blend the colour out across that one too.</p>' +
+      (chosen.length ? '<div class="kq-pills">' + CAR_PANELS.filter(function (p) { return S.carry[p.id]; })
+        .map(function (p) {
+          return '<button type="button" class="kq-pill on" data-act="adj-undo" data-v="' + p.id + '">' +
+            '<b>' + esc(p.label) + '</b><small>blended onto &mdash; tap to undo</small></button>';
+        }).join('') + '</div>' : '') +
       '<div class="kq-pills">' + nb.map(function (n) {
-        return '<button type="button" class="kq-pill" data-act="adj-add" data-v="' + n.id + ':' + n.from + '"><b>+ ' +
-          esc(panelById(n.id).label) + '</b><small>damaged too</small></button>';
+        return '<button type="button" class="kq-pill" data-act="adj-add" data-v="' + n.id + ':' + n.from + '">' +
+          '<b>+ ' + esc(panelById(n.id).label) + '</b><small>it runs onto this</small></button>';
       }).join('') +
-      '<button type="button" class="kq-pill' + (S.adjOk ? ' on' : '') + '" data-act="adj-ok"><b>No, that&rsquo;s all the damage</b></button></div>' +
-      '<p class="kq-note">Even when it hasn&rsquo;t spread, the new paint is usually blended into the panel beside it so the colour matches. ' +
-      'That is £50 a panel and is already in your price.</p></div>';
+      '<button type="button" class="kq-pill' + (S.adjOk ? ' on' : '') + '" data-act="adj-ok">' +
+      '<b>No, that&rsquo;s all the damage</b></button></div>' +
+      '<p class="kq-note">A panel the damage runs onto is cut in and blended, not painted whole, ' +
+      'so it is ' + money(carryInc) + ' rather than a second panel. Even where nothing has spread, ' +
+      'the new paint is usually blended into the panel beside it so the colour matches &mdash; that ' +
+      'is ' + money(blendInc) + ' a panel and is already in your price.</p></div>';
   }
 
   function viewTune() {
@@ -1398,7 +1562,18 @@
       '</svg><div><b>' + p.low + '–' + p.high + ' bhp</b><span>from ' + p.stock + ' bhp standard</span></div></div>';
   }
 
+  /* A page that declares its own service never shows the service chooser - not on the way in,
+     and not on the way back either. Back from the panels on the bumper page used to land on
+     "What does it need? Mechanical / Tyres / Bodywork / Tuning / Recovery / Accident
+     management", which is six ways off a page somebody reached by clicking an advert about a
+     scuffed bumper. The step is hidden from the progress bar on those pages already; this
+     makes Back agree with it and send them to the registration instead. */
+  function pageOwnsFlow() {
+    var pf = root && root.dataset ? root.dataset.flow : '';
+    return !!(pf && FLOWS[pf]);
+  }
   function nav(back, act, label, disabled) {
+    if (back === 'flow' && pageOwnsFlow()) back = 'car';
     return '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="' + back + '">Back</button>' +
       '<button type="button" class="kq-btn kq-btn-main" data-act="' + act + '"' + (disabled ? ' disabled' : '') + '>' + esc(label) + '</button></div>';
   }
@@ -1466,9 +1641,14 @@
       // What the marker told us about this panel travels with the price, so the estimate can
       // explain the blending rather than leaving the customer to wonder what they paid for.
       if (line) line.blend = blend;
-      if (line && S.mark[id]) line.markSize = markSize(S.mark[id].size).label.toLowerCase();
+      if (line && S.mark[id]) {
+        line.markSize = markSize(S.mark[id].size).label.toLowerCase();
+      }
       return line;
     }).filter(Boolean).concat(
+      // Damage that has run over a gap: one blend line for all of it, not a panel each.
+      [E.carryLine(C, carryLabels())].filter(Boolean)
+    ).concat(
       // Kerbed alloys are priced per wheel, alongside whatever the panels come to.
       Object.keys(S.wheels).length ? [E.alloyLine(C, Object.keys(S.wheels).length)].filter(Boolean) : []
     );
@@ -1479,6 +1659,20 @@
     else if (S.flow === 'tuning') {
       var t = E.tuneLines(C, S.tune.fuel, Number(S.tune.bhp) || 0, S.tune.stage, S.tune.addons);
       lines = t.lines; S.power = t.power;
+    }
+    /* The four package prices used to return early here, so the Christmas discount could not
+       come off them: the campaign was bodywork and accident work only, and these figures were
+       set as the price of the thing rather than as a rate-card total to discount from.
+
+       Logan put the starlights into the campaign at 15% on 6 Dec 2026, so they now go through
+       applyPromo like everything else. Returning early was quietly costing him the offer he had
+       just asked for: the headline read the undiscounted £1,000 while the struck-through figure
+       above it was grossed up to £1,176, which is a sale with no discount in it and a "was"
+       price the customer never could have paid. The rate itself lives in percent_by_flow. */
+    else if (S.flow === 'starlight') {
+      S.lines = applyPromo(starLines());
+      S.totals = E.totals(S.lines);
+      return;
     }
     lines = applyPromo(lines);
     S.lines = lines;
@@ -1496,6 +1690,12 @@
      The campaign lives in quote-catalogue.json under "promo", so it ends by editing one date and
      comes off by deleting one block. Each discounted line keeps its original in .was, which is
      what the summary strikes through, so the saving is checkable rather than asserted. */
+  /* The live campaign, as it applies to the funnel the customer is actually in.
+
+     One campaign can run at different rates on different work: Logan put the Christmas offer on
+     the starlight headliners at 15% while bodywork stays at 20% (6 Dec 2026). The rate lives in
+     percent_by_flow, falling back to percent, so there is still one block to edit and one block
+     to delete when the campaign ends. */
   function promoOn() {
     var p = C && C.promo;
     if (!p || !p.percent) return null;
@@ -1503,7 +1703,25 @@
     if (p.flows && p.flows.indexOf(S.flow) === -1) return null;
     // The insurer pays the rate card on a claim, so a retail discount does not belong on it.
     if (p.insurance_work === false && S.flow === 'accident') return null;
-    return p;
+    var rate = p.percent_by_flow && p.percent_by_flow[S.flow];
+    if (!isFinite(Number(rate)) || Number(rate) === Number(p.percent)) return p;
+    // A copy, not a mutation: promoOn() is called from render and the catalogue is shared.
+    var out = {};
+    for (var k in p) out[k] = p[k];
+    out.percent = Number(rate);
+    return out;
+  }
+
+  /* When the campaign closes, in words, worked out from the same timestamp the discount itself
+     expires on. The strip used to say "before the end of the month", which was typed in and was
+     wrong for every campaign that did not happen to end on the 30th. */
+  function promoEndsSaid(p) {
+    if (!p || !p.ends) return 'while it is on';
+    var end = new Date(p.ends).getTime(), left = Math.ceil((end - Date.now()) / 86400000);
+    if (!isFinite(left)) return 'while it is on';
+    if (left <= 0) return 'last day';
+    if (left === 1) return 'last day is tomorrow';
+    return 'book it in before ' + new Date(end).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   }
 
   function applyPromo(lines) {
@@ -1559,7 +1777,8 @@
     var panels = Object.keys(S.body || {}).map(function (id) {
       var p = CAR_PANELS.filter(function (x) { return x.id === id; })[0];
       if (!p) return null;
-      return { panel: p.key, label: p.label, damage: S.body[id], blend: panelBlend(id) };
+      var blend = S.mark && S.mark[id] ? needsBlend(id, S.mark[id]) : null;
+      return { panel: p.key, label: p.label, damage: S.body[id], blend: panelBlend(id), blend: blend };
     }).filter(Boolean);
     if (!panels.length) return null;
     return { panels: panels, size: S.band || 'medium',
@@ -1820,7 +2039,7 @@
     if (S.flow === 'mechanical' && !S.brainRange && (S.brainLoading || !S.brainTried)) {
       return brainCountdownView();
     }
-    var t = S.totals, offer = coupon(), eligible = E.couponEligible(C, t, t.unpriced > 0) && !S.offerGone;
+    var t = S.totals, offer = coupon(), eligible = couponAvailable();
     /* Whether the figure on screen is one number or a span. The bodywork copy below says
        "this is a fixed-method repair, so it is one figure rather than a span", and that
        sentence has to describe the headline the customer is looking at. Since 26 Nov the
@@ -1830,7 +2049,9 @@
     var oneFigure = t.low === t.high;
     var h = '<div class="kq-result">';
     if (S.power) h += gauge(S.power);
-    h += '<p class="kq-for">Your estimate for <strong>' + esc(vehicleName()) + '</strong>' + (S.vehicle && S.vehicle.registrationNumber ? ' <span class="kq-mini-plate">' + esc(S.vehicle.registrationNumber) + '</span>' : '') + '</p>' +
+    /* A package is a price, and the paragraph at the foot of this very screen says so in bold.
+       Heading the same screen "Your estimate" contradicted it. */
+    h += '<p class="kq-for">Your ' + (S.flow === 'starlight' ? 'price' : 'estimate') + ' for <strong>' + esc(vehicleName()) + '</strong>' + (S.vehicle && S.vehicle.registrationNumber ? ' <span class="kq-mini-plate">' + esc(S.vehicle.registrationNumber) + '</span>' : '') + '</p>' +
       '<ul class="kq-lines">' + S.lines.map(function (l) {
         var price = typeof l.low === 'number' ? '<b>' + range(l.low, l.high) + '</b>' : '<b class="kq-tbc">' + (l.kind === 'photo' ? 'Send photos' : l.kind === 'diagnose' ? 'Check first' : 'We’ll quote') + '</b>';
         var tags = [];
@@ -1839,7 +2060,7 @@
         if (l.part) tags.push('Panel cost confirmed after we see it');
         // What the customer told us with the marker, said back to them so the price is explained.
         if (l.markSize) tags.push('About the size of a ' + l.markSize);
-        if (l.blend === true) tags.push('Includes blending into the next panel');
+        if (l.blend === true) tags.push('Near the edge, so blended into the next panel');
         else if (l.blend === false) tags.push('Well inside the panel, no blending needed');
         /* No per-line figure any more. Two panels at £210 and £126 sitting above a total of
            £335 - £440 invited arithmetic that does not work: the line prices are a point each,
@@ -1877,7 +2098,11 @@
         });
       }
       oneFigure = shown.low === shown.high;
-      var hLabel = 'Your estimate' + (!bRange && t.unpriced ? ' so far' : '');
+      /* A package is a price, not an estimate. Calling the four Starlight figures "your
+         estimate" invites the customer to expect it to move, and it is the one thing on this
+         site that genuinely will not. */
+      var hLabel = S.flow === 'starlight' ? 'Your price'
+        : 'Your estimate' + (!bRange && t.unpriced ? ' so far' : '');
       var hTag = bRange ? '<small class="kq-brain-tag">Priced using KITH’s live pricing system' + (bRange.allFirm ? ' (all lines firm from our history)' : '') + '</small>' : '';
       /* The full price above the discounted one, struck through, so the 30% is visible as a
          drop rather than asserted in a banner.
@@ -1921,13 +2146,22 @@
           'Main dealer labour in London runs around half as much again as ours, and their parts carry a bigger margin.</p>';
       }
     }
-    var offerBox = '';
-    if (eligible) {
-      offerBox = '<div class="kq-offer"><div><b>' + money(offer.amount) + ' off if you book online now</b>' +
-        '<span>Book a slot in the next <i id="kq-timer">' + fmtLeft() + '</i> and we take ' + money(offer.amount) + ' off your <b>final bill</b>, whatever the job turns out to be. Code ' + esc(offer.code) + '. ' +
-        'The figure above is an estimate, not the final price &mdash; we confirm that in writing once we have seen the car, and the ' + money(offer.amount) + ' comes off it.</span></div></div>';
-    }
-    var covers = (S.flow === 'recovery'
+    /* The offer box used to be built here and printed under the decision. It lives on the
+       booking step now (calendarOffer), because every word of it is about taking a slot and
+       there is no slot to take on this screen. */
+    var covers = (S.flow === 'starlight'
+        /* Its own paragraph rather than the mechanical fallback, which was printing a 6-month
+           warranty under a package the landing page sells with 12 - the customer reading both
+           pages gets two different answers from us about the same job. */
+        /* "Nothing is paid until you collect it" came out on 6 Dec 2026, when Logan started
+           taking a deposit to hold a booked slot. It was the kind of promise that is only ever
+           read back to you at the counter. */
+        ? '<p class="kq-small"><b>This is the price, not an estimate.</b> It is the same figure ' +
+          'whatever you drive, it includes VAT, and it covers the fitting. Your car is with us ' +
+          'for the day, and the fit carries our 12-month workmanship warranty. If we take a ' +
+          'deposit to hold your slot it comes off this figure &mdash; the rest is paid on ' +
+          'collection, once you have seen the roof lit.</p>'
+        : S.flow === 'recovery'
         ? '<p class="kq-small">A fixed price, inc VAT, to bring the car to our workshop. Nothing is added for traffic or waiting time. Anything we then do to the car is quoted separately, in writing, before it starts.</p>'
         : S.flow === 'bodywork'
         /* Was a single block of ten lines sitting between the figure and the buttons. Nobody
@@ -1946,7 +2180,7 @@
           '<p>Parts, labour, paint and VAT are all included, worked out from the same rate card our estimators use. If what we find is more than the photos showed, we tell you before we touch anything &mdash; you owe us nothing for looking.</p>' +
           (oneFigure ? ''
             : '<p>Bodywork moves with how deep the damage goes and what sits behind the panel, which is why we give you the span we stand behind rather than a figure that changes later. We also decide the repair method, so you don&rsquo;t have to.</p>') +
-          '<p>No deposit, paid on collection. 12-month workmanship warranty. Courtesy car available at &pound;40 a day while your car is with us.</p>' +
+          '<p>Balance paid on collection. 12-month workmanship warranty. Courtesy car available at &pound;40 a day while your car is with us.</p>' +
           '</div></details>' +
           /* Moved here from the panel picker. A span invites exactly one question - what will it
              actually be? - so the way to settle it belongs next to the span, not two steps earlier
@@ -1965,7 +2199,14 @@
              the booking step. */
           ''
         : '<p class="kq-small">Includes VAT, parts and labour, and it&rsquo;s worked out with the same pricing rules our estimators use, so <b>your job will land inside this range</b>. Book in and we&rsquo;ll send the exact figure for your reg in writing before any work starts. If anything we find changes it, you decide whether to go ahead, and you owe us nothing for looking. 6-month workmanship warranty.</p>');
-       h += '</div>' +
+    /* This closed the result block with a semicolon, and the whole decision - the question,
+       the two buttons, "change the job", the offer box and what the price covers - sat under
+       it as an expression statement joined to nothing. It was built, evaluated and thrown
+       away on every render. The price screen went out with the figure and then stopped: no
+       way to book, no way to say it was more than expected, no offer, no warranty line. It
+       happened when this screen was reordered to put the decision above the reassurance, and
+       it does not throw, so nothing reported it. The chain continues now. */
+    h += '</div>' +
     /* Order on this screen, after Logan looked at it: the figure, then the decision, then
        the reasons. The question and its two buttons used to sit below the offer box and a
        fold-out of what the price covers, which put roughly a screen of reassurance between
@@ -1979,15 +2220,43 @@
          the objection rather than losing them, carrying the figure and the job with it so the
          page can speak to their number rather than a generic one. "Change the job" stays, in
          the quietest weight, for the person who simply picked the wrong panel. */
-      '<p class="kq-ask">Happy with that range?</p>' +
+      /* "Range" is wrong on anything showing a single figure, and Starlight always does. */
+      /* Logan's wording, 6 Dec: one button that says I like this range and I want the final
+         price, one that says I do not like it and goes to the film. It reads better than
+         "yes / it's more than I expected" because it names what each button gets you rather
+         than asking the customer to confess something. Same pair on every flow, with "price"
+         for the one that shows a single figure. */
+      upsellStar() +
+      '<p class="kq-ask">' + (S.flow === 'starlight' ? 'What do you think?' : 'What do you think of that range?') + '</p>' +
       '<div class="kq-fork">' +
         '<button type="button" class="kq-btn kq-btn-main" data-act="to-slot">' +
-          (eligible ? 'Yes &mdash; book and save ' + money(offer.amount) : 'Yes &mdash; book this in') +
+          /* "I want the final price" is the right promise under a span and a nonsense under a
+             package price, which already is the final price. */
+          (S.flow === 'starlight'
+            ? 'I like this price &mdash; book me in'
+            : 'I like this range &mdash; I want the final price') +
+          /* The second line says what the button does, and that is different now depending on
+             whether this funnel still books. Promising to save £50 on a screen with no slot
+             behind it would be the kind of small lie that costs an argument at the counter. */
+          (slotStep()
+            ? (eligible ? '<small>Book your slot and save ' + money(offer.amount) + '</small>' : '')
+            : '<small>We ring you back with one firm figure</small>') +
         '</button>' +
-        '<button type="button" class="kq-btn kq-btn-ghost" data-act="too-much">It&rsquo;s more than I expected</button>' +
+        '<button type="button" class="kq-btn kq-btn-ghost" data-act="too-much">I don&rsquo;t like this ' +
+          (S.flow === 'starlight' ? 'price' : 'range') + '</button>' +
       '</div>' +
       '<p class="kq-small kq-change"><button type="button" class="kq-link-btn" data-act="back" data-v="build">Change the job</button></p>' +
-      offerBox + covers;
+      /* No photo box here any more. Logan, 6 Dec: "remove the add another button bit." It was
+         right when this was the first time photographs came up; they now get a screen of their
+         own straight after the panels, so repeating the ask under the price is a third thing
+         competing with a two-button decision. */
+      /* The offer box moved to the booking step. Logan, 6 Dec: "show the highlighted bit on
+         the next page when they press the button saying book me in."
+         It is right: every word in it is about taking a slot - book in the next fifteen
+         minutes, £50 off, here is your code - and on this screen there is no slot to take yet.
+         Read before the decision it is a third argument competing with two buttons; read on
+         the screen where the days are, it is the reason to pick one. */
+      covers;
       /* Two choices and nothing else. This screen used to carry a WhatsApp box as well, and
          under that a second one, and a phone number under that - four ways out of a screen whose
          only question is whether the number is acceptable. Every extra route took somebody who
@@ -2089,7 +2358,7 @@
         ? 'A name and a number is all we need. Someone here rings you back, takes the rest of the ' +
           'details, and the claim goes to our partner from there. No cost to you for the call.'
         : 'Tell us where to send it and we&rsquo;ll show you the figure on the next screen, ' +
-          'then follow it up with the full written estimate. No deposit, and nothing starts until you say so.') +
+          'then follow it up with the full written estimate. Nothing starts until you say so.') +
       '</p>' +
       carLine +
       '<form class="kq-lead" novalidate><div class="kq-row">' +
@@ -2107,6 +2376,209 @@
          the same list the progress bar is drawn from, so the button matches the dots above it. */
       '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="' + prevStep() + '">&larr; Back</button></div>';
   }
+
+  /* ---------- step: the two qualifying questions ----------
+     Sits between the details and the price, and both answers are compulsory. Two reasons, in
+     this order:
+
+     1. The desk. Every lead used to arrive looking the same, so the callback order was the
+        order they came in. "This week" and "quality" is somebody to ring now; "in the next six
+        months" and "price" is somebody to send the written estimate to. Sixty bodywork leads a
+        week with no way to tell those apart is how the first sort gets rung last.
+     2. Commitment. Two more taps between the details and the figure. Somebody who will not
+        answer where they want it done this month is not going to answer the phone either.
+
+     It is not shown on a claim or an urgent recovery: those funnels have no price screen to
+     earn, and asking a man standing on a hard shoulder whether he cares more about price or
+     quality is the wrong question at the wrong moment. */
+  var QUAL_WHEN = [
+    { id: 'week', label: 'This week', note: 'As soon as you can fit me in' },
+    { id: 'month', label: 'Within this month', note: 'No rush, but it is getting booked' },
+    { id: 'later', label: 'In the next six months', note: 'Looking into it for now' }
+  ];
+  /* Budget, asked before they see a figure. Logan, 6 Dec: "there are three questions - one
+     budget question, urgency, and the quality or quantity question." It sorts the board as
+     much as the other two: somebody on "under £300" looking at a £590-£690 job is a different
+     phone call from somebody on "whatever it takes", and knowing which before you dial is the
+     difference between a conversation and an argument. The bands live in the catalogue, not
+     here: they are asked before any price is shown, so they are a sorting question rather than
+     a claim about what anything costs, and Logan can move them without a deploy. */
+  function QUAL_BUDGET() {
+    /* Not on Starlight. Logan, 6 Dec: "remove the budget line for the starlight."
+       They have just chosen a package, so their budget is the package - asking it again is a
+       question we already know the answer to, and the bands say "under £300" under a roof they
+       picked at £800, which reads as the funnel not having been paying attention. */
+    if (S.flow === 'starlight') return [];
+    return (C && C.qualify && C.qualify.budget) || [];
+  }
+  var QUAL_CARE = [
+    { id: 'quality', label: 'Quality', note: 'Done properly, once' },
+    { id: 'price', label: 'Price', note: 'Cheapest that will do' }
+  ];
+  function qualSaid(items, id) {
+    for (var i = 0; i < items.length; i++) if (items[i].id === id) return items[i].label;
+    return '';
+  }
+  /* One line for the desk, the board and the WhatsApp triage. "Wants it this week · cares more
+     about quality" is a callback order; two raw keys are not. */
+  function qualLine() {
+    var q = S.qual || {};
+    if (!q.when && !q.care && !q.budget) {
+      return qualifyNeeded()
+        ? 'NOT ANSWERED - they left before the two questions'
+        : 'Not asked on this enquiry';
+    }
+    return (q.when ? 'Wants it: ' + qualSaid(QUAL_WHEN, q.when).toLowerCase() : 'Timing not answered') +
+      (q.budget ? ' · budget ' + qualSaid(QUAL_BUDGET(), q.budget) : '') +
+      ' · ' + (q.care ? 'cares more about ' + qualSaid(QUAL_CARE, q.care).toLowerCase() : 'priority not answered');
+  }
+  /* How good is this lead, from what they just told us.
+     ---------------------------------------------------------------------------------------
+     Logan, 6 Dec: "it should rate the quality of the leads through this."
+
+     The three answers are already the three things that decide whether a lead is worth
+     ringing first: when they want it, what they will spend, and whether they are shopping on
+     price. Scoring them turns sixty identical-looking enquiries a week into an order to work
+     through, which is the whole point of having asked.
+
+     It is a sorting aid and it says so on the email. It is not a judgement about the person,
+     it never reaches the customer's screen, and a COLD lead is a lead to send the written
+     estimate to rather than a lead to bin. */
+  function qualScore() {
+    var q = S.qual || {};
+    var when = { week: 3, month: 2, later: 0 }[q.when];
+    var care = { quality: 2, price: 0 }[q.care];
+    var buds = QUAL_BUDGET(), bi = -1;
+    for (var i = 0; i < buds.length; i++) if (buds[i].id === q.budget) bi = i;
+    // Budget scores by how high the band sits in whatever list the catalogue holds, so moving
+    // the bands does not silently change what counts as a good lead.
+    if (when == null || care == null) return null;
+    /* Scored out of what was actually asked. A package flow has no budget question, so its
+       leads would all have graded a third lower than a bodywork lead that answered the same
+       way - the grade is a ranking, and a ranking that penalises a funnel for a question it
+       does not ask is worse than no grade at all. */
+    var n = when + care, max = 5;
+    if (buds.length) {
+      var budget = bi < 0 ? null : buds.length < 2 ? 1 : Math.round((bi / (buds.length - 1)) * 3);
+      if (budget == null) return null;
+      n += budget; max = 8;
+    }
+    var r = n / max;
+    return { score: n, outOf: max, grade: r >= 0.72 ? 'HOT' : r >= 0.38 ? 'WARM' : 'COLD' };
+  }
+
+  function qualGroup(items, chosen, act) {
+    return '<div class="kq-qual-set">' + items.map(function (i) {
+      return '<button type="button" class="kq-qual' + (chosen === i.id ? ' on' : '') +
+        '" data-act="' + act + '" data-v="' + i.id + '" aria-pressed="' + (chosen === i.id) + '">' +
+        '<b>' + esc(i.label) + '</b><span>' + esc(i.note) + '</span></button>';
+    }).join('') + '</div>';
+  }
+  /* ---------- step: the photographs ----------
+     Logan, 6 Dec: "ask add photo after the panel damage is chosen, next page. Must add those
+     pictures."
+
+     It earns a screen of its own rather than sitting in the corner of another one. A
+     photograph is the single thing that turns a span into a figure, and asking for it the
+     moment they have finished pointing at the damage is the moment they are most likely to
+     be standing at the car with the phone already in their hand.
+
+     It is as close to compulsory as it can honestly be made. There is no way past it except
+     by saying, in as many words, that you are not at the car - and that goes on the lead, so
+     the adviser rings knowing to ask for photographs rather than wondering why there are
+     none. Hard-blocking it would be worse than it sounds: plenty of these come in from a desk
+     at work, hours after the kerb, and a funnel that refuses to price for them does not get
+     a photograph, it gets a closed tab. */
+  function viewPhotos() {
+    var n = (S.photos || []).length;
+    return '<h2 class="kq-h">' + (n ? 'Good &mdash; that is what we need.' : 'Now show us the damage') + '</h2>' +
+      '<p class="kq-help">' + (n
+        ? 'Add another if there is damage we would miss from this one. Otherwise carry on.'
+        : 'One clear photo of each damaged panel. It is the difference between a range and a ' +
+          'firm price, and it costs you nothing either way.') + '</p>' +
+      photoBox() +
+      '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="build">&larr; Back</button>' +
+      '<button type="button" class="kq-btn kq-btn-main" data-act="photos-done"' + (n ? '' : ' disabled') + '>' +
+      (n ? 'Done &mdash; show my price' : 'Add a photo to carry on') + '</button></div>' +
+      /* The one way past, and it is a statement rather than a dismissal: it says where they
+         are, which is a thing the adviser needs, instead of just closing the question. */
+      '<p class="kq-small kq-change"><button type="button" class="kq-link-btn" data-act="photos-later">' +
+      'I&rsquo;m not at the car &mdash; I&rsquo;ll send them later</button></p>';
+  }
+
+  function viewQualify() {
+    var q = S.qual || {}, buds = QUAL_BUDGET();
+    // Budget is only required when there are bands to offer - which there are not on a
+    // package flow, so that screen asks two questions and says so.
+    var all = !!(q.when && q.care && (!buds.length || q.budget));
+    var n = buds.length ? 'Three' : 'Two';
+    return '<h2 class="kq-h">' + n + ' last things</h2>' +
+      /* Says why it is being asked. A compulsory question with no stated reason, on the screen
+         between somebody's phone number and the price they came for, reads as a form for our
+         benefit - and that is the screen they close. */
+      '<p class="kq-help">So the right person rings you about the right job. Your price is next either way.</p>' +
+      '<fieldset class="kq-qual-q"><legend class="kq-label">How soon do you want it done?</legend>' +
+      qualGroup(QUAL_WHEN, q.when, 'qual-when') + '</fieldset>' +
+      (buds.length
+        ? '<fieldset class="kq-qual-q kq-qual-flat"><legend class="kq-label">What is your budget for it?</legend>' +
+          qualGroup(buds, q.budget, 'qual-budget') + '</fieldset>'
+        : '') +
+      '<fieldset class="kq-qual-q"><legend class="kq-label">What matters more to you?</legend>' +
+      qualGroup(QUAL_CARE, q.care, 'qual-care') + '</fieldset>' +
+      '<button type="button" class="kq-btn kq-btn-main" data-act="qual-go"' + (all ? '' : ' disabled') + '>' +
+      (all ? 'Show me my price'
+           : buds.length ? 'Answer all three to see your price'
+           : 'Answer both to see your price') + '</button>' +
+      '<p class="kq-err" id="kq-qual-err" role="alert" hidden></p>' +
+      '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="details">&larr; Back</button></div>';
+  }
+
+  /* ---------- the safety net ----------
+     Holding the lead until these two questions are answered is what makes them compulsory - a
+     lead that has already gone is not a gate, it is a survey. But a gate with nothing behind it
+     loses the customer entirely: details typed in, tab closed on the question, and nobody at the
+     desk ever knows they were here.
+
+     So the send is held, and then forced: after 40 seconds on this screen, or the moment the
+     page is hidden, whichever comes first. Logan gets the lead marked as not having answered,
+     and if they come back and answer, the answers follow as an addition to the same reference
+     rather than as a second enquiry. */
+  /* Which funnels get the two questions. Every one that ends in a price, except recovery:
+     that flow opens by asking "now, or book it in", so "how soon do you want it done" is the
+     same question a second time, and a customer who has just told us the car is on a verge
+     reads it as not having been listened to. The claim and urgent-recovery funnels have no
+     price screen to gate at all. */
+  /* Only bodywork: it is the only funnel where a photograph changes the price. */
+  function photoStep() { return S.flow === 'bodywork' && !!photoCfg(); }
+
+  function qualifyNeeded() { return !callbackFlow() && S.flow !== 'recovery'; }
+
+  var QUAL_NET = null;
+  function qualNetClear() { if (QUAL_NET) { clearTimeout(QUAL_NET); QUAL_NET = null; } }
+  function qualNetFire() {
+    qualNetClear();
+    if (S.sent || S.netSent || S.step !== 'qualify') return;
+    if (!lead().phone) return;
+    S.netSent = true; save();
+    track('quote_lead_unqualified', { flow: S.flow });
+    /* Counted here, through the same handler as every other route out. Without this the net
+       send raised no generate_lead at all, and the one at the end of the questions would then
+       see netSent already set and count itself as the follow-up - so a customer the net saved
+       would reach the desk and never reach Meta. */
+    sendLead().then(leadLanded);
+  }
+  function qualNetArm() {
+    qualNetClear();
+    if (S.step !== 'qualify' || S.netSent || S.sent) return;
+    QUAL_NET = setTimeout(qualNetFire, 40000);
+  }
+  /* pagehide rather than beforeunload: beforeunload does not fire on iOS Safari, which is where
+     most of this traffic is. visibilitychange catches the app switch that precedes it. */
+  window.addEventListener('pagehide', qualNetFire);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') qualNetFire();
+  });
+
   /* On the booking step the service name and the car are the two things the customer is least
      unsure about - they have just chosen both - so that half of the strip was spending the best
      position on the page telling them what they already knew. The price stays; the left half
@@ -2115,31 +2587,57 @@
      from the lines' own .was values rather than by dividing the total back up, so it always adds
      up to what the customer was actually quoted. */
   function wasStrike() {
-    var p = promoOn();
-    if (!p || !S.lines || !S.lines.length) return '';
-    var lo = 0, hi = 0, any = false;
-    S.lines.forEach(function (l) {
-      if (l && l.was) { lo += l.was.low; hi += l.was.high; any = true; }
-      else if (l && typeof l.low === 'number' && isFinite(l.low)) { lo += l.low; hi += l.high; }
-    });
-    if (!any) return '';
-    return '<s class="kq-was">' + range(Math.round(lo), Math.round(hi)) + '</s> ';
+    var p = promoOn(), t = S.totals;
+    if (!p || !p.percent || !t || !t.count || !S.lines || !S.lines.length) return '';
+    /* Derived from the figure beside it, not added up from the lines' own stored .was.
+       Those are two different sums: the shown figure is spread() of the total, the line
+       values are points, so on the booking screen the strip was printing "was £270" to the
+       left of "£215 - £320" - a sale whose top end is dearer than the price it crosses out,
+       on the last screen before somebody commits. viewEstimate had already been fixed this
+       way; the strip had not. The struck figure is now always exactly the shown figure plus
+       the discount, which is arithmetic the customer can check. */
+    var sp = spread(t, S.lines), k = (100 - p.percent) / 100;
+    if (!(sp.low > 0) || !(k > 0)) return '';
+    return '<s class="kq-was">' + range(Math.round(sp.low / k), Math.round(sp.high / k)) + '</s> ';
   }
 
   function summaryStrip(promo) {
     var t = S.totals;
-    return '<div class="kq-strip' + (promo ? ' kq-strip-promo' : '') + '">' +
-      (promo ? '<div class="kq-bf"><b>30% off all bodywork</b><span>Black Friday &mdash; book it in '
-             + 'before the end of the month</span></div>'
-             : '<div><b>' + esc(FLOWS[S.flow].label) + '</b><span>' + esc(vehicleName()) + '</span></div>') +
+    /* The campaign was written into this strip by hand - "30% off all bodywork / Black Friday".
+       It outlived Black Friday by a week, on the booking screen, under a figure the catalogue
+       was discounting by a different amount. The campaign is read from the catalogue now, the
+       same place the price comes from, and the strip falls back to the job and the car when
+       there is no campaign on. */
+    var sp = promo ? promoOn() : null;
+    return '<div class="kq-strip' + (sp ? ' kq-strip-promo' : '') + '">' +
+      (sp ? '<div class="kq-bf"><b>' + esc(sp.percent + '% off all bodywork') + '</b><span>' +
+             esc(sp.name) + ' &mdash; ' + esc(promoEndsSaid(sp)) + '</span></div>'
+          : '<div><b>' + esc(FLOWS[S.flow].label) + '</b><span>' + esc(vehicleName()) + '</span></div>') +
       (t && t.count ? '<div class="kq-strip-p">' + (promo ? '<i>Your price</i>' : '') +
         wasStrike() + '<b>' + rangeOf(t, S.lines) + '</b>' +
         (couponOn() || (!S.offerGone && !promoOn() && E.couponEligible(C, t, t.unpriced > 0))
-          ? '<span>less ' + money(coupon().amount) + ' if booked now <i id="kq-timer">' + fmtLeft() + '</i></span>'
+          /* No countdown here. The offer box sits directly above this strip on the booking
+             step and carries the clock, and two elements cannot share an id - only the first
+             was ever ticking, so this one sat frozen at 00:00 next to a live one. Two
+             countdowns on one screen is a fairground anyway; the strip states the discount,
+             the box counts it down. */
+          ? '<span>less ' + money(coupon().amount) + ' if booked now</span>'
           : '') + '</div>' : '') + '</div>';
   }
 
   /* ---------- step: calendar ---------- */
+  /* The online-booking discount, written once. It used to be built inside viewEstimate and
+     printed there; it is built here and printed on the step that can earn it. */
+  function calendarOffer() {
+    if (!couponAvailable()) return '';
+    if (!slotStep()) return '';
+    var offer = coupon();
+    return '<div class="kq-offer"><div><b>' + money(offer.amount) + ' off if you book a slot now</b>' +
+      '<span>Pick a day below in the next <i id="kq-timer">' + fmtLeft() + '</i> and we take ' +
+      money(offer.amount) + ' off your <b>final bill</b>, whatever the job turns out to be. Code ' +
+      esc(offer.code) + '.</span></div></div>';
+  }
+
   function viewCalendar() {
     var cal = FLOWS[S.flow].cal, days = E.bookableDays(C, cal);
     var day = S.day ? days.filter(function (d) { return d.key === S.day; })[0] : null;
@@ -2161,6 +2659,8 @@
       '<p class="kq-help">' + (cal === 'bodywork' ? 'Bodywork stays with us, so this is when you drop it off.' : 'Most mechanical jobs are done the same day.') + '</p>' +
       next +
       summaryStrip(true) +
+      /* Here, where it can be acted on: the days are directly underneath it. */
+      calendarOffer() +
       '<div class="kq-days">' + days.map(function (d) {
         return '<button type="button" class="kq-day' + (S.day === d.key ? ' on' : '') + '" data-act="day" data-v="' + d.key + '"><i>' + d.dow + '</i><b>' + d.dom + '</b><span>' + d.mon + '</span></button>';
       }).join('') + '</div>' +
@@ -2187,17 +2687,432 @@
       (S.flow === 'recovery' ? 'flow' : 'build') + '">&larr; Add or change something on the job</button></div>';
   }
 
+  /* ---------- step: starlight packages ----------
+     Logan's brief: reg, then four options with a picture under each, slidable, so they can
+     swap between them and see the stars get thicker; then book in, with £50 off for booking
+     there and then.
+
+     Two decisions worth writing down:
+
+     The roof is drawn rather than photographed. Four photographs of four real headliners would
+     be better, and we do not have them - and a stock ceiling of somebody else's work on a page
+     selling ours is the kind of thing that gets found out. The drawing is honest about being a
+     drawing, and the star field is generated from the tier's density so swapping tiers moves
+     the picture rather than swapping one stock image for another.
+
+     The star COUNT is not printed unless the catalogue holds a real one. The number of fibres
+     is the whole product and Logan has not given it yet, so the tiers sell on price and on how
+     the roof looks. The moment a count goes into the catalogue it appears on the card. Nothing
+     here invents one. */
+  function starTiers() { return (C && C.starlight && C.starlight.tiers) || []; }
+  function starTier(id) {
+    var t = starTiers().filter(function (x) { return x.id === (id || S.star); });
+    return t.length ? t[0] : null;
+  }
+  /* A fixed, repeatable star field for a density. Seeded off the tier id so the same package
+     draws the same roof every render - a field that reshuffles underneath somebody comparing
+     two tiers reads as a loading glitch rather than a choice. */
+  function starField(tier) {
+    var n = [26, 54, 96, 150][(tier.density || 1) - 1] || 26;
+    var seed = 0, id = String(tier.id);
+    for (var c = 0; c < id.length; c++) seed = (seed * 31 + id.charCodeAt(c)) % 65536;
+    function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+    var out = '';
+    for (var i = 0; i < n; i++) {
+      /* Pulled towards the middle of the roof at the lower densities and allowed out to the
+         edges as it climbs, which is what the packages actually differ by. */
+      var spread = 0.42 + 0.14 * (tier.density || 1);
+      var x = 50 + (rnd() - 0.5) * 100 * spread;
+      var y = 50 + (rnd() - 0.5) * 100 * spread;
+      var r = 0.5 + rnd() * 1.1;
+      /* Each star gets its own rhythm so the roof shimmers rather than blinking in unison -
+         a field that pulses together reads as a flashing light, not a night sky. The delay and
+         the period come from the same seeded generator as the positions, so a package draws
+         the same roof, twinkling the same way, every time it is rendered.
+         The animation itself is CSS, and it is switched off under prefers-reduced-motion. */
+      var base = 0.45 + rnd() * 0.55;
+      out += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r.toFixed(2) +
+             '" opacity="' + base.toFixed(2) + '" style="--o:' + base.toFixed(2) +
+             ';--d:' + (rnd() * 4).toFixed(2) + 's;--t:' + (2.4 + rnd() * 3.2).toFixed(2) + 's"/>';
+    }
+    return out;
+  }
+  function starRoof(tier) {
+    /* slice, not the default meet: the card is 16:9 and the field is square, so letting it
+       letterbox leaves white bars down both sides of a night sky. */
+    return '<svg class="kq-roof" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" role="img" ' +
+      'aria-label="Illustration of the ' + esc(tier.label) + ' roof">' +
+      '<defs><radialGradient id="rg-' + esc(tier.id) + '" cx="50%" cy="46%" r="62%">' +
+      '<stop offset="0%" stop-color="#1b2030"/><stop offset="100%" stop-color="#07080d"/>' +
+      '</radialGradient></defs>' +
+      '<rect width="100" height="100" fill="url(#rg-' + esc(tier.id) + ')"/>' +
+      '<g fill="#fff">' + starField(tier) + '</g></svg>';
+  }
+  function viewStarlight() {
+    var tiers = starTiers();
+    if (!tiers.length) return '<p class="kq-note">Starlight packages are not loaded. Please ' +
+      '<a href="tel:' + PHONE_TEL + '">call ' + PHONE + '</a> and we will price it for you.</p>';
+    /* No prices on this screen.
+       -------------------------------------------------------------------------------------
+       Logan, 6 Dec: "remove the price and just ask how many they want first."
+
+       It was the one step in the whole funnel that led with a figure, which cuts against
+       everything the rest of it does: every other service asks what the job is, takes the
+       details, and only then shows a number. A customer who reads £1,000 before anybody has
+       asked what they want is deciding on the price of the top package rather than on how
+       they want their roof to look - and the four packages differ by density, which is a
+       picture, not a number.
+
+       So the question is the question, the pictures answer it, and the price arrives on the
+       next screen like it does everywhere else. The star count prints when the catalogue
+       holds a real one; until Logan supplies them the density carries it, and nothing here
+       invents a figure of any kind. */
+    return '<h2 class="kq-h">How many stars do you want?</h2>' +
+      '<p class="kq-help">Swipe through them. The pictures show how thick the stars sit &mdash; ' +
+      'pick the roof you want and your price is on the next screen.</p>' +
+      '<div class="kq-stars" role="radiogroup" aria-label="Starlight packages">' +
+      tiers.map(function (t) {
+        var on = S.star === t.id;
+        return '<button type="button" class="kq-star-card' + (on ? ' on' : '') + '" ' +
+          'role="radio" aria-checked="' + on + '" data-act="star" data-v="' + esc(t.id) + '">' +
+          starRoof(t) +
+          '<span class="kq-star-meta">' +
+            '<b>' + esc(t.label) + '</b>' +
+            (typeof t.stars === 'number'
+              ? '<u>' + t.stars.toLocaleString('en-GB') + ' stars</u>' : '') +
+            '<em>' + esc(t.blurb || '') + '</em>' +
+          '</span></button>';
+      }).join('') + '</div>' +
+      '<p class="kq-small">Every package is the same price whatever you drive, and it is a ' +
+      'fixed price rather than a range. Fitted at our workshop in Hackbridge, and your car ' +
+      'stays with us for the day.</p>' +
+      '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-main" data-act="to-details"' +
+      (S.star ? '' : ' disabled') + '>' +
+      (S.star ? 'Next: your details' : 'Pick a roof to carry on') + '</button></div>';
+  }
+
+  /* Picking a card re-renders the step, and a fresh row starts at scrollLeft 0 - so tapping
+     Premium threw the row back to Starter with the customer's choice off the right-hand edge,
+     unselected as far as they could see. The chosen card is put back under the thumb after
+     every render. Only the row is scrolled, never the page: scrollIntoView would take the
+     document with it and throw somebody halfway down the page for tapping a picture. */
+  function bindStars() {
+    var row = $('.kq-stars'); if (!row) return;
+    var card = row.querySelector('.kq-star-card.on'); if (!card) return;
+    var want = card.offsetLeft - (row.clientWidth - card.offsetWidth) / 2;
+    row.scrollLeft = Math.max(0, want);
+  }
+
+  /* The chosen package as a priced line, so the rest of the funnel - the estimate screen, the
+     lead email, the booking - handles it exactly like any other job. low and high are the same
+     number, which is what makes the estimate screen print one figure. */
+  /* The next package up, offered at the moment the price lands.
+
+     Logan, 6 Dec 2026: "on the price bit may try and upsell to the next package. show both, the
+     price of the next one up showing the price with offer too, and just say it's cheaper per star
+     and would look much better. wanna upgrade?"
+
+     It sits above the yes/no buttons rather than below them, because below them it is an offer
+     made after the decision. The jump is shown as the difference, not as the full price of the
+     next package: £200 more reads as an upgrade, £500 reads as starting again.
+
+     The price-per-star line prints only where the catalogue holds a real count for both
+     packages and the bigger one genuinely does work out cheaper per star. Until Logan supplies
+     the counts, the card makes its case on the picture and the step-up and says nothing about
+     stars per pound, because an invented count on this screen is an invented price. */
+  function upsellStar() {
+    if (S.flow !== 'starlight' || !S.star) return '';
+    var tiers = starTiers(), i = -1;
+    for (var n = 0; n < tiers.length; n++) if (tiers[n].id === S.star) i = n;
+    if (i < 0 || i + 1 >= tiers.length) return '';
+    var here = tiers[i], next = tiers[i + 1];
+    var full = Number(next.price_inc_vat);
+    if (!isFinite(full) || !isFinite(Number(here.price_inc_vat))) return '';
+    var p = promoOn(), k = p && p.percent ? (100 - p.percent) / 100 : 1;
+    var nowNext = Math.round(full * k), nowHere = Math.round(Number(here.price_inc_vat) * k);
+    var step = nowNext - nowHere;
+    if (step <= 0) return '';
+    var per = '';
+    if (typeof here.stars === 'number' && typeof next.stars === 'number' &&
+        here.stars > 0 && next.stars > here.stars) {
+      var aEach = nowHere / here.stars, bEach = nowNext / next.stars;
+      if (bEach < aEach) per = '<span class="kq-up-per"><b>' + (next.stars - here.stars) +
+        ' more stars for ' + money(step) + '.</b> That works out at ' + money(bEach) +
+        ' a star against ' + money(aEach) + ' on the ' + esc(here.label) + ' &mdash; you are paying ' +
+        'less per star for a fuller roof.</span>';
+    }
+    return '<div class="kq-up">' +
+      '<p class="kq-up-h"><b>Want the ' + esc(next.label) + ' instead?</b> ' +
+      'It is ' + money(step) + ' more than the ' + esc(here.label) + ', and it is the difference ' +
+      'between a roof you notice and a roof people ask you about.</p>' +
+      '<div class="kq-up-row">' + starRoof(next) +
+        '<div class="kq-up-meta">' +
+          '<span class="kq-up-price"><b>' + money(nowNext) + '</b>' +
+          (nowNext < full ? '<s>' + money(full) + '</s>' : '') + '</span>' +
+          '<em>' + esc(next.blurb || '') + '</em>' + per +
+        '</div></div>' +
+      '<button type="button" class="kq-btn kq-btn-up" data-act="star-up" data-v="' + esc(next.id) + '">' +
+      'Upgrade to the ' + esc(next.label) + ' &mdash; ' + money(step) + ' more</button></div>';
+  }
+
+  function starLines() {
+    var t = starTier();
+    if (!t) return [];
+    return [{
+      id: 'starlight-' + t.id, name: 'Starlight headliner — ' + t.label,
+      low: t.price_inc_vat, high: t.price_inc_vat, kind: 'fixed', source: 'starlight',
+      note: t.blurb || ''
+    }];
+  }
+
+  /* ---------- photographs, attached on the page ----------
+     Logan: "get them to attach pictures on there, so it's easier." Until now the only way to
+     send a photo was to leave for WhatsApp, which costs the customer an app switch and costs
+     the desk a second record to match up by hand. The photographs are the single thing that
+     turns a range into a firm price, so the easier route is worth having.
+
+     Three things this has to survive, because it runs on a phone in a car park:
+
+     1. Phone photographs are 4-12MB each. Four of those over a mobile connection is a minute
+        of staring at a spinner, so each one is drawn through a canvas at 1600px and re-encoded
+        as JPEG first - a couple of hundred kilobytes, and still far more detail than anybody
+        needs to see a scuff.
+     2. The upload can fail, and it must not fail silently or take the photograph with it. If
+        the bucket is not there, or the connection drops, the box says so and hands them the
+        WhatsApp route that has always been there, with the quote reference attached.
+     3. They are almost always attached AFTER the lead has gone out. So the links follow as an
+        addition against the same reference, exactly as the two qualifying answers do, rather
+        than raising a second enquiry.
+
+     The bucket is named in the catalogue rather than here, so it can be pointed somewhere else
+     without a deploy. If it is missing from the catalogue the whole box stays off the page and
+     the WhatsApp route is all there is - which is where this started, so nothing is worse. */
+  var SUPA = 'https://mxyrxyhvjndgjqupgstu.supabase.co';
+  function photoCfg() {
+    var c = C && C.photo_upload;
+    return (c && c.bucket) ? c : null;
+  }
+  function photoRef() {
+    return (S.lead && S.lead.id) || 'anon-' + (S.reg || 'noreg').replace(/[^a-z0-9]/gi, '');
+  }
+  /* Down to something a phone can send on 4G. Longest edge 1600px: a kerbed alloy or a creased
+     wing is entirely legible at that size, and it turns a 9MB original into roughly 250KB. */
+  function shrink(file) {
+    return new Promise(function (done) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        try {
+          var max = 1600, w = img.width, h = img.height;
+          if (w > max || h > max) { var k = max / Math.max(w, h); w = Math.round(w * k); h = Math.round(h * k); }
+          var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+          cv.getContext('2d').drawImage(img, 0, 0, w, h);
+          cv.toBlob(function (bl) { URL.revokeObjectURL(url); done(bl || file); }, 'image/jpeg', 0.8);
+        } catch (e) { URL.revokeObjectURL(url); done(file); }
+      };
+      // A HEIC straight off an iPhone may not decode here. Send the original rather than nothing.
+      img.onerror = function () { URL.revokeObjectURL(url); done(file); };
+      img.src = url;
+    });
+  }
+  function uploadPhoto(blob, n) {
+    var cfg = photoCfg();
+    if (!cfg) return Promise.resolve(null);
+    var path = photoRef() + '/' + Date.now().toString(36) + '-' + n + '.jpg';
+    return fetch(SUPA + '/storage/v1/object/' + encodeURIComponent(cfg.bucket) + '/' + path, {
+      method: 'POST',
+      headers: { apikey: BRAIN_KEY, Authorization: 'Bearer ' + BRAIN_KEY, 'Content-Type': blob.type || 'image/jpeg', 'x-upsert': 'true' },
+      body: blob
+    }).then(function (r) {
+      if (!r.ok) throw new Error('upload ' + r.status);
+      return SUPA + '/storage/v1/object/public/' + cfg.bucket + '/' + path;
+    });
+  }
+  /* One follow-up for however many photographs they attach, a few seconds after the last one
+     lands. Sent per photograph it would be four emails about one car. */
+  var PHOTO_SEND = null, PHOTO_FLAG = false;
+  /* Object URLs for the thumbnails, by the same index as S.photos. Deliberately not saved:
+     they are only valid for this document, and a stale one restored from sessionStorage
+     would be a broken image rather than a missing one. */
+  var THUMBS = [];
+  function photoFollowUp() {
+    clearTimeout(PHOTO_SEND);
+    PHOTO_SEND = setTimeout(function () {
+      if (!S.photos || !S.photos.length || !(S.lead && S.lead.phone)) return;
+      track('quote_photos', { flow: S.flow, count: S.photos.length });
+      /* True only for the duration of this one send. Held in state it would survive into the
+         booking confirmation, and that email would arrive titled "3 PHOTOS for web-xxxx"
+         instead of saying somebody had booked. */
+      PHOTO_FLAG = true;
+      S.photoSent = true; save();
+      sendLead().then(function () { PHOTO_FLAG = false; }, function () { PHOTO_FLAG = false; });
+    }, 4000);
+  }
+  function photoBox() {
+    if (!photoCfg()) return '';
+    var n = (S.photos || []).length;
+    return '<div class="kq-photos" id="kq-photos">' +
+      '<label class="kq-photo-add" for="kq-photo-in">' +
+        '<span class="kq-photo-ico" aria-hidden="true">' + CAM_ICON + '</span>' +
+        '<span><b>' + (n ? 'Add another photo' : 'Add photos of the damage') + '</b>' +
+        '<em>' + (n
+          ? 'Sent straight to the estimator with your quote.'
+          : 'It is what turns this range into a firm price &mdash; and it costs you nothing either way.') +
+        '</em></span>' +
+      '</label>' +
+      '<input class="kq-photo-in" id="kq-photo-in" type="file" accept="image/*" multiple hidden/>' +
+      /* Shown from the file on the phone, not from the bucket. The uploaded copy may be a
+         moment behind, or the bucket may not be readable without a signature, and either way
+         the customer would be looking at a broken-image icon over a photograph they had just
+         taken - which reads as "it didn't work" on the one screen where it did. The stored
+         link is the fallback, for a reload that has outlived the local copy. */
+      '<div class="kq-photo-strip">' + (S.photos || []).map(function (u, i) {
+        return '<span class="kq-photo-thumb"><img src="' + esc(THUMBS[i] || u) + '" alt="" ' +
+          'onerror="this.parentNode.classList.add(&quot;kq-photo-plain&quot;);this.remove()"/></span>';
+      }).join('') + '</div>' +
+      '<p class="kq-photo-msg" role="status" hidden></p></div>';
+  }
+  function bindPhotos() {
+    var wrap = $('#kq-photos'); if (!wrap) return;
+    var input = wrap.querySelector('.kq-photo-in'), msg = wrap.querySelector('.kq-photo-msg');
+    if (!input) return;
+    function say(t, bad) {
+      msg.innerHTML = t; msg.hidden = !t;
+      msg.className = 'kq-photo-msg' + (bad ? ' kq-photo-bad' : '');
+    }
+    input.addEventListener('change', function () {
+      var files = [].slice.call(input.files || []).slice(0, 6);
+      if (!files.length) return;
+      input.value = '';
+      say('Sending ' + files.length + ' photo' + (files.length > 1 ? 's' : '') + '…', false);
+      var done = 0, failed = 0;
+      Promise.all(files.map(function (f, i) {
+        var kept = null;
+        return shrink(f).then(function (bl) { kept = bl; return uploadPhoto(bl, i); })
+          .then(function (url) {
+            if (!url) { failed++; return; }
+            done++;
+            THUMBS[(S.photos || []).length] = URL.createObjectURL(kept);
+            S.photos = (S.photos || []).concat([url]);
+            save();
+          })
+          .catch(function () { failed++; });
+      })).then(function () {
+        if (done) { render(); photoFollowUp(); }
+        var box = $('#kq-photos');
+        if (!box) return;
+        var m = box.querySelector('.kq-photo-msg');
+        if (!m) return;
+        if (failed && !done) {
+          /* Never swallow it. They took the photograph; if we cannot take it from them, say so
+             and give them the route that works, carrying the reference so it lands on the
+             enquiry they already made. */
+          m.innerHTML = 'That didn’t upload. <a href="' + waLink() + '" target="_blank" rel="noopener">Send it on WhatsApp instead</a> and it will go on the same quote.';
+          m.className = 'kq-photo-msg kq-photo-bad'; m.hidden = false;
+        } else {
+          m.innerHTML = done + ' photo' + (done > 1 ? 's' : '') + ' sent to the estimator.' +
+            (failed ? ' ' + failed + ' didn’t go through — try that one again.' : '');
+          m.className = 'kq-photo-msg'; m.hidden = false;
+        }
+      });
+    });
+  }
+  var CAM_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" ' +
+    'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h2.2a1.5 1.5 0 0 0 1.25-.67l.6-.9A1.5 1.5 0 0 1 9.8 4.8h4.4a1.5 1.5 0 0 1 1.25.67l.6.9A1.5 1.5 0 0 0 17.3 7h2.2A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/>' +
+    '<circle cx="12" cy="13" r="3.4"/></svg>';
+
   /* ---------- step: done ---------- */
+  /* Hand what the funnel already knows to accident-claim.html, so a customer who has just
+     given us their name, number and registration is not asked for all three again on the very
+     next screen. That form keeps its draft in localStorage under 'kith-claim-c' and reads it on
+     load, and it is served from the same origin, so writing the key here is all it takes -- no
+     change to the form and nothing in the URL, which matters because a registration and a phone
+     number in a query string end up in logs and shared links.
+
+     Blanks only. If they have already started the form, their own answers win: this is a
+     convenience, not an overwrite, and silently replacing something a customer typed about
+     their own accident would be worse than asking twice. */
+  var CLAIM_SEEDED = false;
+  function seedClaimForm() {
+    if (CLAIM_SEEDED) return;
+    CLAIM_SEEDED = true;
+    try {
+      var L = lead() || {}, v = S.vehicle || {}, d = {};
+      try { d = JSON.parse(localStorage.getItem('kith-claim-c') || '{}') || {}; } catch (e) { d = {}; }
+      var put = function (k, val) {
+        if (val === undefined || val === null) return;
+        val = String(val).trim();
+        if (!val) return;
+        if (d[k] === undefined || d[k] === '') d[k] = val;
+      };
+      put('ownName', L.name);
+      put('ownTel', L.phone);
+      put('ownEmail', L.email);
+      put('reg', v.registrationNumber || S.reg);
+      put('make', v.make);
+      put('model', v.model || S.model);
+      put('colour', v.colour);
+      localStorage.setItem('kith-claim-c', JSON.stringify(d));
+    } catch (e) { /* a blocked or full localStorage just means they fill it in themselves */ }
+  }
+
   function viewDone() {
     var booked = S.day && S.time, cal = FLOWS[S.flow].cal;
     var when = booked ? new Date(S.day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + ' at ' + S.time : null;
     var urgent = callbackFlow();
+    /* A non-fault claim needs far more than this funnel asks for - the other driver, their
+       insurer, the circumstances, the witnesses - and that is what accident-claim.html is for.
+       Logan, 6 Dec 2026: "with the accident management route, I want them to fill out the
+       accident management form."
+
+       The funnel still takes the short intake first and sends it, so the lead is captured
+       whatever happens next. Then the form, carrying what we already know, so nobody is asked
+       their name and registration twice in the same five minutes. Dropping someone straight
+       from an advert into a five-step form loses most of them; capturing the lead and then
+       asking loses none of them. */
+    if (S.flow === 'accident') {
+      seedClaimForm();
+      return '<div class="kq-done"><h2 class="kq-h">We&rsquo;ve got it.</h2>' +
+        '<p>Your details are with us and someone here will ring you on the number you gave us. ' +
+        'While it is fresh, the next step is the claim details.</p>' +
+        '<p>It takes a few minutes and it is the part that gets a claim moving: the other ' +
+        'driver, their insurer, and what happened. We have already filled in what you just ' +
+        'told us, so you are not typing your name and reg again. You can stop part-way &mdash; ' +
+        'it saves as you go.</p>' +
+        '<div class="kq-nav-wrap"><a class="kq-btn kq-btn-main" href="/accident-claim.html">' +
+        'Fill in the claim details</a></div>' +
+        '<p class="kq-small">Not urgent? Do it when you have five minutes &mdash; we will ring ' +
+        'you either way. If the car is undriveable or you are stood somewhere unsafe, ring us ' +
+        'on <a href="tel:' + PHONE_TEL + '">' + PHONE + '</a> now, and 999 first if you are on ' +
+        'a live carriageway.</p></div>';
+    }
     if (urgent) {
       return '<div class="kq-done"><h2 class="kq-h">We&rsquo;ve got it. Sit tight.</h2>' +
         '<p>Your details are with us now and you are at the top of the queue. We&rsquo;ll ring you straight back on the number you gave us.</p>' +
         '<p class="kq-small">If you are on a live carriageway, get out of the car and stand behind the barrier. If you feel unsafe, ring 999 first, then us.</p>' +
         '<div class="kq-nav-wrap"><a class="kq-btn kq-btn-main" href="tel:' + PHONE_TEL + '">Call us now on ' + PHONE + '</a> ' +
         '<a class="kq-btn kq-btn-wa" href="' + waLink() + '" target="_blank" rel="noopener">Send our location on WhatsApp</a></div></div>';
+    }
+    /* They accepted the range on a funnel that no longer books a slot. This is the screen
+       that replaces the calendar, so it has to do the calendar's job: say plainly what happens
+       next and when, rather than leaving somebody who has just said yes looking at a thank-you
+       and wondering whether anything is actually going to happen. */
+    if (S.accepted && !booked) {
+      return '<div class="kq-done"><h2 class="kq-h">We&rsquo;ve got it.</h2>' +
+        '<p class="kq-big-when">We&rsquo;ll be in touch ' + replyWhen() + '.</p>' +
+        '<p>Your enquiry is with us with the range you accepted on it. Someone here rings you ' +
+        'on the number you gave us, or messages you on WhatsApp if that is easier, and turns ' +
+        'that span into one firm figure for your car.</p>' +
+        '<p class="kq-small">We&rsquo;re open Mon&ndash;Fri 8am&ndash;8pm and Sat 8am&ndash;5pm. ' +
+        'Nothing starts, and nothing is charged, until you have that figure in writing and say ' +
+        'go ahead.</p>' +
+        motReminder() + '</div>';
+      /* Logan, 6 Dec: "no need to send photo and give the number button — tell them they will
+         be contacted asap." Both came off. The photographs were already asked for on their own
+         screen two steps back, and a WhatsApp button and a phone number on the screen that
+         says we are ringing them invites a second conversation about an enquiry that is
+         already in hand - which is how one customer becomes two records at the desk. The
+         screen now does one thing: tells them it is dealt with and when. */
     }
     return '<div class="kq-done"><h2 class="kq-h">' + (booked ? 'You&rsquo;re booked in.' : 'Your estimate is on its way.') + '</h2>' +
       (booked ? '<p class="kq-big-when">' + esc(when) + '</p><p>' + (cal === 'bodywork' ? 'Drop the car to us at Unit 1, Soho Mills, Hackbridge SM6 7HN.' : 'Bring it to Unit 1, Soho Mills, Hackbridge SM6 7HN.') + ' We&rsquo;ll call to confirm and send the written price first.</p>'
@@ -2206,7 +3121,10 @@
       // They came for a repair; the MOT date is something we happen to know and they often don't.
       // Worth one line on the way out, whichever flow they used.
       motReminder() +
-      (S.flow === 'bodywork' ? '<p>Send us photos of the damage and we can have the parts ready:</p>' : '') +
+      // Attach them here rather than only on WhatsApp. Somebody who has just booked is standing
+      // at the car more often than not, and this is the last screen they will see.
+      (S.flow === 'bodywork' ? photoBox() : '') +
+      (S.flow === 'bodywork' && !photoCfg() ? '<p>Send us photos of the damage and we can have the parts ready:</p>' : '') +
       (booked ? '<p class="kq-small">We&rsquo;ve sent this to you on WhatsApp so you have it in writing.</p>' + '<div class="kq-nav-wrap"><a class="kq-btn kq-btn-ghost" href="' + icsHref() + '" download="kith-cars-booking.ics">Add to my calendar</a></div>' : '') +
       '<div class="kq-nav-wrap"><a class="kq-btn kq-btn-wa" href="' + waLink() + '" target="_blank" rel="noopener">' + (S.flow === 'bodywork' ? 'Send photos on WhatsApp' : 'Message us on WhatsApp') + '</a> ' +
       '<a class="kq-btn kq-btn-ghost" href="tel:' + PHONE_TEL + '">Call ' + PHONE + '</a></div></div>';
@@ -2298,6 +3216,17 @@
       accident: S.flow === 'accident' ? { fault: S.acc.fault, drivable: S.acc.drivable, replacement: S.acc.replacement, reportedToInsurer: S.acc.reported } : null,
       collection: !!lead().collect,
       wantMot: !!S.wantMot,
+      photos: (S.photos || []).slice(),
+      /* The two compulsory answers, or nothing if the safety net sent this before they got to
+         them. Kept as the raw keys as well as the words, so the desk board can sort on them
+         without parsing English. */
+      qual: (function () {
+        var q = S.qual || {};
+        if (!q.when && !q.care && !q.budget) return null;
+        return { when: q.when || '', whenSaid: qualSaid(QUAL_WHEN, q.when),
+                 budget: q.budget || '', budgetSaid: qualSaid(QUAL_BUDGET(), q.budget),
+                 care: q.care || '', careSaid: qualSaid(QUAL_CARE, q.care) };
+      })(),
       coupon: (S.day && S.time && !S.offerGone) ? { code: coupon().code, amount: coupon().amount, minSpend: coupon().min_spend } : null,
       priceBookVersion: C.version,
       /* The claim note says only what the customer was actually asked. It used to read
@@ -2317,8 +3246,8 @@
                  .join(', ') + ' - check on the call.'
              : ''))
         : (S.flow === 'recovery' && S.rec.when === 'now') ? 'URGENT: needs recovery now, call straight back'
-        : S.day && S.time ? 'HOT: accepted the range and booked ' + S.day + ' ' + S.time
-        : 'Estimate sent, no slot picked') }]
+        : S.day && S.time ? 'HOT: accepted the range and booked ' + S.day + ' ' + S.time + '. ' + qualLine()
+        : 'Estimate sent, no slot picked. ' + qualLine()) }]
     };
   }
   /* The offer has a minimum spend. The estimate screen checked it; the done screen did not,
@@ -2326,12 +3255,23 @@
      the customer, on a job with a £150 minimum. That is either money given away or an argument
      at the counter, and the counter always loses it. */
   function couponOn() {
-    // The campaign discount replaces the online-booking £50 rather than stacking on top of it,
-    // unless the catalogue says otherwise. Offering both would take 30% and then another £50 off
-    // the same job, which is not what the campaign was priced at.
+    return !!(S.day && S.time) && couponAvailable();
+  }
+  /* Whether the £50 online-booking discount is on the table at all -- which is a different
+     question from whether it has been earned, and the one every bit of copy that mentions £50
+     has to ask first.
+
+     One discount per job. couponOn() asked it correctly and the two places that actually print
+     the £50 did not: they went straight to couponEligible, so the estimate button carried "Book
+     your slot and save £50" underneath a price that already had the campaign taken off it, and
+     the booking step offered the box as well. Two discounts promised on one job, in writing, on
+     the screen where the customer decides -- and then one of them not honoured at the counter.
+     It only stayed hidden because the campaign had been on bodywork, which shows a range and so
+     has no slot step; putting the starlights in at 15% on 6 Dec lit it up on a firm price. */
+  function couponAvailable() {
     var p = promoOn();
     if (p && !p.stacks_with_coupon) return false;
-    return !!(S.day && S.time) && !S.offerGone && S.totals &&
+    return !S.offerGone && !!S.totals &&
       E.couponEligible(C, S.totals, S.totals.unpriced > 0);
   }
 
@@ -2405,6 +3345,25 @@
 
   /* Which steps this flow actually shows, in order. The progress bar worked this out inline;
      the back button needs the same answer, and two copies of it would drift apart. */
+  /* Which funnels still offer a slot.
+     ---------------------------------------------------------------------------------------
+     Logan, 6 Dec: "remove the book a slot - that can be done on the WhatsApp", and his reason
+     from earlier the same evening: "the booking slot doesn't really work with the range price,
+     people don't want to book in when they've only got given a range."
+
+     He is right, and it is the whole argument for the change: a slot is a commitment to a
+     firm figure, and a span is not a firm figure. So the rule is the price, not the service:
+     a funnel that ends in ONE number keeps the calendar, and a funnel that ends in a span
+     sends the enquiry through and tells them a person is coming back to them. Today that
+     means Starlight books and everything else does not - and if a bodywork job is ever priced
+     to a single figure, it will offer a slot without anybody editing this. */
+  function slotStep() {
+    if (callbackFlow()) return false;
+    if (S.flow === 'starlight') return true;
+    var t = S.totals;
+    return !!(t && t.count && !t.unpriced && t.low === t.high);
+  }
+
   function shownSteps() {
     var urgent = callbackFlow();
     /* The service chooser is dropped once the service is known, however it became known - a page
@@ -2425,6 +3384,7 @@
       if (s === 'done') return false;
       if (s === S.step) return true;
       return !(urgent && s === 'calendar') && !(urgent && s === 'estimate')
+        && !(s === 'calendar' && !slotStep())
         && !(claim && (s === 'car' || s === 'flow'))
         && !(hideFlow && s === 'flow');
     });
@@ -2434,6 +3394,8 @@
      build step rather than a step of its own, so back from there is build. */
   function prevStep() {
     if (S.step === 'options') return 'build';
+    if (S.step === 'qualify') return 'details';
+    if (S.step === 'photos') return 'build';
     var list = shownSteps(), i = list.indexOf(S.step);
     if (i > 0) return list[i - 1];
     /* First step of this flow. On a claim that is the incident screen, and the only sensible
@@ -2495,8 +3457,24 @@
     fd.append('access_key', WEB3FORMS_KEY);
     /* Flagged in the subject so it reads as more work on a job already open, not a new
        customer: otherwise the same person gets rung twice about two "separate" enquiries. */
-    fd.append('subject', (S.addTo ? 'ADDITION to ' + S.addTo + ' — ' : '') +
-      (d.priority === 'urgent' ? 'URGENT RECOVERY' : d.priority === 'hot' ? 'BOOKED' : 'Estimate') + ': ' + d.service + ' · ' + vehicleName() + (d.webEstimate ? ' · ' + range(d.webEstimate.lo, d.webEstimate.hi) : ''));
+    /* The qualification is in the subject because that is the only part Logan reads on a phone
+       standing in the workshop. "THIS WEEK" in the subject line is the whole point of asking.
+       A send the net forced carries no answers; a send after they answered, on a lead the net
+       already pushed, is flagged as the follow-up to it rather than as a second customer. */
+    var atag = S.accepted ? 'ACCEPTED THE RANGE — ' : '';
+    var qscore = qualScore();
+    var gtag = qscore ? '[' + qscore.grade + '] ' : '';
+    var qs = d.qual, qtag = qs && qs.when
+      ? ' · ' + (qs.when === 'week' ? 'THIS WEEK' : qs.when === 'month' ? 'this month' : 'within 6 months') +
+        (qs.budgetSaid ? ', ' + qs.budgetSaid : '') + (qs.care ? ', ' + qs.care : '')
+      /* Only the funnels that ask can fail to answer. A claim or a recovery was never put the
+         question, and tagging those NOT QUALIFIED would have Logan chasing an answer nobody
+         was asked for. */
+      : (qualifyNeeded() ? ' · NOT QUALIFIED' : '');
+    fd.append('subject', gtag + (S.addTo ? 'ADDITION to ' + S.addTo + ' — ' : '') + atag +
+      (PHOTO_FLAG ? d.photos.length + ' PHOTO' + (d.photos.length === 1 ? '' : 'S') + ' for ' + id + ' — '
+        : S.netSent && S.qualSent ? 'ANSWERS for ' + id + ' — ' : '') +
+      (d.priority === 'urgent' ? 'URGENT RECOVERY' : d.priority === 'hot' ? 'BOOKED' : 'Estimate') + ': ' + d.service + ' · ' + vehicleName() + (d.webEstimate ? ' · ' + range(d.webEstimate.lo, d.webEstimate.hi) : '') + qtag);
     fd.append('from_name', 'KITH website instant quote');
     fd.append('Name', d.name); fd.append('Phone', d.phone);
     if (d.email) { fd.append('email', d.email); fd.append('Email', d.email); }
@@ -2515,6 +3493,15 @@
       (d.webEstimate ? '\nCustomer saw: ' + range(d.webEstimate.lo, d.webEstimate.hi) : ''));
     fd.append('Slot', d.requestedSlot ? d.requestedSlot.date + ' ' + d.requestedSlot.time + ' (' + d.requestedSlot.calendar + ')' : 'not picked');
     fd.append('Collection', d.collection ? 'Yes, please collect' : 'No');
+    fd.append('They told us', qualLine() +
+      (qscore ? '\nLead quality: ' + qscore.grade + ' (' + qscore.score + ' of ' + qscore.outOf +
+        ', scored from what they were asked — a sorting aid, not a verdict)' : ''));
+    fd.append('Lead ref', id);
+    /* Links rather than attachments: web3forms does not take files on this plan, and a lead
+       email that bounces for size is worse than one that needs a click. */
+    fd.append('Photos', d.photos.length ? d.photos.join('\n')
+      : S.photosLater ? 'NONE YET — they said they are not at the car and will send them later'
+      : 'none attached');
     if (d.vehicle.motExpiry) {
       var md = motDays(S.vehicle);
       fd.append('MOT', d.vehicle.motExpiry + (md === null ? '' :
@@ -2551,20 +3538,30 @@
     var jobsBrief = d.jobs.map(function (j) { return '• ' + j.name + (typeof j.low === 'number' ? ': ' + range(j.low, j.high) : ''); }).join('\n');
     var combinedText = d.service + '\n' + jobsBrief +
       (d.webEstimate ? '\nWebsite estimate: ' + range(d.webEstimate.lo, d.webEstimate.hi) : '') +
-      (d.requestedSlot ? '\nWants: ' + d.requestedSlot.date + ' ' + d.requestedSlot.time + ' (' + d.requestedSlot.calendar + ')' : '');
-    /* ONE INBOX (29 Nov 2026): the inbox post now waits for the CRM write and carries the
-       CRM job's id, so the inbox shows "Already in the CRM as web-…" instead of a second
-       Send-to-CRM, and the details post and the booking post land on the same lead. It also
-       keeps what used to be thrown away on the way in: urgency, the accident answers,
-       collection, MOT, discount and the page the customer came from. */
-    var utm = {};
-    try { new URLSearchParams(location.search).forEach(function (v, k) { if (/^(utm_|fbclid|gclid)/.test(k)) utm[k] = String(v).slice(0, 120); }); } catch (e) {}
-    // Wait at most 3 seconds for the CRM write: a slow CRM must not hold the customer up.
-    // If it is still going, the lead goes in unlinked and is linked the moment the CRM
-    // write lands (a small follow-up post), so it never points at a job that isn't there.
-    var INBOX_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im14eXJ4eWh2am5kZ2pxdXBnc3R1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIyMTMyNjgsImV4cCI6MjA5Nzc4OTI2OH0.z7F_sUqx56bIcBLxjWFJSP3rT1jhNPAL9_1SWZ7cUog';
-    var crmOrWait = Promise.race([crm, new Promise(function (r) { setTimeout(function () { r('pending'); }, 3000); })]);
-    var inbox = crmOrWait.then(function (crmResult) { return capped(function (ctrl) {
+      (d.requestedSlot ? '\nWants: ' + d.requestedSlot.date + ' ' + d.requestedSlot.time + ' (' + d.requestedSlot.calendar + ')' : '') +
+      (d.qual ? '\n' + qualLine() : '') +
+      (d.photos.length ? '\nPhotos attached on the website:\n' + d.photos.join('\n') : '');
+    /* What the two answers mean for the first message out. The triage step is told what the
+       customer said and what to do about it, not left to infer a tone from a price range. A
+       "six months, price" lead getting the same push as a "this week, quality" one is how the
+       one worth ringing gets a template. */
+    /* Photographs change what the first message should say. Without them the honest opener is
+       a range; with them the estimator can give a figure, and telling the customer "we have
+       your photos" is the difference between a quote and a form letter. */
+    var photoHint = (!d.photos.length && S.photosLater)
+      ? ' They were asked for photographs and said they are not at the car - ask for them in the first message, because the range cannot tighten without them.'
+      : d.photos.length
+      ? ' They attached ' + d.photos.length + ' photo' + (d.photos.length === 1 ? '' : 's') +
+        ' on the website (links in the message above) - say so, and price from those rather than asking for more.'
+      : '';
+    var qualHint = !d.qual ? ''
+      : ' They were asked two questions and answered: ' + qualLine() + '.' +
+        (d.qual.when === 'week' ? ' Treat as urgent - offer the earliest drop-off we have.' : '') +
+        (d.qual.when === 'later' ? ' Not booking yet: send the range and the written estimate, do not push for a date.' : '') +
+        (d.qual.care === 'price' ? ' Price is what they care about: lead with the figure and what it includes.' : '') +
+        (d.qual.budgetSaid ? ' Their stated budget is ' + d.qual.budgetSaid + ' - if the estimate is above it, say so plainly and explain what drives it rather than quietly sending the figure.' : '') +
+        (d.qual.care === 'quality' ? ' Quality is what they care about: lead with how the panel is straightened and baked, and the 12-month workmanship warranty, not the figure.' : '');
+    var inbox = capped(function (ctrl) {
     return fetch('https://mxyrxyhvjndgjqupgstu.supabase.co/functions/v1/inbox-ingest', {
       method: 'POST',
       headers: {
@@ -2588,16 +3585,6 @@
            and until this they were left with no record of any of it. The exact wording to send
            is written out here rather than described, so the triage step has nothing to compose
            and nothing to get wrong. */
-        job_id: crmResult === 'sent' ? id : '',
-        source_detail: (S.flow === 'accident' ? 'Website accident quote' : 'Website instant quote') + ' \u00b7 ' + d.service,
-        urgent: d.priority === 'urgent',
-        context: {
-          priority: d.priority, page: (location && location.pathname) || '', utm: utm,
-          accident: d.accident || undefined, collection: d.collection || undefined, wantMot: d.wantMot || undefined,
-          coupon: d.coupon ? d.coupon.code : undefined, promo: d.webWas ? d.webWas.name : undefined,
-          recovery: S.flow === 'recovery' ? { when: S.rec && S.rec.when, what: S.rec && S.rec.what, where: S.rec && S.rec.where } : undefined,
-          addTo: S.addTo || undefined
-        },
         intent: d.requestedSlot ? 'booking_confirmation' : 'estimate_follow_up',
         confirmation_text: d.requestedSlot ? confirmationText() : '',
         context_hints: d.requestedSlot
@@ -2608,27 +3595,68 @@
             + ' and the written price follows separately.'
           : 'Customer has already seen a website estimate of '
             + (d.webEstimate ? range(d.webEstimate.lo, d.webEstimate.hi) : '(not yet calculated)')
-            + '. Rapid-fire a brain-based range on WhatsApp to confirm.'
+            + '. Rapid-fire a brain-based range on WhatsApp to confirm.' + qualHint + photoHint
       }),
       signal: ctrl && ctrl.signal
-    }).then(function (r) {
-      if (crmResult === 'pending') crm.then(function (late) {
-        if (late !== 'sent') return;
-        fetch('https://mxyrxyhvjndgjqupgstu.supabase.co/functions/v1/inbox-ingest', { method: 'POST',
-          headers: { 'Content-Type': 'application/json', apikey: INBOX_KEY, Authorization: 'Bearer ' + INBOX_KEY, 'x-caller': 'kithcars_website_form' },
-          body: JSON.stringify({ channel: 'website', sender_name: d.name, sender_phone: d.phone, sender_email: d.email || '', job_id: id }) }).catch(function () {});
-      });
-      return r.ok ? 'sent' : 'failed ' + r.status;
+    }).then(function (r) { return r.ok ? 'sent' : 'failed ' + r.status; });
     });
-    }); });
 
     return Promise.all([email, crm, inbox]).then(function (r) { return { emailed: r[0], crm: r[1], inbox: r[2] }; });
   }
 
   /* ---------- render + events ---------- */
+  /* Every render holds the page where it was.
+     ---------------------------------------------------------------------------------------
+     Logan, 6 Dec: "after the panel bit the page jumped down and I had to scroll up." Nothing
+     in this file was scrolling - no scrollTo fired at all. The browser moves the page itself
+     when a tall step is replaced by a short one, and it was lurching 912px down, landing the
+     customer below the form they had just asked for.
+
+     It is guarded here rather than in go() because go() is not where it happened: the step
+     changes, and then the pricing call comes back a moment later and renders AGAIN, and it was
+     that second render - the one nobody pressed a button for - that moved the page. Every
+     render is covered now, whatever called it.
+
+     Asserted on the next frame and again a beat after, because the move lands after the first
+     frame is painted. Only while the funnel is on screen: somebody arriving from the film on
+     #book still gets brought to it by go(). */
+  var HOLD_Y = null, HOLD_AT = 0, HOLD_OFF = false;
+  /* The customer always wins. The hold exists to undo a jump nobody asked for, so the moment
+     somebody actually reaches for the page - a finger, a wheel, a key - it lets go of the
+     position it was defending rather than dragging them back to it. Without this, widening the
+     window to cover the pricing call would have meant a second and a half where scrolling the
+     page fought back. */
+  ['touchstart', 'wheel', 'keydown'].forEach(function (ev) {
+    window.addEventListener(ev, function () { HOLD_Y = null; }, { passive: true });
+  });
+  function holdScroll() {
+    if (HOLD_OFF) return;
+    var r = root.getBoundingClientRect();
+    if (!(r.bottom > 0 && r.top < window.innerHeight)) return;
+    var now = Date.now();
+    /* One reading per burst, not one per render. The step change renders, the pricing call
+       comes back fifty milliseconds later and renders again - and the browser's jump lands
+       between the two. A per-render reading meant the second render dutifully captured and
+       held the position the jump had just moved us to, and the correct one was overwritten.
+       Inside 600ms the first reading stands; after that the customer has settled and the next
+       render takes a fresh one. */
+    if (HOLD_Y === null || now - HOLD_AT > 1500) HOLD_Y = window.pageYOffset;
+    HOLD_AT = now;
+    var target = HOLD_Y;
+    var put = function () {
+      if (HOLD_OFF || HOLD_Y !== target) return;
+      if (Math.abs(window.pageYOffset - target) > 1) window.scrollTo({ top: target, behavior: 'auto' });
+    };
+    requestAnimationFrame(function () { put(); requestAnimationFrame(put); });
+    setTimeout(put, 80); setTimeout(put, 220);
+  }
+
   function render() {
+    holdScroll();
     var body = S.step === 'flow' ? viewFlow() : S.step === 'car' ? viewCar() : S.step === 'build' ? viewBuild() :
       S.step === 'options' ? viewOptions() :
+      S.step === 'photos' ? viewPhotos() :
+      S.step === 'qualify' ? viewQualify() :
       S.step === 'estimate' ? viewEstimate() : S.step === 'details' ? viewDetails() : S.step === 'calendar' ? viewCalendar() : viewDone();
     /* Which step we are on, readable from CSS. The scuff landing page sits the funnel in a
        two-column hero beside the before-and-after photos, which is right for a reg box and
@@ -2640,8 +3668,22 @@
     if (S.step === 'car') bindCar();
     if (S.step === 'build') bindBuild();
     if (S.step === 'details') bindDetails();
+    if (S.step === 'build' && S.flow === 'starlight') bindStars();
+    bindPhotos();
     syncPills();
-    if ((S.step === 'estimate' || S.step === 'details' || S.step === 'calendar') && !S.offerGone && S.expires) startTimer(); else clearInterval(TICK);
+    /* The countdown runs when the countdown is on the screen, and not otherwise.
+       -------------------------------------------------------------------------------------
+       This used to name three steps and then require S.expires to already be set - and the
+       only thing that set it was one branch of the to-estimate handler. Two changes since
+       walked round that branch: the photo screen now sits between the panels and the details,
+       and Starlight reaches the details through to-details. Both left S.expires at zero, so
+       the guard refused to start the clock, so fmtLeft printed 00:00 under "book a slot in
+       the next" - an offer counting down from nothing.
+
+       Asking whether the element is there removes the bookkeeping entirely: startTimer sets
+       the expiry itself on first run, and a screen without an offer on it does not start a
+       clock it has nothing to show. */
+    if ($('#kq-timer') && !S.offerGone) startTimer(); else clearInterval(TICK);
   }
   /* Phone numbers.
      The only check used to be "ten digits or more", which 00000000000 passes. A lead came in
@@ -2863,7 +3905,7 @@
      and making them retype a name and number is a separate annoyance with no safety argument. */
   function resetJob() {
     S.flow = ''; S.suggest = ''; S.wantMot = false;
-    S.mech = []; S.body = {}; S.mark = {}; S.wheels = {};
+    S.mech = []; S.body = {}; S.mark = {}; S.wheels = {}; S.carry = {}; S.adjOk = false;
     S.tyre = { w: 205, p: 55, r: 16, qty: 4, tier: 'mid', rf: false };
     S.tune = { fuel: 'tp', bhp: '', stage: 's1', addons: [] };
     S.rec = { what: '', where: '', when: 'book' };
@@ -2878,7 +3920,24 @@
     if (f) f.addEventListener('submit', function (e) {
       e.preventDefault();
       var reg = f.reg.value.toUpperCase().replace(/[^A-Z0-9]/g, ''), err = $('.kq-err');
-      if (!/^[A-Z0-9]{2,8}$/.test(reg)) { err.textContent = 'Please check the registration.'; err.hidden = false; return; }
+      /* Logan, 6 Dec 2026: "you can also put a fake reg and fake number into the starlight
+         funnel and probably the bodywork. disable this."
+
+         Length alone let AAAAAA, 111111 and ABCDEF through, and when the DVLA lookup is down
+         every one of them falls to manual entry and becomes a lead with no car behind it.
+
+         The test is deliberately the weakest one that cannot be wrong: every UK registration
+         ever issued contains at least one letter AND at least one digit. That kills the junk
+         people actually type without rejecting a single real plate - including dateless and
+         personalised ones, whose formats are too varied to pattern-match without turning away
+         the customers most likely to buy a starlight roof. A plate the DVLA cannot find is
+         still handled below, where it belongs. */
+      if (!/^[A-Z0-9]{2,8}$/.test(reg) ||
+          !/[A-Z]/.test(reg) || !/[0-9]/.test(reg) ||
+          /^(.)\1+$/.test(reg)) {
+        err.textContent = 'That is not a registration. Please type the plate as it reads on the car.';
+        err.hidden = false; return;
+      }
       /* A different registration is a different car, so everything inferred from the last one is
          thrown away before we look this one up. Without this the previous vehicle survived: a
          failed or ambiguous lookup left it standing whole, and on a successful one the line
@@ -3015,22 +4074,49 @@
          07 number does and an adviser is never deciding how to dial it. */
       var phone = cleanPhone(f.phone.value);
       S.lead = { id: S.lead && S.lead.id, name: name, phone: phone, email: f.email.value.trim(), reg: f.reg.value.toUpperCase().trim(), collect: f.collect.checked, collectBand: S.collectBand };
+      /* The priced flows do not send from here any more. Two compulsory questions sit between
+         this screen and the price, and a lead that has already left cannot be gated by them -
+         so the send moves to the end of those questions, and qualNetArm() above makes sure it
+         goes anyway if they stall or close the tab. The claim and urgent-recovery funnels have
+         no such screen and still send straight from here. */
+      if (qualifyNeeded()) {
+        save();
+        go('qualify');
+        qualNetArm();
+        return;
+      }
+      var urgent = callbackFlow();
       var b = f.querySelector('button[type=submit]'); b.disabled = true; b.textContent = 'Saving…';
       sendLead().then(function (res) {
-        /* An addition to an enquiry already sent today is the same lead, so it is not counted
-           again. Logan still gets it; Meta is not told one person is two. */
-        if (S.addTo) track('quote_lead_addition', { flow: S.flow });
-        else track('generate_lead', { value: S.totals ? S.totals.low : 0, currency: 'GBP', flow: S.flow });
-        if (leadDelivered(res)) {
-          rememberLead({ id: S.lead.id || '', name: name, phone: phone, email: S.lead.email || '',
-                         reg: S.lead.reg || '',
-                         service: (FLOWS[S.flow] && FLOWS[S.flow].label) || 'enquiry', at: Date.now() });
-        }
-        if (!leadDelivered(res)) { b.disabled = false; b.textContent = callbackFlow() ? 'Send this and call me back' : 'Show me my price'; err.innerHTML = 'That didn’t send. Please <a href="tel:' + PHONE_TEL + '">call ' + PHONE + '</a> or <a href="' + waLink() + '" target="_blank" rel="noopener">WhatsApp us</a>.'; err.hidden = false; return; }
-        if (callbackFlow()) { S.sent = true; track('quote_urgent'); try { sessionStorage.removeItem('kq2'); } catch (x) {} go('done'); return; }
-        go('estimate');
+        leadLanded(res);
+        if (!leadDelivered(res)) { b.disabled = false; b.textContent = urgent ? 'Send this and call me back' : 'Show me my price'; err.innerHTML = sendFailedHTML(); err.hidden = false; return; }
+        if (!urgent) { go('estimate'); return; }
+        S.sent = true; track('quote_urgent'); try { sessionStorage.removeItem('kq2'); } catch (x) {} go('done');
       });
     });
+  }
+
+  function sendFailedHTML() {
+    return 'That didn’t send. Please <a href="tel:' + PHONE_TEL + '">call ' + PHONE + '</a> or <a href="' +
+      waLink() + '" target="_blank" rel="noopener">WhatsApp us</a>.';
+  }
+  /* Everything that happens once a lead has gone out, wherever it was sent from: the claim and
+     urgent-recovery funnels send from the details screen, the priced funnels from the end of the
+     two questions, and the safety net from a timer. Kept in one place so the conversion is
+     counted once and the same way whichever of the three fired. */
+  function leadLanded(res) {
+    var l = lead();
+    /* An addition to an enquiry already sent today is the same lead, so it is not counted
+       again. Logan still gets it; Meta is not told one person is two. The net-fired send is the
+       same lead twice over for the same reason. */
+    if (S.addTo) track('quote_lead_addition', { flow: S.flow });
+    else if (S.netSent && S.qualSent) track('quote_lead_qualified', { flow: S.flow });
+    else track('generate_lead', { value: S.totals ? S.totals.low : 0, currency: 'GBP', flow: S.flow });
+    if (leadDelivered(res)) {
+      rememberLead({ id: l.id || '', name: l.name || '', phone: l.phone || '', email: l.email || '',
+                     reg: l.reg || '',
+                     service: (FLOWS[S.flow] && FLOWS[S.flow].label) || 'enquiry', at: Date.now() });
+    }
   }
 
   root.addEventListener('click', function (e) {
@@ -3052,6 +4138,38 @@
       }
       S.flow = v; track('quote_flow', { flow: v }); go('build');
     }
+    /* The two compulsory questions. Tapping one re-renders rather than just toggling a class,
+       so the main button's own label carries whether both are in yet - a disabled button with
+       no reason given is the thing people tap twice and then leave. */
+    else if (a === 'qual-when' || a === 'qual-care' || a === 'qual-budget') {
+      S.qual[a === 'qual-when' ? 'when' : a === 'qual-budget' ? 'budget' : 'care'] = v;
+      save(); render();
+      // Each answer buys another 40 seconds: somebody reading the second question is not stalling.
+      qualNetArm();
+    }
+    else if (a === 'qual-go') {
+      var q = S.qual || {};
+      if (!q.when || !q.care || (QUAL_BUDGET().length && !q.budget)) return;
+      qualNetClear();
+      var qb = el, qerr = $('#kq-qual-err');
+      qb.disabled = true; qb.textContent = 'Working out your price…';
+      track('quote_qualified', { flow: S.flow, when: q.when, care: q.care, budget: q.budget || '' });
+      S.qualSent = true; save();
+      sendLead().then(function (res) {
+        leadLanded(res);
+        if (!leadDelivered(res)) {
+          /* If the net already got the lead to the desk, a failure here costs the answers, not
+             the customer - so the price is shown anyway rather than holding them on an error
+             about a send they cannot see and did not ask for. */
+          if (S.netSent) { go('estimate'); return; }
+          S.qualSent = false; save();
+          qb.disabled = false; qb.textContent = 'Show me my price';
+          if (qerr) { qerr.innerHTML = sendFailedHTML(); qerr.hidden = false; }
+          return;
+        }
+        go('estimate');
+      });
+    }
     /* Carry on into the same enquiry: the work still reaches Logan, tagged onto the job he
        already has, and no second Lead is raised. */
     else if (a === 'lead-add') {
@@ -3064,7 +4182,13 @@
     /* A different car is a different job. Clearing the marker lets this one count properly. */
     else if (a === 'lead-new') { forgetLead(); S.addTo = ''; S.lead = null; track('quote_new_lead'); save(); render(); }
     else if (a === 'manual') { S.manual = true; S.vehicle = S.vehicle || {}; render(); }
-    else if (a === 'back') { if (S.step === 'build') readBuild(); if (S.step === 'car') readCar(); go(v); }
+    else if (a === 'back') {
+      if (S.step === 'build') readBuild();
+      if (S.step === 'car') readCar();
+      // Nothing reaches the chooser from a page that declares its own service, whatever the
+      // button says - the calendar's "add or change something" points at 'flow' for recovery.
+      go(v === 'flow' && pageOwnsFlow() ? 'car' : v);
+    }
     // Clear the held vehicle and go back to the plate. Also clears the flow, because a
     // different car may well want a different job.
     else if (a === 'recar') { resetCar(); resetJob(); S.reg = ''; save(); go('car'); }
@@ -3089,6 +4213,10 @@
     }
     else if (a === 'flag-mot') { S.wantMot = true; track('quote_add_mot', { flow: S.flow }); save(); render(); }
     else if (a === 'to-build') { readCar(); go(S.flow ? 'build' : 'flow'); }
+    else if (a === 'to-estimate' && photoStep() && !S.photosAsked) {
+      readBuild(); compute(); save();
+      go('photos');
+    }
     else if (a === 'to-estimate') {
       readBuild();
       // One page between the job card and the price, and only where it has something to ask:
@@ -3115,9 +4243,31 @@
       go('details');
     }
     // From the estimate. The details are already in, so this goes straight to the calendar.
+    else if (a === 'photos-done' || a === 'photos-later') {
+      S.photosAsked = true;
+      S.photosLater = (a === 'photos-later');
+      track(a === 'photos-done' ? 'quote_photos_added' : 'quote_photos_deferred', { flow: S.flow });
+      save();
+      go('details');
+    }
     else if (a === 'to-slot') {
       track('quote_book_click', { value: S.totals ? S.totals.low : 0, currency: 'GBP', flow: S.flow });
-      go('calendar');
+      if (slotStep()) { go('calendar'); return; }
+      /* No slot on a span. They have accepted the range, which is the thing the desk needs to
+         know and the thing the old calendar step was really recording, so it goes through as
+         an update against the enquiry they already sent and they get told what happens next.
+         Their details went out at the questions, so nothing is riding on this send: if it
+         fails they are still a lead, and the screen says a person is coming back either way. */
+      el.disabled = true; el.textContent = 'Sending…';
+      S.accepted = true; save();
+      track('quote_range_accepted', { value: S.totals ? S.totals.low : 0, currency: 'GBP', flow: S.flow });
+      sendLead().then(function () {
+        S.sent = true; save();
+        try { sessionStorage.removeItem('kq2'); } catch (x) {}
+        go('done');
+      }, function () {
+        S.sent = true; save(); go('done');
+      });
     }
     /* The price objection, handled rather than lost. They go to a page that answers it, and
        the figure and the job go with them in the URL so that page can talk about their number
@@ -3129,6 +4279,20 @@
       save();
       var q = ['lo=' + (t.low || ''), 'hi=' + (t.high || ''), 'job=' + encodeURIComponent(jobSummary())];
       location.href = '/why-our-price.html?' + q.join('&');
+    }
+    /* Picking a package prices it there and then, so the figure on the card and the figure on
+       the next screen are the same number arrived at the same way. */
+    else if (a === 'star') {
+      S.star = v; compute(); save(); render();
+      track('quote_starlight_pick', { flow: S.flow, tier: v,
+        value: (starTier() || {}).price_inc_vat || 0, currency: 'GBP' });
+    }
+    /* Taking the upsell reprices in place: the customer stays on the price screen and watches
+       the figure change, rather than being sent back to the packages to pick again. */
+    else if (a === 'star-up') {
+      S.star = v; compute(); save(); render();
+      track('quote_starlight_upgrade', { flow: S.flow, tier: v,
+        value: (starTier() || {}).price_inc_vat || 0, currency: 'GBP' });
     }
     else if (a === 'day') { S.day = v; S.time = null; save(); render(); }
     else if (a === 'time') { S.time = v; save(); render(); }
@@ -3164,14 +4328,21 @@
         go('done');
       });
     }
-    else if (a === 'panel') { if (S.body[v]) delete S.body[v]; else S.body[v] = C.bodywork_damage[0].id; S.adjOk = false; save(); render(); }
-    else if (a === 'unpanel') { delete S.body[v]; delete S.mark[v]; S.adjOk = false; save(); render(); }
-    // A neighbour added from the question takes the damage of the panel it touches. The question
-    // stays open, because the new panel has neighbours of its own.
-    else if (a === 'adj-add') { var q = v.split(':'); S.body[q[0]] = S.body[q[1]] || C.bodywork_damage[0].id; S.adjOk = false; track('quote_adjacent_added', { panel: q[0] }); save(); render(); }
+    else if (a === 'panel') { if (S.body[v]) delete S.body[v]; else S.body[v] = C.bodywork_damage[0].id; delete S.carry[v]; S.adjOk = false; pruneCarry(); save(); render(); }
+    else if (a === 'unpanel') { delete S.body[v]; delete S.mark[v]; S.adjOk = false; pruneCarry(); save(); render(); }
+    else if (a === 'adj-add') { var qq = v.split(':'); S.carry[qq[0]] = qq[1]; S.adjOk = false; track('quote_adjacent_added', { panel: qq[0] }); save(); render(); }
+    else if (a === 'adj-undo') { delete S.carry[v]; S.adjOk = false; save(); render(); }
     else if (a === 'adj-ok') { S.adjOk = true; save(); render(); }
     else if (a === 'dmg') { var p = v.split(':'); S.body[p[0]] = p[1]; save(); render(); }
-    else if (a === 'cause') { S.cause = v; if (v !== 'hit') { S.bfault = ''; } S.claimNo = false; save(); render(); }
+    /* The merged question hands back one value carrying both answers. It is split here into
+       the two fields the rest of the funnel has always read, so the claim nudge, the lead note
+       and the adviser's "not asked online" list all keep working untouched. */
+    else if (a === 'cause') {
+      if (v === 'hit-theirs') { S.cause = 'hit'; S.bfault = 'theirs'; }
+      else if (v === 'hit-mine') { S.cause = 'hit'; S.bfault = 'mine'; }
+      else { S.cause = v; S.bfault = ''; }
+      S.claimNo = false; save(); render();
+    }
     else if (a === 'bfault') { S.bfault = v; S.claimNo = false; save(); render(); }
     else if (a === 'claim-no') { S.claimNo = true; save(); render(); }
     else if (a === 'to-claim') {
@@ -3266,7 +4437,7 @@
     e.preventDefault();
     var f = t.dataset.quote;
     if (!C) { PENDING = { flow: f }; reveal(); return; }
-    if (S.sent) { S.sent = false; S.lines = []; S.mech = []; S.body = {}; S.mark = {}; S.wheels = {}; S.expires = 0; S.offerGone = false; S.day = S.time = null; }
+    if (S.sent) { S.sent = false; S.lines = []; S.mech = []; S.body = {}; S.mark = {}; S.wheels = {}; S.carry = {}; S.adjOk = false; S.carry = {}; S.adjOk = false; S.expires = 0; S.offerGone = false; S.day = S.time = null; }
     /* A claim is not quoted, so the accident flow does not open on a registration. Asking a
        customer who has just been hit to find their V5 before anyone will speak to them is a
        step that earns nothing: the reg is useful, but it is useful on the details screen,
@@ -3314,7 +4485,10 @@
        It sets the flow only when none is already held, so somebody returning mid-quote stays
        on the job they were building. The build step's Back button still goes to the chooser,
        so anyone who wants something else can switch. */
-    if (FLOWS[pf] && !S.sent) { S.suggest = pf; if (!S.flow) S.flow = pf; }
+    if (FLOWS[pf] && !S.sent) {
+      S.suggest = pf;
+      if (!S.flow) S.flow = pf;
+    }
     if (pj && E.findJob(C, pj) && S.mech.indexOf(pj) === -1 && !S.sent) { S.mech.push(pj); S.lines = []; if (S.step === 'estimate') S.step = 'build'; }
     if (PENDING) {
       if (FLOWS[PENDING.flow]) { S.suggest = PENDING.flow; S.flow = PENDING.flow; }
@@ -3323,10 +4497,25 @@
     // Reg first, then the choice. Anything already answered is kept, so someone returning
     // mid-quote lands where they left off rather than back at the plate.
     if (!S.sent) {
-      if (!S.vehicle && !S.manual) S.step = 'car';
+      /* The accident flow is the exception: it never opens on the plate. A claim needs who you
+         are, whose fault it was and a number to ring - the registration comes later, from the
+         person handling it. The hero pill that starts this flow has always skipped the plate,
+         and a landing page that declares the flow has to behave the same way, or somebody who
+         has just read the claims page is asked for a reg while the step tracker has already
+         hidden that very step. */
+      if (S.flow === 'accident') { if (S.step === 'car') S.step = 'build'; }
+      else if (!S.vehicle && !S.manual) S.step = 'car';
       else if (!S.flow) S.step = 'flow';
+      else if (S.step === 'flow' && pageOwnsFlow()) S.step = 'build';
     }
     if (S.step === 'estimate' && !S.lines.length) S.step = 'build';
+    /* A restored session sitting on the two questions with no contact details behind it - the
+       details were cleared, or the reload lost them. Sending them to the price would hand out a
+       figure the funnel was holding back; sending them to the questions would gate nothing.
+       Back to the details, which is the step that was actually not finished. */
+    if (S.step === 'qualify' && (!(S.lead && S.lead.phone) || !qualifyNeeded())) S.step = 'details';
+    // Picked the funnel up again on the questions: the clock starts again with it.
+    if (S.step === 'qualify') qualNetArm();
     /* A #book arrival that got here before the price book had loaded. Applied after the
        step rules above, because those would otherwise send them back to the plate. */
     if (PENDING && PENDING.book && !S.sent &&

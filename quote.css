@@ -188,6 +188,11 @@
 #kq .kq-narrow-in{max-width:160px}
 #kq .kq-offer{display:flex;gap:14px;align-items:center;background:#0c0d10;color:#fff;border-radius:14px;padding:16px 18px;margin-top:16px}
 #kq .kq-offer b{display:block;font-size:1.05rem}
+/* The emphasis inside the small print is a few words in a sentence, not a heading. It was
+   inheriting display:block from the rule above, so "final bill" took a line of its own and
+   the sentence resumed on the next line with a comma - "take £50 off your / final bill / ,
+   whatever the job turns out to be." */
+#kq .kq-offer span b{display:inline;font-size:inherit;color:#fff}
 #kq .kq-offer span{display:block;font-size:13.5px;color:#c9ced8;margin-top:2px}
 #kq .kq-offer i{font-style:normal;font-weight:800;color:#fff;background:var(--red);border-radius:6px;padding:1px 7px}
 #kq .kq-strip{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;background:var(--paper-2);border-radius:12px;padding:12px 16px;margin:0 0 18px}
@@ -260,10 +265,6 @@
 #kq .kq-mark-out{margin:12px 0 0;font-size:13px;line-height:1.55;color:#3f6b4f;background:#f1f8f3;border-radius:9px;padding:10px 12px}
 #kq .kq-mark-out.blend{color:#7a5a16;background:#fdf6e7}
 #kq .kq-mark-out.kq-mark-wait{color:var(--muted);background:#f4f5f7}
-#kq .kq-adj{margin:14px 0 0;padding:12px;border:2px solid #f0b429;background:#fffaf0;border-radius:11px}
-#kq .kq-adj.done{border-color:#dde1e8;background:#f7f8fa}
-#kq .kq-adj-h{margin:0 0 10px;font-size:14px;line-height:1.5}
-#kq .kq-adj .kq-note{margin:10px 0 0}
 @media (min-width:560px){#kq .kq-mark-sizes{grid-template-columns:repeat(4,1fr)}}
 
 /* Alloy wheels on the diagram. Outside the body outline on purpose: a kerbed rim is a different
@@ -595,8 +596,23 @@
    The offer is deliberately the loudest thing on the step when it appears: a non-fault
    claim is worth more to the customer and to us than the repair we would otherwise be
    quoting, and it only gets one chance to be noticed. */
-#kq .kq-cause{margin:0 0 18px}
-#kq .kq-cause .kq-pill{flex:1 1 auto}
+/* Logan, 6 Dec 2026: "make the funnel on one screen so I can see everything and don't need to
+   keep scrolling."
+
+   These four answers were four full-width rows stacked down the page. On a 1440px screen that
+   is 283px of height spent on four short phrases, with the car diagram pushed below the fold on
+   the one step whose whole job is tapping the car. Two across on a phone, four across once
+   there is room: the same four answers in a quarter of the height. */
+#kq .kq-cause{margin:0 0 14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#kq .kq-cause .kq-pill{flex:1 1 auto;padding:11px 13px}
+#kq .kq-cause .kq-pill b{font-size:14.5px;line-height:1.3}
+#kq .kq-cause .kq-pill small{font-size:12px;line-height:1.35}
+@media(min-width:760px){
+  #kq .kq-cause{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:379px){
+  #kq .kq-cause{grid-template-columns:1fr}
+}
 #kq .kq-claim{margin:0 0 20px;padding:16px 16px 14px;border-radius:14px;
   background:#fffaf0;border:1px solid #f0d9a8;box-shadow:0 6px 18px rgba(0,0,0,.06)}
 #kq .kq-claim b{display:block;font-size:17px;margin:0 0 6px}
@@ -608,3 +624,171 @@
 /* The one WhatsApp box on the estimate step. It leads with the callback that is already on its
    way, so it reads as "we are coming to you" rather than a second place to start again. */
 #kq .kq-wa-now{margin-top:16px}
+
+/* ---- The two compulsory questions, between the details and the price ----------------
+   Held to one screen deliberately. It sits between somebody's phone number and the figure
+   they came for, so a step that needs scrolling to find its own button is a step people
+   close. Five buttons, two headings, one main action, nothing else.
+
+   The buttons are their own shape rather than .kq-pill: a pill reads as a filter you may
+   set, and these are answers that have to be given before the page moves. */
+#kq .kq-qual-q{border:0;padding:0;margin:0 0 14px;min-width:0}
+/* A legend is not a sibling of the help paragraph, so the .kq-help+.kq-label rule that gives
+   every other step its gap does not reach it and the first question sat on the help line. */
+#kq .kq-qual-q legend{padding:0;margin-bottom:8px}
+#kq .kq-help+.kq-qual-q{margin-top:18px}
+#kq .kq-qual-set{display:grid;gap:7px;grid-template-columns:1fr}
+@media (min-width:560px){
+  #kq .kq-qual-q:first-of-type .kq-qual-set{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #kq .kq-qual-q+.kq-qual-q .kq-qual-set{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+#kq .kq-qual{font:inherit;text-align:left;cursor:pointer;min-width:0;
+  display:grid;gap:2px;align-content:center;
+  padding:11px 14px;border-radius:12px;border:1.5px solid var(--line);background:#fff}
+#kq .kq-qual b{font-weight:700;font-size:14.5px;color:var(--text)}
+#kq .kq-qual span{font-size:12.5px;line-height:1.35;color:var(--muted)}
+#kq .kq-qual:hover{border-color:var(--red)}
+/* Chosen is the black fill the rest of the funnel uses for a settled answer, not the red
+   that means "this is the one we recommend" - we are not recommending either answer. */
+#kq .kq-qual.on{background:var(--ink);border-color:var(--ink)}
+#kq .kq-qual.on b{color:#fff}
+#kq .kq-qual.on span{color:var(--on-ink-2)}
+#kq .kq-qual:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+#kq .kq-qual-q+.kq-qual-q{margin-bottom:18px}
+/* Says what is missing on the button's own label. A greyed-out button with no reason beside
+   it is the one people tap twice and then leave. */
+#kq .kq-btn-main[data-act="qual-go"][disabled]{opacity:.55;cursor:not-allowed}
+
+/* ---- Photographs attached on the page -----------------------------------------------
+   The ask is a label styled as a card rather than a bare file input, because a default
+   "Choose file" button on a phone reads as a form field and gets skipped. It sits under
+   the decision on the price screen and on the confirmation, and it is the one thing on
+   either screen that does not navigate anywhere. */
+#kq .kq-photos{margin:16px 0 0}
+#kq .kq-photo-add{display:flex;gap:12px;align-items:center;cursor:pointer;
+  padding:14px 16px;border-radius:14px;border:1.5px dashed var(--line);background:var(--paper-2)}
+#kq .kq-photo-add:hover{border-color:var(--red);background:#fff}
+#kq .kq-photo-add b{display:block;font-size:14.5px}
+#kq .kq-photo-add em{display:block;font-style:normal;font-size:12.5px;line-height:1.4;color:var(--muted)}
+#kq .kq-photo-ico{flex:0 0 auto;color:var(--red);display:flex}
+#kq .kq-photo-in:focus-visible+.kq-photo-strip,#kq .kq-photo-add:focus-within{outline:2px solid var(--red);outline-offset:2px}
+#kq .kq-photo-strip{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#kq .kq-photo-strip:empty{margin-top:0}
+#kq .kq-photo-thumb{width:62px;height:62px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--paper-2)}
+#kq .kq-photo-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+#kq .kq-photo-msg{margin:8px 0 0;font-size:13px;color:var(--ok)}
+/* A failed upload is the one case where the customer has done the work and we have lost it,
+   so it is stated in the warning colour with the route that still works beside it. */
+#kq .kq-photo-msg.kq-photo-bad{color:var(--warn)}
+#kq .kq-photo-msg a{font-weight:700}
+/* A thumbnail whose image would not load at all: keep the tile, drop the broken icon. */
+#kq .kq-photo-thumb.kq-photo-plain{background:var(--paper-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='1.6'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Ccircle cx='9' cy='10' r='1.6'/%3E%3Cpath d='m4 17 5-5 4 4 2-2 5 5'/%3E%3C/svg%3E") center/26px no-repeat}
+
+/* ---- Starlight packages -------------------------------------------------------------
+   A swipeable row rather than a stacked list. Four options that differ only by how thick
+   the stars are need to be compared against each other, and on a phone that means putting
+   them side by side and letting the thumb move between them - a vertical list shows one
+   roof at a time and the difference is the entire decision. Scroll-snap so each card
+   settles in place instead of stopping halfway. */
+#kq .kq-stars{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,1fr);gap:12px;
+  overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;
+  padding:2px 2px 10px;margin:0 -2px 6px;scrollbar-width:thin}
+@media (min-width:860px){
+  /* All four visible at once, no scrolling, once there is room for them. */
+  #kq .kq-stars{grid-auto-columns:minmax(0,1fr);overflow-x:visible}
+}
+#kq .kq-star-card{scroll-snap-align:center;font:inherit;text-align:left;cursor:pointer;
+  display:grid;gap:0;padding:0;overflow:hidden;min-width:0;
+  border-radius:16px;border:1.5px solid var(--line);background:#fff}
+#kq .kq-star-card:hover{border-color:var(--red)}
+#kq .kq-star-card.on{border-color:var(--ink);border-width:2.5px;box-shadow:0 8px 22px rgba(12,13,16,.14)}
+/* The roof. 16:9 so it reads as a ceiling panel rather than a square swatch. */
+/* object-fit does nothing to an inline SVG; preserveAspectRatio on the element does the
+   filling, and this just sets the box it fills. */
+#kq .kq-roof{display:block;width:100%;height:auto;aspect-ratio:16/9}
+#kq .kq-star-meta{display:grid;gap:2px;padding:12px 14px 14px}
+#kq .kq-star-meta b{font-size:15.5px}
+#kq .kq-star-meta i{font-style:normal;font-weight:900;font-size:21px;letter-spacing:-.02em}
+#kq .kq-star-meta u{text-decoration:none;font-size:12.5px;font-weight:700;color:var(--red)}
+#kq .kq-star-meta em{font-style:normal;font-size:12.5px;line-height:1.4;color:var(--muted)}
+#kq .kq-star-card:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+
+/* The upgrade offer on the price screen. Deliberately quieter than the price above it and the
+   decision buttons below: it is an option, not the question being asked. The roof picture does
+   the persuading, which is why it is a real star field at the next density and not an icon. */
+#kq .kq-up{margin:18px 0 4px;padding:15px 16px 16px;border-radius:16px;
+  border:1.5px dashed var(--line);background:var(--stone, #f6f6f4)}
+#kq .kq-up-h{margin:0 0 12px;font-size:14px;line-height:1.5;color:var(--muted)}
+#kq .kq-up-h b{color:var(--ink);font-size:15px}
+#kq .kq-up-row{display:grid;gap:13px;align-items:start}
+@media(min-width:420px){#kq .kq-up-row{grid-template-columns:150px minmax(0,1fr)}}
+#kq .kq-up-row .kq-roof{border-radius:11px;overflow:hidden}
+#kq .kq-up-meta{display:grid;gap:5px;min-width:0}
+#kq .kq-up-price{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+#kq .kq-up-price b{font-size:25px;font-weight:900;letter-spacing:-.02em}
+#kq .kq-up-price s{font-size:14.5px;font-weight:700;color:var(--muted);text-decoration-thickness:1.5px}
+#kq .kq-up-meta em{font-style:normal;font-size:13px;line-height:1.45;color:var(--muted)}
+#kq .kq-up-per{font-size:13px;line-height:1.5;color:var(--ink)}
+#kq .kq-up-per b{font-weight:800}
+#kq .kq-btn-up{margin-top:14px;width:100%;background:var(--ink);color:#fff;border:none;
+  font-size:15px;font-weight:800}
+#kq .kq-btn-up:hover{background:var(--ink-2, #17171a)}
+/* The three answers inside the non-fault nudge. Bulleted rather than run together: they are
+   three separate worries and somebody scanning for "will this cost me my no-claims" has to
+   find it without reading a paragraph. */
+#kq .kq-claim-pts{list-style:none;margin:10px 0 14px;padding:0;display:grid;gap:9px}
+#kq .kq-claim-pts li{position:relative;padding-left:20px;font-size:13.5px;line-height:1.5;color:var(--text-2)}
+#kq .kq-claim-pts li:before{content:"";position:absolute;left:3px;top:.62em;
+  width:7px;height:7px;border-radius:50%;background:var(--warn)}
+#kq .kq-claim-pts b{color:var(--text)}
+/* Budget bands are short labels with no second line, so they sit four across rather than
+   taking a full stacked row each the way the other two questions do. */
+#kq .kq-qual-flat .kq-qual-set{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:560px){#kq .kq-qual-flat .kq-qual-set{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#kq .kq-qual-flat .kq-qual{padding:10px 12px;text-align:center;justify-items:center}
+/* The main decision button now carries a second line: what the first line gets you. */
+#kq .kq-fork .kq-btn-main{display:grid;gap:2px;line-height:1.25;padding-block:13px}
+#kq .kq-fork .kq-btn-main small{font-weight:600;font-size:12.5px;opacity:.86}
+
+/* ---- Stop the page jumping when a step is replaced ---------------------------------
+   Logan, 6 Dec: "after the panel bit the page jumped down and I had to scroll up."
+   Nothing in the funnel was scrolling - it was the browser. Scroll anchoring picks a node
+   in view and keeps it visually still when content around it resizes; render() replaces the
+   whole step, so the anchor it had chosen vanished and the page lurched 912px down, landing
+   the customer below the form they had just asked for.
+
+   overflow-anchor:none on the widget takes the funnel out of that mechanism. The funnel does
+   its own positioning in go(), which only moves the page when the widget is genuinely off
+   screen, so there is nothing left to fight over. */
+#kq, #kq .kq-body{overflow-anchor:none}
+
+/* ---- Starlight: the roof actually twinkles -------------------------------------------
+   Logan asked for the stars to be animated. Each circle carries its own delay and period
+   from the seeded generator that placed it, so the field shimmers instead of blinking in
+   time - a roof full of stars pulsing together reads as a warning light, not a night sky.
+   Only the selected card animates: four roofs twinkling at once on one screen is a
+   fairground, and it buries the thing the customer is actually comparing, which is how
+   many stars there are. */
+@keyframes kq-twinkle{
+  0%,100%{opacity:calc(var(--o) * .35)}
+  50%{opacity:var(--o)}
+}
+#kq .kq-star-card.on .kq-roof circle{
+  animation:kq-twinkle var(--t,3s) ease-in-out var(--d,0s) infinite;
+  will-change:opacity;
+}
+/* Nobody gets a moving ceiling they did not ask for. */
+@media (prefers-reduced-motion:reduce){
+  #kq .kq-star-card.on .kq-roof circle{animation:none}
+}
+
+/* The adjacent-panel question. Sits under the selected panels, so the customer answers it while
+   looking at the car they have just tapped. Marked out from the panel list by a tinted ground
+   rather than a border, because another box outline next to the damage cards read as a third
+   panel rather than a question about the two above it. */
+#kq .kq-adj{margin:14px 0 4px;padding:14px 15px;border-radius:14px;background:var(--paper-2)}
+#kq .kq-adj.done{opacity:.72}
+#kq .kq-adj-h{margin:0 0 11px;font-size:14px;line-height:1.5;color:var(--text-2)}
+#kq .kq-adj-h b{display:block;color:var(--text);font-size:15px;margin-bottom:2px}
+#kq .kq-adj .kq-pills{grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:8px}
+#kq .kq-adj .kq-note{margin:6px 0 0;font-size:12.5px;line-height:1.5}
