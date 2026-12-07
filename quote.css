@@ -792,3 +792,22 @@
 #kq .kq-adj-h b{display:block;color:var(--text);font-size:15px;margin-bottom:2px}
 #kq .kq-adj .kq-pills{grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:8px}
 #kq .kq-adj .kq-note{margin:6px 0 0;font-size:12.5px;line-height:1.5}
+
+/* ---- phone tap targets ----------------------------------------------------------------
+   Measured across 320/375/390/430px: no sideways scroll anywhere, but six controls came in
+   under the 24px minimum, and the funnel's traffic is almost all phones off Meta ads.
+
+   The × that removes a panel was 20x20 - a fingertip is about 45px, so it was being missed or
+   mis-hit next to the damage buttons. The alloy wheels on the car diagram were 19px wide:
+   a transparent stroke widens the hit area without changing how the drawing looks, which is
+   the SVG way of doing it. The rest are the quiet text links - "no reg to hand", "I'm not at
+   the car", "just price the repair", Back - all full-width but only ~20px tall, so the target
+   was a sliver of text. Padding, not font size: they are meant to stay quiet. */
+#kq .kq-x{min-width:34px;min-height:34px;display:inline-flex;align-items:center;justify-content:center}
+#kq .kq-wheel{stroke:transparent;stroke-width:16px;paint-order:stroke fill;pointer-events:all}
+#kq .kq-link-btn[data-act="back"]{padding-block:12px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+#kq [data-act="manual"],
+#kq [data-act="claim-no"],
+#kq [data-act="photos-later"],
+#kq .kq-nav [data-act^="back"]{padding-block:12px;min-height:44px;display:inline-flex;
+  align-items:center;justify-content:center}

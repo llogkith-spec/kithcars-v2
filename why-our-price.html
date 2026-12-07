@@ -111,6 +111,12 @@ a{color:inherit}
    reads as part of the player, not as a banner bolted on underneath. */
 .vsl-book{display:block;max-width:420px;margin:14px auto 0;text-align:center}
 @media (max-width:480px){.vsl-book{max-width:100%}}
+/* Stacked, not side by side. These two are not equivalent choices and should not look it:
+   the second is the escape hatch for somebody who is still unhappy, and it reads better
+   underneath than as a matched pair. */
+.vsl-fork{display:grid;gap:9px;max-width:420px;margin:0 auto}
+.vsl-fork .vsl-book{max-width:none;margin:0}
+.vsl-fork .btn-ghost{min-height:48px;font-size:14.5px;border-width:1.5px}
 /* The differentiator, promoted out of small print into its own band. */
 .why-cheaper{background:var(--ink-2);color:#fff}
 .why-cheaper p{color:rgba(255,255,255,.76)}
@@ -174,7 +180,7 @@ a{color:inherit}
          preload="none" so the 7.6MB costs nothing until someone presses play; the poster is
          34KB and is what they actually see on arrival. -->
     <h1 id="top-h1">If that looks high, it&rsquo;s probably being compared with a different job.</h1>
-    <p>There are cheaper bodywork prices than ours in South London. Almost all of them are for
+    <p id="top-lede">There are cheaper bodywork prices than ours in South London. Almost all of them are for
       a different kind of repair, and it&rsquo;s worth two minutes knowing which one you&rsquo;re buying
       before you decide.</p>
 
@@ -192,7 +198,15 @@ a{color:inherit}
       <!-- Somebody who has watched the film and is convinced should not have to scroll past the
            whole written argument to act on it. The people this page wins are the ones it wins in
            the first minute. -->
-      <a class="btn btn-main vsl-book" href="/scuff-repair-offer.html#book">Seen enough &mdash; book me in</a>
+      <!-- Two answers, not one. A single "book me in" button asks the convinced to act and
+           leaves everybody else with the back button, and the people who are still unhappy at
+           this point are the ones this page exists for. Yes goes straight back to the booking
+           step of the funnel they came from, carrying their quote; no goes to the second
+           argument rather than out of the door. -->
+      <div class="vsl-fork">
+        <a class="btn btn-main vsl-book" href="/scuff-repair-offer.html#book">Yes &mdash; I get it, book me in</a>
+        <a class="btn btn-ghost vsl-book" href="/still-not-sure.html">No &mdash; I still think I&rsquo;m being overcharged</a>
+      </div>
     </div>
 
   </div>
@@ -237,7 +251,7 @@ a{color:inherit}
     <ul class="inc">
       <li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="#0a0a0b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>VAT, parts, paint and labour.</b> Not a figure that grows once it is in.</span></li>
       <li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="#0a0a0b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>A written price before anything is touched.</b> We look at the car, confirm the figure, and you decide then.</span></li>
-      <li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="#0a0a0b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>No deposit.</b> You pay on collection, once you have seen it.</span></li>
+      <li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="#0a0a0b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>Balance on collection.</b> A deposit only covers parts over our threshold or holds a booked slot; the rest you pay on collection, once you have seen it.</span></li>
       <li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="#0a0a0b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>Nothing for looking.</b> If what we find is worse than the photos showed, we tell you before we start and you can walk away.</span></li>
       <li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="#0a0a0b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>12 months on the workmanship.</b> If it lifts, flakes or shades, it comes back to us.</span></li>
       <li><svg class="tick" viewBox="0 0 24 24" fill="none" stroke="#0a0a0b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span><b>Courtesy car available at &pound;40 a day</b> while yours is with us, if you need one.</span></li>
@@ -297,6 +311,32 @@ a{color:inherit}
   var q = new URLSearchParams(location.search);
   var lo = parseInt(q.get('lo'), 10), hi = parseInt(q.get('hi'), 10);
   var job = (q.get('job') || '').slice(0, 90);
+  var why = (q.get('why') || '').slice(0, 20);
+
+  /* Two ways onto this page, and they are not the same conversation.
+
+     objection: they have seen a figure and think it is too much. The page argues about the
+     number, which is what it has always done.
+
+     price: they told the funnel that price matters more to them than how long the repair
+     lasts, and this page comes BEFORE any figure. Logan, 7 Dec 2026: "if they press price over
+     quality send them to the VSL straight away. Say: you picked price over quality, that's why
+     you're here, that's not how we work. We prioritise quality and that comes at a cost, and
+     that's why this funnel is here, for you to understand it."
+
+     Said plainly, not sneered. Somebody who answers honestly that money is tight has not done
+     anything wrong, and the page still ends by telling them to go and get the cheap repair if
+     that is the right call for their car. The point is that they hear what the difference buys
+     before they are handed a number to shop around with, not that they are told off. */
+  if (why === 'price') {
+    var h1 = document.getElementById('top-h1');
+    var lede = document.getElementById('top-lede');
+    if (h1) h1.textContent = 'You told us price matters more than how long it lasts.';
+    if (lede) lede.textContent = 'That is a straight answer and we would rather have it than not. '
+      + 'But it is the opposite of how we price: we do the repair the way it lasts, and that '
+      + 'costs more than the way that does not. So before we send you a figure, here is exactly '
+      + 'what the difference buys you \u2014 two minutes, and then you decide.';
+  }
 
   function money(n) { return '£' + n.toLocaleString('en-GB'); }
 

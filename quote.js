@@ -181,10 +181,14 @@
      different job from a damaged panel and should not look like one. Tapping a wheel counts it;
      the price is per wheel. */
   var CAR_WHEELS = [
-    { id: 'wfl', label: 'Front left alloy',  x: 10,  y: 92,  w: 22, h: 54 },
-    { id: 'wfr', label: 'Front right alloy', x: 228, y: 92,  w: 22, h: 54 },
-    { id: 'wrl', label: 'Rear left alloy',   x: 10,  y: 360, w: 22, h: 54 },
-    { id: 'wrr', label: 'Rear right alloy',  x: 228, y: 360, w: 22, h: 54 }
+    /* Widened from 22 units to 28 on 7 Dec 2026. At 22 they rendered 19px across on a phone,
+       under the 24px minimum, and a fingertip is about twice that. They grow outwards into the
+       margin, away from the body panels: widening inwards would have taken taps meant for the
+       wing beside them. The viewBox is 260 wide, so 4..32 and 226..254 both sit inside it. */
+    { id: 'wfl', label: 'Front left alloy',  x: 2,   y: 92,  w: 31, h: 54 },
+    { id: 'wfr', label: 'Front right alloy', x: 227, y: 92,  w: 31, h: 54 },
+    { id: 'wrl', label: 'Rear left alloy',   x: 2,   y: 360, w: 31, h: 54 },
+    { id: 'wrr', label: 'Rear right alloy',  x: 227, y: 360, w: 31, h: 54 }
   ];
 
   var S = {
@@ -422,7 +426,14 @@
     return { a: /^[AEIOU]/i.test(mk) ? 'An' : 'A', text: mk + ' main dealer' };
   }
 
-  function vehicleName() { var v = S.vehicle || {}; return [v.yearOfManufacture, title(v.make), S.model].filter(Boolean).join(' ') || 'your vehicle'; }
+  /* Falls back to the plate before it falls back to "your vehicle". On the claim and urgent
+     funnels there is no DVLA lookup, so year/make/model are empty and every lead reached the
+     desk headed "your vehicle" - which tells an adviser nothing and cannot be searched for. */
+  function vehicleName() {
+    var v = S.vehicle || {};
+    return [v.yearOfManufacture, title(v.make), S.model].filter(Boolean).join(' ')
+      || v.registrationNumber || S.reg || (S.lead && S.lead.reg) || 'your vehicle';
+  }
   function post(url, body, ms) {
     var ctrl = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ctrl) ctrl.abort(); }, ms || 9000);
     return fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: ctrl && ctrl.signal })
@@ -3048,12 +3059,32 @@
       put('ownName', L.name);
       put('ownTel', L.phone);
       put('ownEmail', L.email);
-      put('reg', v.registrationNumber || S.reg);
+      put('reg', v.registrationNumber || S.reg || (L.reg || ''));
       put('make', v.make);
       put('model', v.model || S.model);
       put('colour', v.colour);
       localStorage.setItem('kith-claim-c', JSON.stringify(d));
     } catch (e) { /* a blocked or full localStorage just means they fill it in themselves */ }
+  }
+
+  /* The one route to the film, used from the price screen and from the filter question.
+
+     Logan, 7 Dec 2026: "if they press price over quality send them to the VSL straight away.
+     Say: you picked price over quality, that's why you're here, that's not how we work. We
+     prioritise quality and that comes at a cost, and that's why this funnel is here, for you
+     to understand it."
+
+     why=price arrives before any figure has been shown, so the page is answering the answer
+     they gave rather than a number they have seen. The lead is already sent either way: they
+     are filtered into the argument, not out of the business. */
+  function toFilm(why) {
+    var t = S.totals || {};
+    track(why === 'price' ? 'quote_filtered_price_first' : 'quote_price_objection',
+          { value: t.low || 0, currency: 'GBP', flow: S.flow });
+    save();
+    var q = ['lo=' + (t.low || ''), 'hi=' + (t.high || ''),
+             'job=' + encodeURIComponent(jobSummary()), 'why=' + (why || 'objection')];
+    location.href = '/why-our-price.html?' + q.join('&');
   }
 
   function viewDone() {
@@ -3474,7 +3505,13 @@
     fd.append('subject', gtag + (S.addTo ? 'ADDITION to ' + S.addTo + ' — ' : '') + atag +
       (PHOTO_FLAG ? d.photos.length + ' PHOTO' + (d.photos.length === 1 ? '' : 'S') + ' for ' + id + ' — '
         : S.netSent && S.qualSent ? 'ANSWERS for ' + id + ' — ' : '') +
-      (d.priority === 'urgent' ? 'URGENT RECOVERY' : d.priority === 'hot' ? 'BOOKED' : 'Estimate') + ': ' + d.service + ' · ' + vehicleName() + (d.webEstimate ? ' · ' + range(d.webEstimate.lo, d.webEstimate.hi) : '') + qtag);
+      /* "BOOKED" was printed for anything marked hot, and a claim is marked hot the moment it
+         arrives - so every accident lead reached the desk headed BOOKED with no slot behind it.
+         An adviser opening that expects a car coming in on a date. It now says what it is. */
+      (d.priority === 'urgent' ? 'URGENT RECOVERY'
+        : (S.day && S.time) ? 'BOOKED'
+        : S.flow === 'accident' ? 'CLAIM — call back'
+        : d.priority === 'hot' ? 'HOT' : 'Estimate') + ': ' + d.service + ' · ' + vehicleName() + (d.webEstimate ? ' · ' + range(d.webEstimate.lo, d.webEstimate.hi) : '') + qtag);
     fd.append('from_name', 'KITH website instant quote');
     fd.append('Name', d.name); fd.append('Phone', d.phone);
     if (d.email) { fd.append('email', d.email); fd.append('Email', d.email); }
@@ -4074,6 +4111,16 @@
          07 number does and an adviser is never deciding how to dial it. */
       var phone = cleanPhone(f.phone.value);
       S.lead = { id: S.lead && S.lead.id, name: name, phone: phone, email: f.email.value.trim(), reg: f.reg.value.toUpperCase().trim(), collect: f.collect.checked, collectBand: S.collectBand };
+      /* The claim and urgent-recovery funnels never ask for a registration of their own: they
+         open at "what happened", so somebody standing at the roadside is not made to type a
+         plate before they can tell us anything. The box on this screen is the only place they
+         can give it, and it was landing in S.lead and going no further - so the lead reached
+         the desk headed "your vehicle", and accident-claim.html opened with the plate blank, on
+         the one job where the plate matters most. */
+      if (!S.reg && S.lead.reg) { S.reg = S.lead.reg; }
+      if (S.lead.reg && !(S.vehicle && S.vehicle.registrationNumber)) {
+        S.vehicle = S.vehicle || {}; S.vehicle.registrationNumber = S.lead.reg;
+      }
       /* The priced flows do not send from here any more. Two compulsory questions sit between
          this screen and the price, and a lead that has already left cannot be gated by them -
          so the send moves to the end of those questions, and qualNetArm() above makes sure it
@@ -4161,12 +4208,16 @@
           /* If the net already got the lead to the desk, a failure here costs the answers, not
              the customer - so the price is shown anyway rather than holding them on an error
              about a send they cannot see and did not ask for. */
-          if (S.netSent) { go('estimate'); return; }
+          if (S.netSent) { if ((S.qual || {}).care === 'price') { toFilm('price'); return; } go('estimate'); return; }
           S.qualSent = false; save();
           qb.disabled = false; qb.textContent = 'Show me my price';
           if (qerr) { qerr.innerHTML = sendFailedHTML(); qerr.hidden = false; }
           return;
         }
+        /* They told us price matters more than how long it lasts. Sending that customer a
+           range first invites them to shop it; sending them the argument first is the only
+           thing that changes the answer. Logan, 7 Dec 2026. */
+        if ((S.qual || {}).care === 'price') { toFilm('price'); return; }
         go('estimate');
       });
     }
@@ -4273,13 +4324,7 @@
        the figure and the job go with them in the URL so that page can talk about their number
        and their panel instead of a generic one. Their answers stay in sessionStorage under the
        same key, so Back returns them to this exact estimate rather than an empty funnel. */
-    else if (a === 'too-much') {
-      var t = S.totals || {};
-      track('quote_price_objection', { value: t.low || 0, currency: 'GBP', flow: S.flow });
-      save();
-      var q = ['lo=' + (t.low || ''), 'hi=' + (t.high || ''), 'job=' + encodeURIComponent(jobSummary())];
-      location.href = '/why-our-price.html?' + q.join('&');
-    }
+    else if (a === 'too-much') { toFilm('objection'); }
     /* Picking a package prices it there and then, so the figure on the card and the figure on
        the next screen are the same number arrived at the same way. */
     else if (a === 'star') {
