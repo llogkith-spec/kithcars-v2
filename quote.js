@@ -94,11 +94,23 @@
   /* Undamaged panels touching a damaged one. A panel already marked as carrying the damage is
      not offered again: that is an answer, not a question, and unlike a second damaged panel it
      brings no neighbours of its own. The damage stops where it stops. */
+  /* Panels that cannot be blended into. Logan, 8 Dec 2026: "we can't blend into a bonnet, must
+     be a full panel" - and the same goes for the roof and the boot lid. They are big, flat and
+     horizontal, they catch the light across their whole surface, and a blend that dies halfway
+     across one is visible from any angle. There is no cheap version of these: the panel gets
+     done or it does not.
+
+     So they are not offered on the adjacent-panel question at all. Offering a bonnet at the
+     £120 carry rate would quote a price we cannot do the work for, and offering it at the full
+     panel rate turns a question about blending into an upsell the customer did not ask for.
+     Where the damage really has run onto one, it is picked up when the car is looked at. */
+  var NO_CARRY = { bonnet: 1, roof: 1, boot: 1 };
+
   function neighbours() {
     var out = [], seen = {};
     Object.keys(S.body).forEach(function (id) {
       (PANEL_ADJ[id] || []).forEach(function (n) {
-        if (S.body[n] || S.carry[n] || seen[n]) return;
+        if (S.body[n] || S.carry[n] || seen[n] || NO_CARRY[n]) return;
         seen[n] = true; out.push({ id: n, from: id });
       });
     });
@@ -219,6 +231,9 @@
     photosAsked: false, photosLater: false,  // the photo step: answered, and how
     accepted: false,  // they pressed "I like this range" on a funnel with no slot step
     qual: { when: '', budget: '', care: '' }, netSent: false, qualSent: false,
+    /* Set when every route out failed. It no longer stops the customer - it only tells the
+       estimate screen to show the "ring us if you hear nothing" line, and arms the retry. */
+    sendFailed: false,
     // Public links to the photographs they attached on the page, in the order they sent them.
     photos: [], photoSent: false,
     lead: null, day: null, time: null, sent: false, wantMot: false, addTo: '',
@@ -1404,11 +1419,12 @@
       ? (S.bfault === 'theirs' ? 'hit-theirs' : S.bfault ? 'hit-mine' : '')
       : S.cause;
     var h = '<h2 class="kq-h">Tap where it hurts</h2>' +
+      '<div id="kq-need-cause">' +
       '<label class="kq-label">How did it happen?</label><div class="kq-pills kq-cause">' +
       CAUSE.map(function (c) {
         return '<button type="button" class="kq-pill' + (causeKey === c[0] ? ' on' : '') +
           '" data-act="cause" data-v="' + c[0] + '"><b>' + c[1] + '</b><small>' + c[2] + '</small></button>';
-      }).join('') + '</div>';
+      }).join('') + '</div></div>';
 
     /* The whole reason the question is here. On a non-fault claim the costs go to the other
        driver's insurer, so pricing this as a cash repair quotes them for something they may
@@ -1461,7 +1477,7 @@
     }
 
     h += '<p class="kq-help">Tap each damaged panel, then tell us what happened to it. Kerbed an alloy? Tap the wheels down the sides.</p>' +
-      '<div class="kq-bodywrap"><svg class="kq-carsvg" viewBox="0 0 260 516" role="group" aria-label="Car diagram: choose the damaged panels">' +
+      '<div id="kq-need-panel" class="kq-bodywrap"><svg class="kq-carsvg" viewBox="0 0 260 516" role="group" aria-label="Car diagram: choose the damaged panels">' +
       '<rect x="18" y="8" width="224" height="500" rx="70" fill="#f7f8fa" stroke="#dde1e8" stroke-width="2"/>' +
       '<path class="kq-glass" d="M66 154 L194 154 L188 192 L72 192 Z"/><path class="kq-glass" d="M72 322 L188 322 L194 358 L66 358 Z"/>' +
       CAR_PANELS.map(function (p) {
@@ -1507,7 +1523,20 @@
       : !saidHow ? 'Tell us how it happened'
       : waiting ? 'Answer the question above'
       : 'Show my price (' + items + ')';
-    return h + nav('flow', 'to-estimate', label, !ready);
+    var need = !items ? '#kq-need-panel' : !saidHow ? '#kq-need-cause' : waiting ? '#kq-need-adj' : '';
+    /* The answer that ends the adjacent-panel question now sits IN the button row, directly
+       beside the price button it releases - not above it and not up among the panel chips,
+       where it read as a third panel. Logan, 9 Dec 2026. */
+    var extra = '';
+    if (items && saidHow && (waiting || S.adjOk) && neighbours().length) {
+      extra = '<button type="button" class="kq-btn kq-btn-ghost kq-adj-done' + (S.adjOk ? ' on' : '') +
+        '" data-act="adj-ok">' + (S.adjOk ? '&#10003; That&rsquo;s all' : 'No, that&rsquo;s all the damage') +
+        '</button>';
+      /* With the answer sitting right there, "Answer the question above" points at nothing -
+         the question is beside it, not above. The count says what is waiting instead. */
+      if (waiting) label = 'Show my price (' + items + ')';
+    }
+    return h + nav('flow', 'to-estimate', label, !ready, need, extra);
   }
 
   /* The question that stops a two-panel job being priced as one. Tapping a neighbour records a
@@ -1522,7 +1551,7 @@
     var vat = Number((C && C.vat_rate) || 0.2) + 1;
     var blendInc = Math.round(Number(((C && C.body_blend_ex_vat) || {})['default'] || 50) * vat);
     var carryInc = Math.round(Number((C && C.body_carry_blend_ex_vat) || 100) * vat);
-    return '<div class="kq-adj' + (S.adjOk ? ' done' : '') + '">' +
+    return '<div id="kq-need-adj" class="kq-adj' + (S.adjOk ? ' done' : '') + '">' +
       '<p class="kq-adj-h"><b>Does the damage carry onto a panel next to it?</b> ' +
       'Look along the car. If a scratch or dent runs over the gap onto the next panel, we have ' +
       'to blend the colour out across that one too.</p>' +
@@ -1531,12 +1560,14 @@
           return '<button type="button" class="kq-pill on" data-act="adj-undo" data-v="' + p.id + '">' +
             '<b>' + esc(p.label) + '</b><small>blended onto &mdash; tap to undo</small></button>';
         }).join('') + '</div>' : '') +
+      /* "No, that's all the damage" used to sit in this row as a third pill beside the panels.
+         It is not a panel, it is the answer that ends the question and releases the price
+         button - so it now lives directly above that button instead, where somebody who has
+         finished is already looking. Logan, 8 Dec 2026. */
       '<div class="kq-pills">' + nb.map(function (n) {
         return '<button type="button" class="kq-pill" data-act="adj-add" data-v="' + n.id + ':' + n.from + '">' +
           '<b>+ ' + esc(panelById(n.id).label) + '</b><small>it runs onto this</small></button>';
-      }).join('') +
-      '<button type="button" class="kq-pill' + (S.adjOk ? ' on' : '') + '" data-act="adj-ok">' +
-      '<b>No, that&rsquo;s all the damage</b></button></div>' +
+      }).join('') + '</div>' +
       '<p class="kq-note">A panel the damage runs onto is cut in and blended, not painted whole, ' +
       'so it is ' + money(carryInc) + ' rather than a second panel. Even where nothing has spread, ' +
       'the new paint is usually blended into the panel beside it so the colour matches &mdash; that ' +
@@ -1583,10 +1614,44 @@
     var pf = root && root.dataset ? root.dataset.flow : '';
     return !!(pf && FLOWS[pf]);
   }
-  function nav(back, act, label, disabled) {
+  /* A blocked Next used to carry the `disabled` attribute. That kills the click event, so
+     tapping it did nothing at all - and on the one-screen funnel the question actually
+     holding them up is often scrolled off the top, so the label naming it ("Tell us how it
+     happened") is not even on screen. Logan hit exactly that: a button that looks live,
+     does nothing, and gives no clue where to go (7 Dec 2026).
+     It now stays clickable and carries aria-disabled plus the id of the block that is
+     missing an answer, so the tap scrolls them to that question and flashes it. */
+  function nav(back, act, label, disabled, need, extra) {
     if (back === 'flow' && pageOwnsFlow()) back = 'car';
-    return '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="' + back + '">Back</button>' +
-      '<button type="button" class="kq-btn kq-btn-main" data-act="' + act + '"' + (disabled ? ' disabled' : '') + '>' + esc(label) + '</button></div>';
+    return '<div class="kq-nav' + (extra ? ' has-extra' : '') + '">' +
+      '<button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="' + back + '">Back</button>' +
+      (extra || '') +
+      '<button type="button" class="kq-btn kq-btn-main' + (disabled ? ' kq-btn-off' : '') + '" data-act="' + act + '"' +
+      (disabled ? ' aria-disabled="true"' + (need ? ' data-need="' + need + '"' : '') : '') +
+      '>' + esc(label) + '</button></div>';
+  }
+
+  /* Takes them to the question that is blocking the button and makes it obvious which one it
+     is. Returns true when it handled the tap, so the caller stops. */
+  function nudgeNeed(btn) {
+    var sel = btn && btn.dataset ? btn.dataset.need : '';
+    var t = sel ? document.querySelector(sel) : null;
+    /* Steps that did not name a target: take the first group of choices with nothing picked.
+       That is the unanswered question on every step we gate, without each one having to
+       carry its own id. */
+    if (!t) {
+      var groups = root.querySelectorAll('.kq-pills, .kq-jobs');
+      for (var i = 0; i < groups.length; i++) {
+        if (!groups[i].querySelector('.on, :checked')) { t = groups[i]; break; }
+      }
+    }
+    if (!t) return true;
+    try { t.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { t.scrollIntoView(); }
+    t.classList.remove('kq-flash');
+    void t.offsetWidth;            // restart the animation if they tap twice
+    t.classList.add('kq-flash');
+    setTimeout(function () { t.classList.remove('kq-flash'); }, 1600);
+    return true;
   }
 
   /* ---------- build the lines ---------- */
@@ -2059,6 +2124,16 @@
        local total here, and corrected below once the shown figure is settled. */
     var oneFigure = t.low === t.high;
     var h = '<div class="kq-result">';
+    /* Shown only when every route out failed. They are not being stopped - they have their
+       price and the retry is still running behind this screen - but they should not be left
+       assuming we have their number when we might not. Hidden again the moment a retry lands. */
+    if (S.sendFailed) {
+      h += '<p class="kq-note" id="kq-send-note">We have your price, but your details may not ' +
+        'have reached us &mdash; we are still trying. If you have not heard from us within the ' +
+        'hour, <a href="tel:' + PHONE_TEL + '">call ' + PHONE + '</a> or ' +
+        '<a href="' + waLink() + '" target="_blank" rel="noopener">message us on WhatsApp</a> ' +
+        'and quote your registration.</p>';
+    }
     if (S.power) h += gauge(S.power);
     /* A package is a price, and the paragraph at the foot of this very screen says so in bold.
        Heading the same screen "Your estimate" contradicted it. */
@@ -3014,11 +3089,23 @@
         var m = box.querySelector('.kq-photo-msg');
         if (!m) return;
         if (failed && !done) {
-          /* Never swallow it. They took the photograph; if we cannot take it from them, say so
-             and give them the route that works, carrying the reference so it lands on the
-             enquiry they already made. */
-          m.innerHTML = 'That didn’t upload. <a href="' + waLink() + '" target="_blank" rel="noopener">Send it on WhatsApp instead</a> and it will go on the same quote.';
-          m.className = 'kq-photo-msg kq-photo-bad'; m.hidden = false;
+          /* This used to say "that didn't upload" and hand them a WhatsApp link. Two things
+             wrong with it. The link takes them OUT of the funnel at the step before their
+             details, so a failed upload cost the whole lead; and the main button stays
+             disabled behind it, so the only ways on were that link or the small "I'm not at
+             the car" line. Logan, 8 Dec 2026: "if it doesn't upload just let them go through
+             the funnel and ask them to send pictures when they're contacted - we don't want
+             them to leave this funnel."
+
+             So the photos are simply dropped and they carry on. It is our upload that failed,
+             not their photograph, and the estimator asks for it on the call - which is flagged
+             on the lead below so somebody actually does. */
+          S.photoFailed = true; save();
+          m.innerHTML = 'We could not attach those here &mdash; that is our end, not your photo. ' +
+            '<b>Carry on</b> and we will ask for them when we call.';
+          m.className = 'kq-photo-msg'; m.hidden = false;
+          var go = root.querySelector('[data-act="photos-done"]');
+          if (go) { go.disabled = false; go.textContent = 'Carry on without photos'; }
         } else {
           m.innerHTML = done + ' photo' + (done > 1 ? 's' : '') + ' sent to the estimator.' +
             (failed ? ' ' + failed + ' didn’t go through — try that one again.' : '');
@@ -3082,9 +3169,28 @@
     track(why === 'price' ? 'quote_filtered_price_first' : 'quote_price_objection',
           { value: t.low || 0, currency: 'GBP', flow: S.flow });
     save();
+    /* The plate travels with them. Everything downstream is personal to their car - the
+       estimate, the £50 code, now the warranty code - and a code with their own registration
+       in it is a code they believe belongs to them rather than a coupon off the internet.
+       Logan, 7 Dec 2026. */
+    var reg = ((S.vehicle || {}).registrationNumber || S.reg || (S.lead && S.lead.reg) || '')
+      .toUpperCase().replace(/[^A-Z0-9]/g, '');
     var q = ['lo=' + (t.low || ''), 'hi=' + (t.high || ''),
-             'job=' + encodeURIComponent(jobSummary()), 'why=' + (why || 'objection')];
-    location.href = '/why-our-price.html?' + q.join('&');
+             'job=' + encodeURIComponent(jobSummary()), 'why=' + (why || 'objection'),
+             'reg=' + encodeURIComponent(reg)];
+    /* Two different conversations, so two different pages.
+
+       objection: they have been shown a figure and think it is too much. why-our-price argues
+       about that number, which is what it was built to do.
+
+       price: they told the filter that price matters more to them than how long the repair
+       lasts, and they get here BEFORE any figure. why-our-price only swapped its headline for
+       them and then carried on arguing about a number they had not seen - so they got an
+       answer to a question they had not asked. price-vs-quality is written for them start to
+       finish: materials, workmanship, what a repair does to the car afterwards, and who
+       guarantees it. Logan, 8 Dec 2026. */
+    location.href = (why === 'price' ? '/price-vs-quality.html?' : '/why-our-price.html?')
+      + q.join('&');
   }
 
   function viewDone() {
@@ -3103,19 +3209,31 @@
        asking loses none of them. */
     if (S.flow === 'accident') {
       seedClaimForm();
-      return '<div class="kq-done"><h2 class="kq-h">We&rsquo;ve got it.</h2>' +
-        '<p>Your details are with us and someone here will ring you on the number you gave us. ' +
-        'While it is fresh, the next step is the claim details.</p>' +
-        '<p>It takes a few minutes and it is the part that gets a claim moving: the other ' +
-        'driver, their insurer, and what happened. We have already filled in what you just ' +
-        'told us, so you are not typing your name and reg again. You can stop part-way &mdash; ' +
-        'it saves as you go.</p>' +
+      /* This screen used to hand them an excuse. "Not urgent? Do it when you have five
+         minutes - we will ring you either way" told a customer, in writing, that the form was
+         optional, and most of them took the offer. Logan, 7 Dec 2026: "we want them to fill out
+         the claim form."
+
+         The reason to do it now is a real one, so it is the one given: the details that decide
+         whether liability is accepted - the other driver's registration, what they said, who
+         saw it - are the details people cannot recover by tomorrow. That is true, it is in the
+         customer's own interest, and it does not promise anything on the partner's behalf. The
+         safety line stays, because somebody standing on a live carriageway needs it more than
+         we need a form. */
+      return '<div class="kq-done"><h2 class="kq-h">We&rsquo;ve got it. Now the bit that starts the claim.</h2>' +
+        '<p>Someone here will ring you on the number you gave us. Before that call, fill in the ' +
+        'claim details &mdash; <b>that is what actually opens the claim</b>, and the sooner it is ' +
+        'in, the sooner the other driver&rsquo;s insurer has to deal with it.</p>' +
+        '<p><b>Do it now, while you still remember.</b> Their registration, what they said at the ' +
+        'scene, who else saw it &mdash; those are the details people cannot get back a day later, ' +
+        'and they are the ones that decide whether liability is accepted. We have already filled ' +
+        'in what you just told us, so you are not typing your name and reg again.</p>' +
         '<div class="kq-nav-wrap"><a class="kq-btn kq-btn-main" href="/accident-claim.html">' +
         'Fill in the claim details</a></div>' +
-        '<p class="kq-small">Not urgent? Do it when you have five minutes &mdash; we will ring ' +
-        'you either way. If the car is undriveable or you are stood somewhere unsafe, ring us ' +
-        'on <a href="tel:' + PHONE_TEL + '">' + PHONE + '</a> now, and 999 first if you are on ' +
-        'a live carriageway.</p></div>';
+        '<p class="kq-small">It saves as you go, and you can send it part-way through and we will ' +
+        'take the rest on the call. If the car is undriveable or you are stood somewhere unsafe, ' +
+        'ring us on <a href="tel:' + PHONE_TEL + '">' + PHONE + '</a> now &mdash; and 999 first if ' +
+        'you are on a live carriageway.</p></div>';
     }
     if (urgent) {
       return '<div class="kq-done"><h2 class="kq-h">We&rsquo;ve got it. Sit tight.</h2>' +
@@ -3515,7 +3633,7 @@
     fd.append('from_name', 'KITH website instant quote');
     fd.append('Name', d.name); fd.append('Phone', d.phone);
     if (d.email) { fd.append('email', d.email); fd.append('Email', d.email); }
-    fd.append('Registration', d.reg || '-');
+    fd.append('Registration', (d.reg || '-') + (S.regUnverified ? ' — NOT VERIFIED (DVLA lookup was unavailable; customer typed the car in)' : ''));
     fd.append('Vehicle', [d.vehicle.year, d.vehicle.make, d.vehicle.model].filter(Boolean).join(' ') + ' · ' + d.vehicle.size);
     fd.append('Service', d.service);
     /* The jobs without their own figures, because the customer no longer sees per-job prices
@@ -3536,7 +3654,11 @@
     fd.append('Lead ref', id);
     /* Links rather than attachments: web3forms does not take files on this plan, and a lead
        email that bounces for size is worse than one that needs a click. */
+    /* A failed upload is OUR failure, and the customer was deliberately waved through it rather
+       than being pushed out to WhatsApp. That only works if somebody actually asks them for the
+       photograph on the call, so it says so here in capitals rather than reading as "none". */
     fd.append('Photos', d.photos.length ? d.photos.join('\n')
+      : S.photoFailed ? 'UPLOAD FAILED — they HAD photos and our upload refused them. ASK FOR THEM ON THE CALL.'
       : S.photosLater ? 'NONE YET — they said they are not at the car and will send them later'
       : 'none attached');
     if (d.vehicle.motExpiry) {
@@ -3751,7 +3873,17 @@
     if (d.length < 10) return 'That number is too short &mdash; a UK number has 11 digits.';
     if (d.length > 15) return 'That number is too long. Check it and try again.';
     if (/^(\d)\1+$/.test(d)) return 'That is the same digit eleven times. We need a number that rings.';
+    /* 07777777777 and 01111111111 walked straight past the test above, because the leading 0
+       makes them not-all-one-digit. Checked again without it. (8 Dec 2026) */
+    if (/^0(\d)\1{8,}$/.test(d)) return 'That is the same digit over and over. We need a number that rings.';
     if (RUN_UP.indexOf(d) >= 0 || RUN_DOWN.indexOf(d) >= 0) return 'We need a real number &mdash; that one counts up.';
+    /* And a run that starts after the prefix - 07123456789 - which is the shape people type
+       when they want something that looks like a mobile. Only a remainder that is ENTIRELY a
+       run is refused, so a real number that happens to contain 3456 is untouched. */
+    var tail = d.replace(/^0[0-9]/, '');
+    if (tail.length >= 7 && (RUN_UP.indexOf(tail) >= 0 || RUN_DOWN.indexOf(tail) >= 0)) {
+      return 'We need a real number &mdash; those digits just count up.';
+    }
     /* Ofcom keeps these aside for television and training so that no real person is ever rung by
        mistake. Which also means nothing here ever connects. */
     if (/^07700900/.test(d) || /^1632960/.test(d.slice(1)) || /^2079460/.test(d.slice(1))) {
@@ -3760,7 +3892,13 @@
     if (p.charAt(0) === '+') return d.length >= 8 ? '' : 'That international number looks too short.';
     if (d.charAt(0) !== '0') return 'A UK number starts with 0, or use +44.';
     if (d.charAt(1) === '7') {
-      return d.length === 11 ? '' : 'A UK mobile is 11 digits, like 07923 688259.';
+      if (d.length !== 11) return 'A UK mobile is 11 digits, like 07923 688259.';
+      /* 070 is personal numbering, not a mobile, and it forwards at a premium - it is the range
+         people give when they do not want to be rung on their own phone. 076 is paging, bar
+         07624 on the Isle of Man. Neither is a mobile we can call back on. */
+      if (/^070/.test(d)) return 'That is a personal-numbering line, not a mobile. We need a number we can ring you back on.';
+      if (/^076/.test(d) && !/^07624/.test(d)) return 'That is a paging number, not a mobile. We need a number we can ring you back on.';
+      return '';
     }
     if ('123'.indexOf(d.charAt(1)) >= 0) {
       return (d.length === 10 || d.length === 11) ? '' : 'That landline number is not the right length.';
@@ -3952,6 +4090,30 @@
     S.day = null; S.time = null; S.sent = false;
   }
 
+  /* The shapes the DVLA has actually issued. Every real plate - including every personalised
+     and cherished one - is one of these, because the DVLA has never issued an arbitrary string:
+     a private plate is a rearrangement within an existing format, not a free-text field. So
+     this rejects no real customer while killing the junk that a letter-and-a-digit test waved
+     through. ZZ99ZZ, ABC123X and QWERTY1 all die here.
+
+       AB12CDE   current, since 2001
+       A123ABC   prefix, 1983-2001
+       ABC123A   suffix, 1963-1983
+       ABC1234   dateless letters first, and Northern Ireland
+       1234ABC   dateless numbers first
+  */
+  var UK_PLATE = [
+    /^[A-Z]{2}[0-9]{2}[A-Z]{3}$/,
+    /^[A-Z][0-9]{1,3}[A-Z]{3}$/,
+    /^[A-Z]{3}[0-9]{1,3}[A-Z]$/,
+    /^[A-Z]{1,3}[0-9]{1,4}$/,
+    /^[0-9]{1,4}[A-Z]{1,3}$/
+  ];
+  function plateShapeOk(reg) {
+    for (var i = 0; i < UK_PLATE.length; i++) if (UK_PLATE[i].test(reg)) return true;
+    return false;
+  }
+
   function bindCar() {
     var f = $('.kq-reg');
     if (f) f.addEventListener('submit', function (e) {
@@ -3969,9 +4131,12 @@
          personalised ones, whose formats are too varied to pattern-match without turning away
          the customers most likely to buy a starlight roof. A plate the DVLA cannot find is
          still handled below, where it belongs. */
-      if (!/^[A-Z0-9]{2,8}$/.test(reg) ||
-          !/[A-Z]/.test(reg) || !/[0-9]/.test(reg) ||
-          /^(.)\1+$/.test(reg)) {
+      /* Update, 8 Dec 2026: "make sure fake reg or fake numbers cannot be put in." The
+         letter-and-a-digit test above was the weakest thing that could not be wrong, and it was
+         too weak - ZZ99ZZ, AB1 and ABC123X all satisfied it. Checking the shape against the
+         formats the DVLA has actually issued is both stricter and still safe for private
+         plates, because every private plate is one of those formats too. */
+      if (!/^[A-Z0-9]{2,8}$/.test(reg) || !plateShapeOk(reg)) {
         err.textContent = 'That is not a registration. Please type the plate as it reads on the car.';
         err.hidden = false; return;
       }
@@ -4014,7 +4179,28 @@
         // Saved even though nothing was found: the previous car has just been cleared, and
         // without writing that away a reload would bring it back under the new registration.
         else if (r._status === 404) { save(); b.disabled = false; b.textContent = 'Find my car'; err.innerHTML = 'We couldn’t find that reg. Check it, or <button type="button" class="kq-link" data-act="manual">enter the car yourself</button>.'; err.hidden = false; }
-        else { S.vehicle = { registrationNumber: reg }; S.manual = true; render(); save(); }
+        /* Anything that is not a car and not a 404 - a 503 because the DVLA keys are not set on
+           the host, a timeout, the service down - used to drop silently into manual entry with
+           no sign anything had gone wrong. That is the hole Logan found: while the lookup is
+           unavailable NOTHING is ever checked, so any plate that passes the shape test above is
+           accepted as real.
+
+           It still has to let them through, because refusing would mean no leads at all for as
+           long as the service is down. But it stops pretending: the customer is told the check
+           could not run, and the lead is flagged so the plate is not taken on trust at the
+           desk. Logan can see which it is at /api/vehicle?health=1. */
+        else {
+          S.vehicle = { registrationNumber: reg };
+          S.manual = true;
+          S.regUnverified = true;
+          render(); save();
+          var e2 = $('.kq-err');
+          if (e2) {
+            e2.textContent = 'We could not check that registration just now, so please fill the '
+              + 'car in yourself and we will confirm it when we call.';
+            e2.hidden = false;
+          }
+        }
       });
     });
     $$('input[name=band]').forEach(function (r) {
@@ -4107,6 +4293,17 @@
         track('quote_phone_rejected', { flow: S.flow });
         return;
       }
+      /* The reg box on this screen took whatever was typed. On a priced funnel it arrives
+         pre-filled from a lookup that already passed, but an edit here went through unchecked -
+         and on a claim or a recovery this is the ONLY place a registration is ever entered, so
+         nothing had checked it at all. Same shape test as the lookup screen. Left blank is
+         still fine where the label says it is optional. */
+      var regTyped = f.reg.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (regTyped && !plateShapeOk(regTyped)) {
+        err.innerHTML = 'That registration does not look right. Please type it as it reads on the car.';
+        err.hidden = false; f.reg.focus(); try { f.reg.select(); } catch (e3) {}
+        return;
+      }
       /* Stored in the normalised form, so +44 and 0044 land in the CRM the same way a plain
          07 number does and an adviser is never deciding how to dial it. */
       var phone = cleanPhone(f.phone.value);
@@ -4136,12 +4333,74 @@
       var b = f.querySelector('button[type=submit]'); b.disabled = true; b.textContent = 'Saving…';
       sendLead().then(function (res) {
         leadLanded(res);
-        if (!leadDelivered(res)) { b.disabled = false; b.textContent = urgent ? 'Send this and call me back' : 'Show me my price'; err.innerHTML = sendFailedHTML(); err.hidden = false; return; }
+        /* Same rule as the qualifying screen below. A priced funnel never withholds the price
+           over a send WE could not complete - they go through, and we carry the failure. An
+           urgent recovery or a claim is different: there is no price screen to go to and the
+           whole point of the screen is that somebody rings them back, so that one still has to
+           say plainly that it did not reach us. */
+        if (!leadDelivered(res)) {
+          S.sendFailed = true; save();
+          retryLead();
+          if (urgent) {
+            b.disabled = false; b.textContent = 'Send this and call me back';
+            err.innerHTML = sendFailedHTML(); err.hidden = false;
+            return;
+          }
+        }
         if (!urgent) { go('estimate'); return; }
         S.sent = true; track('quote_urgent'); try { sessionStorage.removeItem('kq2'); } catch (x) {} go('done');
       });
     });
   }
+
+  /* Letting the customer through means WE now owe the lead, so it has to keep trying rather
+     than being dropped on the floor the moment we stop blocking them.
+
+     Three more chances, backing off, and only while the tab is open - a lead that lands two
+     minutes late is still a lead, and the customer is on the estimate screen by then and never
+     sees any of it. The moment one route reports 'sent' the flag clears and the reassurance
+     line on the estimate disappears with it. */
+  var retryTimer = null, retriesLeft = 3;
+  function retryLead() {
+    if (retryTimer || !S.sendFailed || retriesLeft <= 0) return;
+    var wait = [8000, 25000, 60000][3 - retriesLeft] || 60000;
+    retryTimer = setTimeout(function () {
+      retryTimer = null; retriesLeft--;
+      if (!S.sendFailed) return;
+      sendLead().then(function (res) {
+        if (leadDelivered(res)) {
+          S.sendFailed = false; save();
+          track('quote_lead_retry_ok');
+          var note = root.querySelector('#kq-send-note');
+          if (note) note.hidden = true;
+          return;
+        }
+        retryLead();
+      });
+    }, wait);
+  }
+
+  /* Last chance as the tab goes. sendBeacon survives the page closing, which a fetch does not,
+     and it is not blocked by the things that block the other two routes nearly as often. */
+  function beaconLead() {
+    if (!S.sendFailed || !S.lead || !navigator.sendBeacon) return;
+    try {
+      var fd = new FormData();
+      fd.append('access_key', WEB3FORMS_KEY);
+      fd.append('subject', 'RECOVERED LEAD (page closed before it sent): ' +
+        (S.flow || 'quote') + ' · ' + vehicleName());
+      fd.append('from_name', 'KITH website instant quote');
+      var d = leadPayload();
+      fd.append('Name', d.name); fd.append('Phone', d.phone);
+      if (d.email) fd.append('email', d.email);
+      fd.append('Registration', d.reg || '-');
+      fd.append('Service', d.service);
+      fd.append('Note', 'The funnel could not deliver this lead while the customer was on the ' +
+        'page. Sent on exit. They were shown their price.');
+      navigator.sendBeacon('https://api.web3forms.com/submit', fd);
+    } catch (e) {}
+  }
+  window.addEventListener('pagehide', beaconLead);
 
   function sendFailedHTML() {
     return 'That didn’t send. Please <a href="tel:' + PHONE_TEL + '">call ' + PHONE + '</a> or <a href="' +
@@ -4169,6 +4428,8 @@
   root.addEventListener('click', function (e) {
     var el = e.target.closest ? e.target.closest('[data-act]') : null;
     if (!el || !root.contains(el)) return;
+    // A button we are holding shut sends them to the question instead of doing nothing.
+    if (el.getAttribute('aria-disabled') === 'true') { e.preventDefault(); nudgeNeed(el); return; }
     var a = el.dataset.act, v = el.dataset.v;
     if (a === 'flow') {
       /* Switching service starts that service's funnel clean.
@@ -4204,15 +4465,24 @@
       S.qualSent = true; save();
       sendLead().then(function (res) {
         leadLanded(res);
+        /* A failed send used to stop them dead here: the button reset and they were told to
+           ring us instead. They had already given their name, their number, their email and
+           answered three questions, and the one thing they came for - the price - was withheld
+           because OUR plumbing failed. Logan hit it himself on 8 Dec 2026.
+
+           It is not a rare case either. The two live routes are web3forms and a Supabase
+           endpoint, and uBlock, Brave, AdGuard and plenty of office and mobile networks block
+           exactly those; the CRM leg cannot cover for them while its keys are empty. So every
+           customer on a blocker was losing the price screen, and the price-first film behind it.
+
+           The price is worked out on this page from the catalogue. Nothing about showing it
+           depends on the send. So they always go through now, and the failure is handled as
+           ours: flagged for the estimate screen, retried in the background, and beaconed on the
+           way out. The booking confirm further down still refuses to lie - "you are booked in"
+           is a promise about the workshop's diary, not a number we already know. */
         if (!leadDelivered(res)) {
-          /* If the net already got the lead to the desk, a failure here costs the answers, not
-             the customer - so the price is shown anyway rather than holding them on an error
-             about a send they cannot see and did not ask for. */
-          if (S.netSent) { if ((S.qual || {}).care === 'price') { toFilm('price'); return; } go('estimate'); return; }
-          S.qualSent = false; save();
-          qb.disabled = false; qb.textContent = 'Show me my price';
-          if (qerr) { qerr.innerHTML = sendFailedHTML(); qerr.hidden = false; }
-          return;
+          S.sendFailed = true; save();
+          retryLead();
         }
         /* They told us price matters more than how long it lasts. Sending that customer a
            range first invites them to shop it; sending them the argument first is the only
@@ -4515,7 +4785,48 @@
     var f = $('.kq-reg'); if (f && reg) { f.requestSubmit ? f.requestSubmit() : f.querySelector('button[type=submit]').click(); }
   });
 
-  fetch(root.dataset.catalogue || '/quote-catalogue.json').then(function (r) { return r.json(); }).then(function (c) {
+  /* A fetch with no timeout can stall forever, and a stalled fetch never rejects - so the catch
+     below never ran and the funnel sat on "Loading..." for as long as the customer was willing
+     to look at it. That is what in-app browsers (Instagram, Facebook) do on a weak signal, and
+     it is exactly where our ad traffic lands. Logan, 13 Dec 2026, watching it hang.
+
+     So: give up on a stalled attempt, try again, and if the catalogue genuinely cannot be had,
+     fall through to the catch and show the phone number. Five seconds first - long enough for a
+     slow connection, short enough that nobody is still staring at it - then eight. Worst case
+     the phone number is on screen inside fourteen seconds instead of never. */
+  function getCatalogue(url) {
+    var MAX = 2;
+    return new Promise(function (resolve, reject) {
+      var n = 0;
+      (function go() {
+        n++;
+        var ctrl = window.AbortController ? new AbortController() : null;
+        var done = false;
+        var timer = setTimeout(function () {
+          if (done) return;
+          if (ctrl) ctrl.abort();            /* rejects the fetch, so the handler below runs */
+          else { done = true; retry(new Error('timeout')); }
+        }, n === 1 ? 5000 : 8000);
+        function retry(err) {
+          clearTimeout(timer);
+          if (n < MAX) setTimeout(go, 500 * n);
+          else reject(err);
+        }
+        fetch(url, ctrl ? { signal: ctrl.signal, cache: 'default' } : undefined)
+          .then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          })
+          .then(function (c) {
+            if (done) return;
+            done = true; clearTimeout(timer); resolve(c);
+          })
+          .catch(function (e) { if (!done) { done = true; retry(e); } });
+      })();
+    });
+  }
+
+  getCatalogue(root.dataset.catalogue || '/quote-catalogue.json').then(function (c) {
     C = c; load();
     var pf = root.dataset.flow, pj = root.dataset.job;
     /* A page that declares a flow starts that flow.
