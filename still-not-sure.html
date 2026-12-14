@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Still think you&rsquo;re being overcharged? | KITH Cars, Hackbridge</title>
+<meta name="description" content="What a cheap bodywork repair actually costs you the second time. And a two-year workmanship warranty if you book with us. Hackbridge SM6.">
+<!-- noindex for the same reason as why-our-price: this page only makes sense to somebody who
+     has just been given a figure and told us it was more than they expected. Landing on it cold
+     from a search reads as a shop arguing with nobody. -->
+<meta name="robots" content="noindex,follow">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
+<style>
+:root{
+  --ink:#0a0a0b; --ink-2:#17171a; --yellow:#ffd400; --red:#e01b24; --red-dark:#b8141c;
+  --green:#25d366; --paper:#fff; --stone:#f4f4f2; --line:#e6e6e3; --muted:#6b6b72;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font:400 16px/1.65 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{
+  max-width:760px;margin:0 auto;
+  padding-left:max(18px,env(safe-area-inset-left,0px));
+  padding-right:max(18px,env(safe-area-inset-right,0px));
+}
+section{padding-block:clamp(34px,5vw,56px)}
+h1,h2,h3{letter-spacing:-.02em;line-height:1.1;margin:0 0 .5em;text-wrap:balance}
+h1{font-size:clamp(28px,5.4vw,42px);font-weight:900}
+h2{font-size:clamp(21px,3.4vw,27px);font-weight:900;margin-top:0}
+p{margin:0 0 1rem}
+a{color:inherit}
+
+.hd{background:var(--ink);color:#fff}
+.hd-in{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-block:14px}
+.logo{font-weight:900;letter-spacing:-.03em;font-size:19px;text-decoration:none;color:#fff}
+.logo i{color:var(--yellow);font-style:normal}
+.hd-wa{display:inline-flex;align-items:center;gap:7px;font-weight:800;font-size:15px;text-decoration:none;color:#fff}
+.hd-wa svg{width:19px;height:19px;flex:none;fill:var(--green)}
+
+.top{background:var(--ink);color:#fff;padding-block:clamp(26px,4.5vw,46px)}
+.top h1{color:#fff}
+.top p{color:rgba(255,255,255,.82);max-width:58ch}
+.eyebrow{font-size:11.5px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;
+  color:var(--yellow);margin:0 0 12px}
+
+/* ---- the sequence ----
+   Numbered because it is a sequence, not a list of grievances: each step is caused by the one
+   above it, and that is the whole argument. */
+.seq{list-style:none;counter-reset:s;margin:0;padding:0;display:grid;gap:2px}
+/* The number, the heading and the body are three boxes, so the column they each sit in is
+   stated. Left to flow they filled a two-column grid in reading order and dropped the body
+   text into the 30px number column, one character per line. */
+.seq li{counter-increment:s;display:grid;grid-template-columns:30px minmax(0,1fr);
+  column-gap:14px;padding:15px 0;border-top:1px solid var(--line)}
+.seq li:first-child{border-top:0}
+.seq li:before{content:counter(s);grid-column:1;grid-row:1 / span 2;
+  display:flex;align-items:center;justify-content:center;
+  width:30px;height:30px;border-radius:50%;background:var(--stone);
+  font-weight:900;font-size:14px;color:var(--muted)}
+.seq b{grid-column:2;display:block;font-size:16.5px;margin-bottom:2px;align-self:center}
+.seq span{grid-column:2;font-size:15px;line-height:1.55;color:#36363c}
+.seq li:last-child:before{background:var(--red);color:#fff}
+
+/* ---- the offer ---- */
+.offer{background:var(--ink-2);color:#fff;border-radius:18px;
+  padding:clamp(24px,4vw,36px);margin-top:8px}
+.offer h2{color:#fff}
+.offer p{color:rgba(255,255,255,.82)}
+.offer .num{display:flex;align-items:baseline;gap:12px;margin:0 0 6px}
+.offer .num b{font-size:clamp(44px,9vw,68px);font-weight:900;letter-spacing:-.04em;
+  line-height:1;color:var(--yellow)}
+.offer .num span{font-size:16px;font-weight:800}
+.offer .was{font-size:14.5px;color:rgba(255,255,255,.62);margin:0 0 18px}
+.offer .was s{opacity:.75}
+.code{display:inline-flex;align-items:center;gap:10px;margin:4px 0 0;padding:11px 16px;
+  border-radius:11px;border:1.5px dashed rgba(255,212,0,.5);background:rgba(255,212,0,.08)}
+.code small{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+  color:rgba(255,255,255,.7)}
+.code b{font-size:18px;font-weight:900;letter-spacing:.04em;color:var(--yellow)}
+
+/* ---- what it does and does not cover. Both halves, deliberately. ---- */
+.cov{display:grid;gap:14px;margin-top:18px}
+@media(min-width:680px){.cov{grid-template-columns:1fr 1fr}}
+.cov div{border:1px solid var(--line);border-radius:14px;padding:18px 20px 8px}
+.cov .kind{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);margin:0 0 10px}
+.cov ul{margin:0;padding-left:18px}
+.cov li{margin:0 0 .5rem;font-size:14.5px;line-height:1.55}
+.cov .no{background:var(--stone)}
+
+.close{background:var(--stone);border-radius:16px;padding:clamp(22px,3.5vw,32px);margin-top:8px}
+.btns{display:grid;gap:11px;margin:18px 0 0}
+@media(min-width:560px){.btns{grid-template-columns:1fr 1fr}}
+.btn{
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  min-height:56px;padding:14px 18px;border-radius:12px;border:2px solid transparent;
+  font-weight:800;font-size:16px;text-decoration:none;cursor:pointer;line-height:1.3;
+}
+.btn-main{background:var(--red);border-color:var(--red);color:#fff}
+.btn-main:hover{background:var(--red-dark);border-color:var(--red-dark)}
+.btn-wa{background:var(--green);border-color:var(--green);color:#06301a}
+.back{display:inline-block;margin-top:16px;font-size:14px;opacity:.75}
+.foot{background:var(--ink);color:rgba(255,255,255,.7);font-size:13.5px}
+.foot a{color:#fff}
+.foot .wrap{padding-block:26px}
+.small{font-size:13.5px;color:var(--muted)}
+.rule{border:0;border-top:1px solid var(--line);margin:0}
+</style>
+</head>
+<body>
+
+<header class="hd">
+  <div class="wrap hd-in">
+    <a class="logo" href="/">KITH <i>CARS</i></a>
+    <a class="hd-wa" href="https://wa.me/447923688259">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15l-1.3 4.7 4.8-1.3A10 10 0 1 0 12 2zm5.8 14.2c-.2.7-1.2 1.3-1.9 1.4-.5.1-1.1.1-1.8-.1a14 14 0 0 1-6.5-5.7c-.5-.8-.8-1.7-.8-2.5 0-.9.4-1.6.9-2 .2-.2.4-.2.6-.2h.4c.2 0 .4 0 .6.4l.8 2c.1.2 0 .4-.1.5l-.4.5c-.1.2-.3.3-.1.6.5.9 1.1 1.6 1.9 2.2.3.2.5.2.7 0l.7-.8c.2-.2.3-.2.5-.1l1.9.9c.2.1.4.2.4.3.1.2.1.6 0 1z"/></svg>
+      07923 688259
+    </a>
+  </div>
+</header>
+
+<section class="top">
+  <div class="wrap">
+    <p class="eyebrow">Still not satisfied</p>
+    <h1>Buy cheap, pay twice.</h1>
+    <p>That is not us being clever. It is the order things actually happen in, and we see the
+      second half of it every week &mdash; cars coming to us to have somebody else&rsquo;s cheap
+      repair taken off and done again. You pay once for the cheap one and once for the real one.</p>
+    <p>So here is the honest version, and then an offer that puts our money where this page is.</p>
+  </div>
+</section>
+
+<!-- ==========================================================================================
+     THE SECOND FILM GOES HERE WHEN LOGAN HAS RECORDED IT.
+
+     Drop the file in at /video/still-not-sure.mp4 with a poster at
+     /video/still-not-sure-poster.jpg, then uncomment the block below and delete this comment.
+     The written argument underneath stays either way — it is the same argument, and on a page
+     that exists to rebuild trust, a video that will not load is worse than no video.
+
+     Script, about 50 seconds, same framing as the first film:
+
+       "Alright. You think you're being overcharged. Fair enough — let me give you the other
+        side of it and then you decide. Because when somebody else messes up your repair, you
+        end up booked in with us anyway. I'd rather you skipped that part.
+
+        The cheaper quote isn't a cheaper price for the same work. It's a different job. It's
+        filler where the panel should be straightened, and it's paint in a driveway instead of
+        a booth. It looks the same the day you get it back. That's the problem — it's supposed
+        to.
+
+        Six months in the edge starts lifting. A year in the colour has gone off against the
+        panel next to it. And then you're paying somebody to strip it and do it properly, which
+        is the price you were quoted in the first place, plus what you already spent.
+
+        Now — I'm not going to tell you we're cheap. We're about forty per cent under a main
+        dealer and we're dearer than the bloke in the lock-up, and we're fine with that.
+
+        What I'll do is this. We give twelve months on our workmanship as standard. Book this
+        job with us and I'll make it twenty-four. Two years. If our paint lifts, blisters or
+        goes off colour in that time, bring it back and we put it right, and you don't pay for
+        it. That's not a term I'd offer on a job I wasn't sure of.
+
+        And if you still want the cheap one — go and get it. We'll be here."
+     ========================================================================================== -->
+
+<section>
+  <div class="wrap">
+    <h2>What the cheap one actually costs</h2>
+    <ol class="seq">
+      <li><b>Day one, it looks identical.</b><span>That is the whole difficulty with judging
+        bodywork. A filled dent and a straightened one photograph exactly the same, and so does
+        paint sprayed in a driveway and paint baked in a booth. You cannot tell by looking, which
+        is why the price is the only thing left to compare.</span></li>
+      <li><b>The shortcut is in the part you can&rsquo;t see.</b><span>Cheap means filler where
+        the panel should have been pulled straight, and it means spraying in the open where dust
+        and temperature are whatever the day is doing. We do not do paintless dent removal and we
+        do not do SMART repair &mdash; every dent here is straightened and the panel is then
+        painted properly, in our own booth.</span></li>
+      <li><b>Around six months, the edge lifts.</b><span>Paint that went on over filler, or went
+        on in the wrong conditions, starts letting go at the edge of the repair first. A thin
+        line you notice at the car wash.</span></li>
+      <li><b>Around a year, the colour has gone.</b><span>It has weathered at a different rate
+        to the panel beside it, so now the repair is visible from across the car park &mdash;
+        which is the thing you paid to make go away.</span></li>
+      <li><b>Then you pay again.</b><span>Stripping a bad repair and redoing it costs more than
+        doing it once, because somebody has to undo the first attempt before they start. You have
+        now paid the cheap price and the real price.</span></li>
+    </ol>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="offer">
+      <h2>So we&rsquo;ll double the warranty.</h2>
+      <div class="num"><b>2 years</b><span>on our workmanship</span></div>
+      <p class="was">Standard is <s>12 months</s>. Book this job with us and it is twenty-four.</p>
+      <!-- Logan's own framing, and the sharpest thing on the page: the cheap repair does not
+           end the conversation, it postpones it. He sees these cars booked in every week.
+           Said straight, it reframes the price from "what I'm being charged" to "what I'm
+           going to be charged anyway, later, plus what I wasted getting here". -->
+      <p><b>When somebody else messes up your repair, you end up booked in with us anyway.</b>
+        That is not a threat, it is just what happens &mdash; and it is a worse job by then,
+        because we have to undo theirs before we start. You may as well skip that part.</p>
+      <p>So rather than argue about the price, we will carry the risk: if the work we do fails
+        inside two years, you bring the car back and we put it right. You do not pay for it. We
+        do not charge for a comeback on our own work at twelve months and we are not going to
+        start at twenty-four.</p>
+      <p>That is not a term anybody offers on a job they are unsure of. It is the same reason we
+        quote a span rather than a number &mdash; we would rather be right than cheap.</p>
+      <div class="code"><small>Quote this</small><b id="warranty-code">KITH2YR</b></div>
+    </div>
+
+    <div class="cov">
+      <div>
+        <p class="kind">Covered for two years</p>
+        <ul>
+          <li>Our paint lifting, peeling or blistering</li>
+          <li>Colour going off against the panel next to it</li>
+          <li>The repair itself failing &mdash; filler sinking, a join showing through</li>
+          <li>Anything we did that was not done right the first time</li>
+        </ul>
+      </div>
+      <div class="no">
+        <p class="kind">Not covered &mdash; said plainly</p>
+        <ul>
+          <li>New damage. A fresh scuff is a fresh job</li>
+          <li>Stone chips and road rash picked up after you collect it</li>
+          <li>Rust that was already in the panel and that you asked us to paint over</li>
+          <li>Somebody else&rsquo;s repair, anywhere on the car</li>
+        </ul>
+      </div>
+    </div>
+    <p class="small" style="margin-top:14px">It covers our workmanship, not the car. It stays with
+      the repair rather than with you, so it still stands if you sell the car. Tell us at the
+      counter that you came from this page and we will put the two years on the invoice in
+      writing &mdash; a warranty you cannot produce later is not a warranty.</p>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <hr class="rule">
+    <div class="close" style="margin-top:clamp(22px,3.5vw,32px)">
+      <h2 style="margin-bottom:.3em">And if you still want the cheap one &mdash; go and get it.</h2>
+      <p>We mean that. If the car is going at the end of the month, or the dent genuinely does not
+        bother you that much, the cheap repair is the right answer and we are not going to pretend
+        otherwise. We would rather you came back to us in two years than felt pushed into something
+        tonight.</p>
+      <p>If you want it done once, send us a photo and we will tighten the range into one figure
+        for your panel. The balance is paid when you collect the car, and a courtesy car
+        at &pound;40 a day if you need one while it is with us.</p>
+      <div class="btns">
+        <a class="btn btn-main" href="/scuff-repair-offer.html#book">Book it in with the 2-year warranty</a>
+        <a class="btn btn-wa" id="wa" href="https://wa.me/447923688259">Send a photo on WhatsApp</a>
+      </div>
+      <a class="back" href="/why-our-price.html">&larr; Back to the first video</a>
+      <p class="small" style="margin:18px 0 0">Mon&ndash;Fri 8am&ndash;8pm &middot; Sat 8am&ndash;5pm &middot;
+        Unit 1 Soho Mills, London Road, Hackbridge SM6 7HN &middot; 4.9 from 199 Google reviews</p>
+    </div>
+  </div>
+</section>
+
+<footer class="foot">
+  <div class="wrap">
+    KITH Cars Garage &amp; Bodyshop &middot; Unit 1 Soho Mills, London Road, Hackbridge SM6 7HN &middot;
+    <a href="tel:+442046299469">020 4629 9469</a>
+  </div>
+</footer>
+
+<script>
+/* The WhatsApp link carries the code, so a customer who takes that route instead of the booking
+   one still arrives with the thing they were promised attached. Without it the offer lives only
+   in the customer's memory, and the first person to lose that argument at the counter is us. */
+(function () {
+  'use strict';
+  /* The warranty code carries their registration, the way the £50 code does. Logan, 7 Dec
+     2026: "give it with their reg number."
+
+     A code with your own plate in it is a code that belongs to you, not a coupon anyone could
+     type in off the internet - and at the counter it is the one thing an adviser can search
+     for. Falls back to the plain KITH2YR when there is no plate, because a code still has to
+     be sayable down a phone. */
+  var q = new URLSearchParams(location.search);
+  var reg = (q.get('reg') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+  var code = reg ? 'KITH2YR-' + reg : 'KITH2YR';
+  var el = document.getElementById('warranty-code');
+  if (el) el.textContent = code;
+
+  var job = (q.get('job') || '').slice(0, 90);
+  var wa = document.getElementById('wa');
+  if (!wa) return;
+  wa.href = 'https://wa.me/447923688259?text=' + encodeURIComponent(
+    'Hi KITH - I was on the 2-year warranty page (' + code + ').'
+    + (job ? ' Job: ' + job + '.' : '') + ' Photo of the damage attached. '
+    + 'Can you give me a firm price?');
+})();
+</script>
+<script src="/callbar.js" defer></script>
+</body>
+</html>

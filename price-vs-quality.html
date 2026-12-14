@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>What the cheaper quote leaves out | KITH Cars, Hackbridge</title>
+<meta name="description" content="What separates a cheap bodywork repair from one that lasts: materials, workmanship, what a repair does to the car's history, and who guarantees it. Hackbridge SM6.">
+<meta name="robots" content="noindex,follow">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
+<style>
+:root{
+  --ink:#0a0a0b; --ink-2:#17171a; --yellow:#ffd400; --red:#e01b24; --red-dark:#b8141c;
+  --green:#25d366; --paper:#fff; --stone:#f4f4f2; --line:#e6e6e3; --muted:#6b6b72;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font:400 16px/1.65 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{
+  max-width:760px;margin:0 auto;
+  padding-left:max(18px,env(safe-area-inset-left,0px));
+  padding-right:max(18px,env(safe-area-inset-right,0px));
+}
+section{padding-block:clamp(34px,5vw,56px)}
+h1,h2,h3{letter-spacing:-.02em;line-height:1.1;margin:0 0 .5em;text-wrap:balance}
+h1{font-size:clamp(28px,5.4vw,42px);font-weight:900}
+h2{font-size:clamp(21px,3.4vw,27px);font-weight:900;margin-top:0}
+p{margin:0 0 1rem}
+a{color:inherit}
+
+/* ---- header ---- */
+.hd{background:var(--ink);color:#fff}
+.hd-in{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-block:14px}
+.logo{font-weight:900;letter-spacing:-.03em;font-size:19px;text-decoration:none;color:#fff}
+.logo i{color:var(--yellow);font-style:normal}
+.hd-wa{display:inline-flex;align-items:center;gap:7px;font-weight:800;font-size:15px;text-decoration:none;color:#fff}
+.hd-wa svg{width:19px;height:19px;flex:none;fill:var(--green)}
+
+/* ---- hero ---- */
+.top{background:var(--ink);color:#fff;padding-block:clamp(26px,4.5vw,44px)}
+.top h1{color:#fff}
+.top p{color:rgba(255,255,255,.82);max-width:56ch}
+.yours{
+  display:inline-flex;flex-direction:column;gap:2px;margin:0 0 18px;
+  padding:12px 18px;border-radius:12px;background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.14);
+}
+/* An author display rule beats the UA stylesheet's [hidden]{display:none}, so without this the
+   box renders empty. It matters here more than anywhere: the price-first route arrives with no
+   figure at all by design, so every single visitor would meet a blank "YOUR ESTIMATE" panel. */
+.yours[hidden]{display:none}
+.yours small{font-size:11.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--yellow)}
+.yours b{font-size:clamp(22px,4vw,30px);font-weight:900;letter-spacing:-.02em}
+.yours span{font-size:13.5px;color:rgba(255,255,255,.72)}
+
+/* ---- the film ----
+   Hidden until the file is actually there. The page was written to stand up as the whole
+   argument on its own, so an un-filmed VSL costs it nothing - and the moment the mp4 is
+   uploaded the block appears with no other change. */
+.vsl-film{margin:22px 0 0}
+.vsl-film[hidden]{display:none}
+.vsl-film video{display:block;width:100%;max-width:420px;margin:0 auto;height:auto;
+  max-height:min(68vh,760px);border-radius:16px;background:#000;
+  box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.vsl-cap{margin:10px 0 0;text-align:center;font-size:13px;color:rgba(255,255,255,.55)}
+.vsl-sound{display:block;margin:0 auto 12px;padding:9px 18px;border-radius:999px;border:0;
+  background:var(--yellow);color:var(--ink);font:700 14px/1 inherit;cursor:pointer}
+.vsl-sound[hidden]{display:none}
+
+/* ---- the four pillars ---- */
+.pillar{border-top:1px solid var(--line);padding-top:24px;margin-top:24px}
+.pillar:first-of-type{border-top:0;padding-top:0;margin-top:0}
+.pillar-n{
+  display:inline-flex;align-items:center;justify-content:center;flex:none;
+  width:30px;height:30px;border-radius:999px;background:var(--ink);color:#fff;
+  font-size:14px;font-weight:900;margin:0 0 12px;
+}
+.pillar h2{margin-bottom:.35em}
+.pillar .sub{font-size:14px;color:var(--muted);margin:-.2em 0 1em;font-weight:600}
+.split{display:grid;gap:12px;margin:16px 0 0}
+@media(min-width:620px){.split{grid-template-columns:1fr 1fr}}
+.bit{border:1px solid var(--line);border-radius:12px;padding:16px 17px}
+.bit.them{background:var(--stone)}
+.bit.us{border-color:var(--ink);border-width:2px}
+.bit p:last-child{margin-bottom:0}
+.bit .kind{
+  font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--muted);margin:0 0 7px;
+}
+.bit.us .kind{color:var(--ink)}
+.bit b{font-weight:800}
+
+/* ---- the honest bit ---- */
+.honest{background:var(--ink-2);color:#fff}
+.honest h2{color:#fff}
+.honest p{color:rgba(255,255,255,.78);max-width:60ch}
+.honest b{color:#fff}
+.honest ul{margin:0 0 1rem;padding-left:19px;color:rgba(255,255,255,.78)}
+.honest li{margin:0 0 .45rem}
+
+/* ---- close ---- */
+.close{background:var(--stone);border-radius:16px;padding:clamp(22px,3.5vw,32px)}
+.btns{display:grid;gap:11px;margin:18px 0 0}
+@media(min-width:560px){.btns{grid-template-columns:1fr 1fr}}
+.btn{
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  min-height:56px;padding:14px 18px;border-radius:12px;border:2px solid transparent;
+  font-weight:800;font-size:16px;text-decoration:none;cursor:pointer;line-height:1.3;
+}
+.btn-main{background:var(--red);border-color:var(--red);color:#fff}
+.btn-main:hover{background:var(--red-dark);border-color:var(--red-dark)}
+.btn-wa{background:var(--green);border-color:var(--green);color:#06301a}
+.btn-ghost{background:#fff;border-color:var(--ink);color:var(--ink)}
+.back{display:inline-block;margin-top:16px;font-size:14px;opacity:.75}
+.small{font-size:13.5px;color:var(--muted)}
+
+/* ---- intro proofs ---- */
+.proofs{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:8px}
+.proofs li{position:relative;padding-left:28px;color:rgba(255,255,255,.88);font-size:16.5px}
+.proofs li::before{content:"";position:absolute;left:4px;top:.62em;width:9px;height:9px;
+  border-radius:999px;background:var(--yellow)}
+.proofs b{color:#fff}
+
+/* ---- the named mechanism ---- */
+.mech{border-left:4px solid var(--red);padding:2px 0 2px 20px;margin:0 0 34px}
+.mech-lead{font-size:14px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;
+  color:var(--muted);margin:0 0 8px}
+.mech-big{font-size:clamp(21px,3.4vw,27px);font-weight:900;letter-spacing:-.025em;
+  line-height:1.2;margin:0 0 .6em}
+.mech-big em{font-style:normal;color:var(--red)}
+
+/* ---- the FAQ loop ----
+   Four beats, always in the same order, each one labelled. The repetition is the point: by the
+   second question the reader knows a proof is coming and reads for it. */
+.faq{border-top:1px solid var(--line);padding-top:22px;margin-top:22px}
+.faq:first-of-type{border-top:0;padding-top:0;margin-top:0}
+.faq-q{font-size:clamp(19px,3vw,24px);font-weight:900;letter-spacing:-.02em;margin:0 0 16px}
+.beat{margin:0 0 12px;padding-left:0}
+.beat span{display:block;font-size:11.5px;font-weight:800;letter-spacing:.11em;
+  text-transform:uppercase;margin:0 0 3px}
+.beat.think span{color:var(--muted)}
+.beat.wrong span{color:var(--red)}
+.beat.right span{color:var(--ink)}
+.beat.proof span{color:#8a6d00}
+.beat.proof{background:#fffdf0;border:1px solid #f0e4a8;border-radius:10px;padding:13px 15px;
+  margin-top:14px}
+.beat.think{color:var(--muted)}
+.foot{background:var(--ink);color:rgba(255,255,255,.7);font-size:13.5px}
+.foot a{color:#fff}
+.foot .wrap{padding-block:26px}
+</style>
+</head>
+<body>
+
+<header class="hd">
+  <div class="wrap hd-in">
+    <a class="logo" href="/">KITH <i>CARS</i></a>
+    <a class="hd-wa" href="https://wa.me/447923688259">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15l-1.3 4.7 4.8-1.3A10 10 0 1 0 12 2zm5.8 14.2c-.2.7-1.2 1.3-1.9 1.4-.5.1-1.1.1-1.8-.1a14 14 0 0 1-6.5-5.7c-.5-.8-.8-1.7-.8-2.5 0-.9.4-1.6.9-2 .2-.2.4-.2.6-.2h.4c.2 0 .4 0 .6.4l.8 2c.1.2 0 .4-.1.5l-.4.5c-.1.2-.3.3-.1.6.5.9 1.1 1.6 1.9 2.2.3.2.5.2.7 0l.7-.8c.2-.2.3-.2.5-.1l1.9.9c.2.1.4.2.4.3.1.2.1.6 0 1z"/></svg>
+      07923 688259
+    </a>
+  </div>
+</header>
+
+<section class="top">
+  <div class="wrap">
+    <div class="yours" id="yours" hidden>
+      <small>Your estimate</small>
+      <b id="y-range"></b>
+      <span id="y-job"></span>
+    </div>
+
+    <h1>We&rsquo;re not the cheap option.</h1>
+    <!-- Promise, then pain, then the three proofs, then the plan. Same opening as the film, in
+         the same order, because the page and the film are one argument. -->
+    <p><b>In two minutes you&rsquo;ll know exactly what the cheaper quote leaves out</b> &mdash;
+      and whether you&rsquo;re about to pay twice for the same panel.</p>
+    <ul class="proofs">
+      <li><b>4.9</b> from 199 Google reviews</li>
+      <li><b>12 months</b> on every repair &mdash; and a comeback isn&rsquo;t charged</li>
+      <li>Our own booth, our own painters, in Hackbridge</li>
+    </ul>
+    <p>Four things people ask us about price. Straight answers, and if cheap is what you need
+      we&rsquo;ll say so rather than waste your afternoon.</p>
+
+    <div class="vsl-film" id="film" hidden>
+      <!-- Ships hidden because the cut currently carries no voice track, and offering "tap for
+           sound" on a silent film is a promise it cannot keep. The script sets it visible once
+           it finds an audio track, so dropping a voiced mp4 in its place is the only step. -->
+      <button type="button" class="vsl-sound" id="vsl-sound" hidden>Sound is off &mdash; tap for sound</button>
+      <!-- autoplay + muted + playsinline is the only combination a browser will start on its
+           own. It is armed here but actually started by the observer below, when the film is
+           on screen, so a visitor who never scrolls to it never downloads it. -->
+      <video id="vsl-video" controls playsinline autoplay muted loop preload="none"
+             poster="/video/kith-vsl-poster.jpg"
+             width="720" height="1280"
+             aria-label="Logan from KITH on what separates a cheap repair from one that lasts">
+        <source src="/video/kith-vsl.mp4" type="video/mp4">
+      </video>
+      <p class="vsl-cap" id="vsl-cap">79 seconds, captioned &mdash; the same argument is written out below.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+
+    <!-- The hidden problem, then the name. An unnamed method is a claim; a named one is
+         something a customer can ring up and ask for. -->
+    <div class="mech">
+      <p class="mech-lead">Here&rsquo;s what nobody tells you.</p>
+      <p class="mech-big">A cheap repair isn&rsquo;t a cheaper version of ours.
+        <em>It&rsquo;s a different job.</em></p>
+      <p>They patch the bit you can see. We do the whole panel &mdash; which is why we don&rsquo;t
+        offer SMART repair at all. We call it the <b>Full Panel Method</b>: straighten, bake,
+        blend.</p>
+    </div>
+
+    <!-- Each question answered in the same four beats: what you think, why that is wrong,
+         what is right, and the proof. The proof is the beat that stops it being a claim. -->
+
+    <div class="faq">
+      <p class="faq-q">&ldquo;Why are you more than the bloke down the road?&rdquo;</p>
+      <p class="beat think"><span>You think</span> paint is paint, and we&rsquo;re all doing the same thing.</p>
+      <p class="beat wrong"><span>That&rsquo;s wrong</span> &mdash; materials are the one place cheap can hide.</p>
+      <p class="beat right"><span>What&rsquo;s right</span> Your colour is mixed to the paint code, then tinted to
+        the car&rsquo;s <b>age</b>. A ten-year-old silver isn&rsquo;t the silver that left the
+        factory. Then primer, colour and lacquer, each doing a different job.</p>
+      <p class="beat proof"><span>Proof</span> Thin the lacquer and it looks identical on day one. That&rsquo;s the
+        point &mdash; you can&rsquo;t see it in the car park. It goes flat and chalky about a year
+        later, when the quote you compared is long forgotten.</p>
+    </div>
+
+    <div class="faq">
+      <p class="faq-q">&ldquo;It&rsquo;s a small dent. Why that much?&rdquo;</p>
+      <p class="beat think"><span>You think</span> it&rsquo;s a bit of paint over the top.</p>
+      <p class="beat wrong"><span>That&rsquo;s wrong</span> &mdash; the paint is the last part of the job.</p>
+      <p class="beat right"><span>What&rsquo;s right</span> The dent is pulled straight first. We don&rsquo;t do
+        paintless dent removal, so the panel gets straightened and then painted, and that
+        straightening alone runs <b>&pound;70 to &pound;300 + VAT</b> depending how bad it is
+        &mdash; priced once we&rsquo;ve seen the car, not guessed from a photo.</p>
+      <p class="beat proof"><span>Proof</span> All of that happens before a drop of colour you can see. Then it&rsquo;s
+        baked so it cures hard rather than drying in whatever weather the day gives it, and blended
+        into the panel beside it so your eye can&rsquo;t find the join.</p>
+    </div>
+
+    <div class="faq">
+      <p class="faq-q">&ldquo;Does it matter if it&rsquo;s not perfect?&rdquo;</p>
+      <p class="beat think"><span>You think</span> nobody&rsquo;s going to notice.</p>
+      <p class="beat wrong"><span>That&rsquo;s wrong</span> &mdash; a repair stays with the car.</p>
+      <p class="beat right"><span>What&rsquo;s right</span> Paintwork is one of the first things anyone checks. A
+        trade-in appraisal, a private buyer who knows what to look at, an engineer inspecting it
+        after a later claim &mdash; they all look.</p>
+      <p class="beat proof"><span>Proof</span> Poor repair work is visible, and what it costs comes off what the car
+        is worth. The saving on the repair rarely survives that conversation.</p>
+    </div>
+
+    <div class="faq">
+      <p class="faq-q">&ldquo;What if it goes wrong?&rdquo;</p>
+      <p class="beat think"><span>You think</span> we&rsquo;re all the same when it fails.</p>
+      <p class="beat wrong"><span>That&rsquo;s wrong</span> &mdash; the question is who you go back to.</p>
+      <p class="beat right"><span>What&rsquo;s right</span> Our bodywork carries a <b>12-month workmanship
+        guarantee</b>. If it lifts, flakes or shades it comes back to us, and a comeback
+        isn&rsquo;t charged &mdash; it just needs booking in.</p>
+      <p class="beat proof"><span>Proof</span> We&rsquo;re a unit on London Road in Hackbridge, open 8am&ndash;8pm
+        Monday to Friday and 8am&ndash;5pm Saturday, with 4.9 from 199 Google reviews behind it.
+        The honest question for a cheaper quote isn&rsquo;t whether the work is good &mdash; plenty
+        of it is. It&rsquo;s where you take the car in eight months.</p>
+    </div>
+
+    <p class="small" style="margin:26px 0 0">Straight about what we are: an independent bodyshop.
+      We are <b>not</b> on an insurer approved-repairer panel and not part of a manufacturer
+      scheme. On a non-fault claim you choose your own repairer &mdash; not the insurer &mdash;
+      and we handle those from the first call through to the car going back to you.</p>
+
+  </div>
+</section>
+
+<section class="honest">
+  <div class="wrap">
+    <h2>When cheap is the right call</h2>
+    <p>Plenty of the time it is, and we are not going to pretend otherwise. Go and get the cheap
+      repair if:</p>
+    <ul>
+      <li>You are handing a lease car back and you need a mark gone, not a panel restored.</li>
+      <li>The car is going up for sale in the next month or two.</li>
+      <li>It is a light scuff somewhere that never catches the light, and you simply want it tidied.</li>
+    </ul>
+    <p>Where it stops making sense is the car you are <b>keeping</b>. There the cheaper repair is
+      usually not cheaper, it is just paid in a different order &mdash; once now, and again when the
+      edge goes or the colour drifts and the panel has to be done properly anyway.</p>
+    <p style="margin-bottom:0"><b>Pay once, or pay twice.</b> That is the whole decision, and it is
+      yours to make.</p>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="close">
+      <h2 style="margin-bottom:.3em">Send one photo and we&rsquo;ll give you the exact number.</h2>
+      <p>No figure yet, because we have not seen the car. A photo shows us how deep it goes and
+        which method it needs, so we come back with one price for your panel instead of a range.
+        If a cheaper repair would genuinely do the job you want doing, we will tell you that too.</p>
+      <div class="btns">
+        <a class="btn btn-wa" id="wa" href="https://wa.me/447923688259">Send a photo on WhatsApp</a>
+        <a class="btn btn-main" href="/scuff-repair-offer.html#book">Book it in</a>
+      </div>
+      <div class="btns" style="margin-top:11px;grid-template-columns:1fr">
+        <a class="btn btn-ghost" id="to-second-film" href="/still-not-sure.html">I&rsquo;m still not convinced</a>
+      </div>
+      <a class="back" href="javascript:history.back()">&larr; Back to the quote</a>
+      <p class="small" style="margin:18px 0 0">Mon&ndash;Fri 8am&ndash;8pm &middot; Sat 8am&ndash;5pm &middot;
+        Unit 1 Soho Mills, London Road, Hackbridge SM6 7HN &middot; 4.9 from 199 Google reviews</p>
+    </div>
+  </div>
+</section>
+
+<footer class="foot">
+  <div class="wrap">
+    KITH Cars Garage &amp; Bodyshop &middot; Unit 1 Soho Mills, London Road, Hackbridge SM6 7HN &middot;
+    <a href="tel:+442046299469">020 4629 9469</a>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+  /* The funnel hands the plate, the figure and the job over in the query string. Everything
+     here is decoration: with no parameters, or junk in them, the blocks stay hidden and the
+     page still reads. Values arrive from a URL anyone can edit, so they go in as textContent
+     and never as markup. */
+  var q = new URLSearchParams(location.search);
+  var lo = parseInt(q.get('lo'), 10), hi = parseInt(q.get('hi'), 10);
+  var job = (q.get('job') || '').slice(0, 90);
+
+  function money(n) { return '£' + n.toLocaleString('en-GB'); }
+
+  /* This page normally runs BEFORE a figure has been shown - that is the whole point of the
+     price-first route - but the funnel can also arrive here with one, so show it if it came. */
+  if (lo > 0 && hi >= lo && hi < 100000) {
+    document.getElementById('y-range').textContent = lo === hi ? money(lo) : money(lo) + ' – ' + money(hi);
+    if (job) document.getElementById('y-job').textContent = job;
+    document.getElementById('yours').hidden = false;
+  }
+
+  /* Carry the whole query onto the second film. Same customer, same car, and the page they
+     land on builds their warranty code from the plate - dropping it here would hand them a
+     generic code one click after we had a personal one. */
+  var onwards = document.getElementById('to-second-film');
+  if (onwards && location.search) {
+    onwards.setAttribute('href', '/still-not-sure.html' + location.search);
+  }
+
+  /* Put the job into the WhatsApp message so Logan is not asking what it is about. */
+  var wa = document.getElementById('wa');
+  if (wa) {
+    var msg = 'Hi KITH, I came through your website' + (job ? ' about ' + job : '') +
+              '. Sending a photo for an exact price.';
+    wa.href = 'https://wa.me/447923688259?text=' + encodeURIComponent(msg);
+  }
+
+  /* ---------- the film ----------
+     The block ships hidden and is only revealed once the browser confirms it has actual video
+     to play. Until the mp4 is uploaded this page is the written argument and nothing on it is
+     broken; afterwards the player appears on its own. */
+  var film = document.getElementById('film');
+  var v = document.getElementById('vsl-video');
+  if (film && v) {
+    v.addEventListener('loadedmetadata', function () { film.hidden = false; }, { once: true });
+    v.addEventListener('error', function () { film.hidden = true; });
+    try { v.load(); } catch (e) {}
+
+    /* Play it when it is actually on screen, and stop when it is not. Autoplay on load would
+       pull the whole file for someone who scrolls past, and a film talking to itself below the
+       fold is just noise on their data. Where IntersectionObserver is missing, the autoplay
+       attribute still does the plain thing. */
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting) {
+            var pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
+          } else if (!v.paused) {
+            v.pause();
+          }
+        });
+      }, { threshold: 0.4 });
+      io.observe(v);
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden && !v.paused) v.pause();
+    });
+  }
+
+  /* The sound prompt only earns its place once there is sound. Chromium counts decoded audio
+     bytes, Firefox answers mozHasAudio, and audioTracks covers the rest; none of them can be
+     trusted before the file has actually started decoding, so this runs on first play and the
+     prompt simply stays hidden on a silent cut. */
+  function hasAudio(v) {
+    if (typeof v.mozHasAudio === 'boolean') return v.mozHasAudio;
+    if (v.audioTracks && typeof v.audioTracks.length === 'number') return v.audioTracks.length > 0;
+    if (typeof v.webkitAudioDecodedByteCount === 'number') return v.webkitAudioDecodedByteCount > 0;
+    return false;   // unknown: say nothing rather than promise sound we may not have
+  }
+
+  /* Autoplay is only ever allowed muted, so sound is one deliberate tap. */
+  var b = document.getElementById('vsl-sound');
+  if (v && b) {
+    v.addEventListener('playing', function () {
+      setTimeout(function () { if (hasAudio(v) && v.muted) b.hidden = false; }, 400);
+    });
+    function sound() {
+      v.muted = false;
+      if (v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+      b.hidden = true;
+    }
+    b.addEventListener('click', sound);
+    v.addEventListener('click', function () { if (v.muted) sound(); });
+    v.addEventListener('volumechange', function () { if (!v.muted) b.hidden = true; });
+  }
+})();
+</script>
+</body>
+</html>
