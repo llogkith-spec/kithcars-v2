@@ -198,7 +198,7 @@ a{color:inherit}
       before you decide.</p>
 
     <div class="vsl-film">
-      <video id="vsl-video" controls playsinline autoplay muted preload="none"
+      <video id="vsl-video" controls playsinline autoplay muted preload="metadata"
              poster="/video/kith-vsl-poster.jpg"
              width="720" height="1280"
              aria-label="Logan from KITH on why our price is what it is">
@@ -229,17 +229,18 @@ a{color:inherit}
         <b>That&rsquo;s everything we need.</b>
         <p class="small" id="booked-who" style="margin:6px 0 0">Your details and the job came
           through with your quote, so there is nothing more to fill in.</p>
-        <p class="small" style="margin:6px 0 0">We&rsquo;ll call you to fix a slot &mdash;
+        <p class="small" style="margin:6px 0 0">What you have so far is a range. We&rsquo;ll
+          look at the car, give you the final number, and call you to fix a slot &mdash;
           Mon&ndash;Fri 8am&ndash;8pm, Sat 8am&ndash;5pm.</p>
         <a class="btn btn-wa" id="booked-wa" style="margin-top:10px"
            href="https://wa.me/447923688259">Message us if you want it sooner</a>
       </div>
       <div class="voucher" id="voucher" hidden>
         <div class="code"><small>Quote this</small><b id="voucher-code">KITH50</b></div>
-        <p class="small" style="margin:8px 0 0">Keep it. If you go with the cheaper quote and
-          end up unhappy with the job, bring the car to us and this takes &pound;50 off putting
-          it right. One discount per job &mdash; if the Christmas 20% comes to more, you get
-          that instead.</p>
+        <p class="small" style="margin:8px 0 0">This one is for if you go with the cheaper
+          quote and they make a mess of it. Bring the car to us and the code takes &pound;50 off
+          putting it right. One discount per job &mdash; if the Christmas 20% comes to more, you
+          get that instead.</p>
       </div>
       </div>
     </div>
@@ -411,26 +412,6 @@ a{color:inherit}
 })();
 </script>
 <script>
-/* Autoplay is only allowed muted, so the page starts the film silently and offers the sound as
-   one tap. Once they have taken it - or paused the film themselves - the prompt has done its job
-   and goes. If autoplay is refused anyway (some phones, data saver, reduced motion), the controls
-   are still there and the poster frame is what they see, which is the old behaviour. */
-(function () {
-  /* The prompt button is gone (Logan, 14 Dec 2026). The autoplay call used to sit behind a
-     guard on that button, so deleting the markup alone would have stopped the film playing -
-     it is unconditional now. Sound is the player's own speaker icon, or a tap on the picture. */
-  var v = document.getElementById('vsl-video');
-  if (!v) return;
-  v.addEventListener('click', function () {
-    if (!v.muted) return;
-    v.muted = false;
-    if (v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
-  });
-  var go = v.play();
-  if (go && go.catch) go.catch(function () {});
-})();
-</script>
-<script>
 (function () {
   var q = new URLSearchParams(location.search);
   var reg = (q.get('reg') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
@@ -438,10 +419,18 @@ a{color:inherit}
   var el = document.getElementById('voucher-code');
   if (el) el.textContent = code;
   var btn = document.getElementById('voucher-btn'), box = document.getElementById('voucher');
+  function drop(b) {
+    if (!b) return;
+    var p = b.parentNode;
+    if (p && p.className && String(p.className).indexOf('btns') > -1
+        && p.querySelectorAll('button,a').length === 1) p.style.display = 'none';
+    else b.style.display = 'none';
+  }
   if (btn && box) btn.addEventListener('click', function () {
     box.hidden = false;
     btn.textContent = 'That code is yours \u2014 quote it when you book';
     btn.disabled = true;
+    drop(document.getElementById('book-btn'));   /* one choice, not two */
     if (window.track) window.track('voucher_claimed', { code: code });
   });
 })();
@@ -474,12 +463,64 @@ a{color:inherit}
       'Hi KITH - I watched the video and I want to book it in.'
       + (reg ? ' Reg: ' + reg + '.' : '') + ' Can you fit me in this week?');
   }
+  function drop(b) {
+    if (!b) return;
+    var p = b.parentNode;
+    if (p && p.className && String(p.className).indexOf('btns') > -1
+        && p.querySelectorAll('button,a').length === 1) p.style.display = 'none';
+    else b.style.display = 'none';
+  }
   btn.addEventListener('click', function () {
     if (box) box.hidden = false;
     btn.textContent = 'Booked \u2014 we\u2019ll call you';
     btn.disabled = true;
+    drop(document.getElementById('voucher-btn'));   /* one choice, not two */
     if (window.track) window.track('vsl_book_request', { reg: (lead.reg || '') });
   });
+})();
+</script>
+<script>
+/* Sound. No browser will start a film with the sound on by itself - the rule is the same on
+   every phone and desktop, and there is no flag or setting on our side that changes it. So:
+   ask for sound first, and if the browser refuses, start it muted and turn the sound on at the
+   very first touch, tap, key or scroll anywhere on the page - not only on the video. In
+   practice that is the first thing anybody does, so the film is talking within a second of
+   arriving instead of waiting for someone to find the speaker icon.
+   Logan, 14 Dec 2026. */
+(function () {
+  var v = document.getElementById('vsl-video');
+  if (!v) return;
+  var EVT = ['pointerdown', 'touchstart', 'keydown', 'wheel', 'scroll'];
+  function sound() {
+    if (!v.muted) return;
+    v.muted = false;
+    v.volume = 1;
+    var p = v.play(); if (p && p.catch) p.catch(function () { v.muted = true; });
+    /* If that first touch landed on the picture, the player's own control takes it as
+       play/pause and stops the film a moment later. They touched it to hear it, not to
+       stop it, so put it back - once, and only on that first touch. */
+    setTimeout(function () {
+      if (!v.muted && v.paused) { var r = v.play(); if (r && r.catch) r.catch(function () {}); }
+    }, 90);
+  }
+  function arm() {
+    EVT.forEach(function (e) {
+      addEventListener(e, sound, { once: true, passive: true, capture: true });
+    });
+  }
+  /* Ask for sound outright first. Desktop Chrome often allows it on a site somebody uses;
+     everywhere else this rejects and we fall through to muted. */
+  v.muted = false;
+  var go = v.play();
+  if (go && go.catch) {
+    go.catch(function () {
+      v.muted = true;
+      var p2 = v.play(); if (p2 && p2.catch) p2.catch(function () {});
+      arm();
+    });
+  } else {
+    arm();
+  }
 })();
 </script>
 </body>
