@@ -150,6 +150,16 @@ a{color:inherit}
 .foot{background:var(--ink);color:rgba(255,255,255,.7);font-size:13.5px}
 .foot a{color:#fff}
 .foot .wrap{padding-block:26px}
+.btn-voucher{background:var(--yel,#ffd400);color:#0a0a0b;border:0;cursor:pointer;font:inherit;font-weight:800}
+.btn-voucher:hover{filter:brightness(1.06)}
+.voucher{margin-top:12px;padding:14px;border-radius:14px;background:rgba(255,212,0,.08);border:1px solid rgba(255,212,0,.35);text-align:center}
+.voucher .code{display:inline-flex;align-items:center;gap:12px;padding:10px 18px;border-radius:999px;background:#0a0a0b;max-width:100%;flex-wrap:nowrap}
+.voucher .code b{white-space:nowrap}
+.voucher .code small{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:.7}
+
+.voucher .code b{font-size:17px;font-weight:900;letter-spacing:.04em;color:var(--yel,#ffd400)}
+.booked{margin-top:12px;padding:14px;border-radius:14px;background:rgba(37,211,102,.10);border:1px solid rgba(37,211,102,.4)}
+.booked b{display:block;font-size:17px}
 </style>
 </head>
 <body>
@@ -189,7 +199,6 @@ a{color:inherit}
       <!-- Ships hidden because the cut currently carries no voice track, and offering "tap for
            sound" on a silent film is a promise it cannot keep. The script sets it visible once
            it finds an audio track, so dropping a voiced mp4 in its place is the only step. -->
-      <button type="button" class="vsl-sound" id="vsl-sound" hidden>Sound is off &mdash; tap for sound</button>
       <!-- autoplay + muted + playsinline is the only combination a browser will start on its
            own. It is armed here but actually started by the observer below, when the film is
            on screen, so a visitor who never scrolls to it never downloads it. -->
@@ -303,11 +312,39 @@ a{color:inherit}
       <p>No figure yet, because we have not seen the car. A photo shows us how deep it goes and
         which method it needs, so we come back with one price for your panel instead of a range.
         If a cheaper repair would genuinely do the job you want doing, we will tell you that too.</p>
-      <div class="btns">
-        <a class="btn btn-wa" id="wa" href="https://wa.me/447923688259">Send a photo on WhatsApp</a>
-        <a class="btn btn-main" href="/scuff-repair-offer.html#book">Book it in</a>
+      <div class="btns" style="grid-template-columns:1fr">
+        <button type="button" class="btn btn-main" id="book-btn">Just book me in &mdash; save me the headache</button>
       </div>
+      <!-- The voucher the film promises. The code carries their plate, the same way the
+           warranty code does, so it is theirs rather than a coupon off the internet. One
+           discount per job is the standing rule, so it says so rather than implying it
+           stacks on the Christmas 20%. Logan, 14 Dec 2026. -->
       <div class="btns" style="margin-top:11px;grid-template-columns:1fr">
+        <button type="button" class="btn btn-voucher" id="voucher-btn">Claim my &pound;50 voucher &mdash; for when I come back</button>
+      </div>
+      <!-- They gave their name, number and the job in the funnel, and the lead was sent before
+           they were routed here. So "book me in" must not send them to a form to type it all
+           again - it confirms what we already hold. If they arrived without going through the
+           funnel there is nothing to confirm, so that case still goes to the booking page.
+           Logan, 14 Dec 2026. -->
+      <div class="booked" id="booked" hidden>
+        <b>That&rsquo;s everything we need.</b>
+        <p class="small" id="booked-who" style="margin:6px 0 0">Your details and the job came
+          through with your quote, so there is nothing more to fill in.</p>
+        <p class="small" style="margin:6px 0 0">We&rsquo;ll call you to fix a slot &mdash;
+          Mon&ndash;Fri 8am&ndash;8pm, Sat 8am&ndash;5pm.</p>
+        <a class="btn btn-wa" id="booked-wa" style="margin-top:10px"
+           href="https://wa.me/447923688259">Message us if you want it sooner</a>
+      </div>
+      <div class="voucher" id="voucher" hidden>
+        <div class="code"><small>Quote this</small><b id="voucher-code">KITH50</b></div>
+        <p class="small" style="margin:8px 0 0">Keep it. If you go with the cheaper quote and
+          end up unhappy with the job, bring the car to us and this takes &pound;50 off putting
+          it right. One discount per job &mdash; if the Christmas 20% comes to more, you get
+          that instead.</p>
+      </div>
+      <div class="btns" style="margin-top:11px">
+        <a class="btn btn-wa" id="wa" href="https://wa.me/447923688259">Send a photo on WhatsApp</a>
         <a class="btn btn-ghost" id="to-second-film" href="/still-not-sure.html">I&rsquo;m still not convinced</a>
       </div>
       <a class="back" href="javascript:history.back()">&larr; Back to the quote</a>
@@ -405,21 +442,71 @@ a{color:inherit}
     return false;   // unknown: say nothing rather than promise sound we may not have
   }
 
-  /* Autoplay is only ever allowed muted, so sound is one deliberate tap. */
-  var b = document.getElementById('vsl-sound');
-  if (v && b) {
-    v.addEventListener('playing', function () {
-      setTimeout(function () { if (hasAudio(v) && v.muted) b.hidden = false; }, 400);
-    });
-    function sound() {
+  /* The prompt button is gone (Logan, 14 Dec 2026). Autoplay is still only ever allowed
+     muted, so sound stays one tap away - either the player's own speaker icon, which is
+     there because the video carries controls, or a tap on the picture itself. */
+  if (v) {
+    v.addEventListener('click', function () {
+      if (!v.muted) return;
       v.muted = false;
       if (v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
-      b.hidden = true;
-    }
-    b.addEventListener('click', sound);
-    v.addEventListener('click', function () { if (v.muted) sound(); });
-    v.addEventListener('volumechange', function () { if (!v.muted) b.hidden = true; });
+    });
   }
+})();
+</script>
+<script>
+/* The voucher code carries their registration, the same as the warranty code on the second
+   film. A code with their own plate in it belongs to them, and it is the thing an adviser can
+   search for at the counter. Falls back to a plain KITH50 when no plate came through. */
+(function () {
+  var q = new URLSearchParams(location.search);
+  var reg = (q.get('reg') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+  var code = reg ? 'KITH50-' + reg : 'KITH50';
+  var el = document.getElementById('voucher-code');
+  if (el) el.textContent = code;
+  var btn = document.getElementById('voucher-btn'), box = document.getElementById('voucher');
+  if (btn && box) btn.addEventListener('click', function () {
+    box.hidden = false;
+    btn.textContent = 'That code is yours \u2014 quote it when you book';
+    btn.disabled = true;
+    if (window.track) window.track('voucher_claimed', { code: code });
+  });
+})();
+</script>
+<script>
+/* "Book me in" confirms rather than re-asks. The funnel saves its state under kq2 and sends
+   the lead before routing here, so by this point we already hold their name, number and the
+   job. Read it, say so, and name them. No funnel state means a direct visit with nothing on
+   file, and that one still goes to the booking page - confirming details we do not have
+   would be a lie. */
+(function () {
+  var btn = document.getElementById('book-btn'), box = document.getElementById('booked');
+  if (!btn) return;
+  var lead = {};
+  try { lead = (JSON.parse(sessionStorage.getItem('kq2') || '{}') || {}).lead || {}; } catch (e) {}
+  var name = (lead.name || '').trim().split(' ')[0];
+  var phone = (lead.phone || '').trim();
+  if (!lead.name || !phone) {
+    btn.addEventListener('click', function () { location.href = '/scuff-repair-offer.html#book'; });
+    return;
+  }
+  var who = document.getElementById('booked-who');
+  if (who) who.textContent = (name ? name + ', your' : 'Your') + ' details and the job came '
+    + 'through with your quote, so there is nothing more to fill in. We have you on ' + phone + '.';
+  var wa = document.getElementById('booked-wa');
+  if (wa) {
+    var q = new URLSearchParams(location.search);
+    var reg = (q.get('reg') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    wa.href = 'https://wa.me/447923688259?text=' + encodeURIComponent(
+      'Hi KITH - I watched the video and I want to book it in.'
+      + (reg ? ' Reg: ' + reg + '.' : '') + ' Can you fit me in this week?');
+  }
+  btn.addEventListener('click', function () {
+    if (box) box.hidden = false;
+    btn.textContent = 'Booked \u2014 we\u2019ll call you';
+    btn.disabled = true;
+    if (window.track) window.track('vsl_book_request', { reg: (lead.reg || '') });
+  });
 })();
 </script>
 </body>

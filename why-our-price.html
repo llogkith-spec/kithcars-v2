@@ -46,6 +46,9 @@ a{color:inherit}
   padding:12px 18px;border-radius:12px;background:rgba(255,255,255,.07);
   border:1px solid rgba(255,255,255,.14);
 }
+/* An author display rule beats the UA stylesheet's [hidden]{display:none}, so without this the
+   box renders empty for anyone who lands here without a figure in the query string. */
+.yours[hidden]{display:none}
 .yours small{font-size:11.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--yellow)}
 .yours b{font-size:clamp(22px,4vw,30px);font-weight:900;letter-spacing:-.02em}
 .yours span{font-size:13.5px;color:rgba(255,255,255,.72)}
@@ -149,6 +152,16 @@ a{color:inherit}
 @media (prefers-reduced-motion:reduce){
   
 }
+.btn-voucher{background:var(--yel,#ffd400);color:#0a0a0b;border:0;cursor:pointer;font:inherit;font-weight:800}
+.btn-voucher:hover{filter:brightness(1.06)}
+.voucher{margin-top:12px;padding:14px;border-radius:14px;background:rgba(255,212,0,.08);border:1px solid rgba(255,212,0,.35);text-align:center}
+.voucher .code{display:inline-flex;align-items:center;gap:12px;padding:10px 18px;border-radius:999px;background:#0a0a0b;max-width:100%;flex-wrap:nowrap}
+.voucher .code b{white-space:nowrap}
+.voucher .code small{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:.7}
+
+.voucher .code b{font-size:17px;font-weight:900;letter-spacing:.04em;color:var(--yel,#ffd400)}
+.booked{margin-top:12px;padding:14px;border-radius:14px;background:rgba(37,211,102,.10);border:1px solid rgba(37,211,102,.4)}
+.booked b{display:block;font-size:17px}
 </style>
 </head>
 <body>
@@ -185,16 +198,15 @@ a{color:inherit}
       before you decide.</p>
 
     <div class="vsl-film">
-      <button type="button" class="vsl-sound" id="vsl-sound">Sound is off &mdash; tap for sound</button>
-      <video id="vsl-video" controls playsinline autoplay muted preload="metadata"
-             poster="/video/why-our-price-poster.jpg"
-             width="1080" height="1920"
+      <video id="vsl-video" controls playsinline autoplay muted preload="none"
+             poster="/video/kith-vsl-poster.jpg"
+             width="720" height="1280"
              aria-label="Logan from KITH on why our price is what it is">
-        <source src="/video/why-our-price.mp4" type="video/mp4">
+        <source src="/video/kith-vsl.mp4" type="video/mp4">
         <p class="vsl-fallback">Your browser can&rsquo;t play this video. The same argument is written
           out below &mdash; nothing in the film is missing from the page.</p>
       </video>
-      <p class="vsl-cap">63 seconds, and the written version is right below it.</p>
+      <p class="vsl-cap">79 seconds, captioned &mdash; the written version is right below it.</p>
       <!-- Somebody who has watched the film and is convinced should not have to scroll past the
            whole written argument to act on it. The people this page wins are the ones it wins in
            the first minute. -->
@@ -204,8 +216,31 @@ a{color:inherit}
            step of the funnel they came from, carrying their quote; no goes to the second
            argument rather than out of the door. -->
       <div class="vsl-fork">
-        <a class="btn btn-main vsl-book" href="/scuff-repair-offer.html#book">Yes &mdash; I get it, book me in</a>
-        <a class="btn btn-ghost vsl-book" href="/still-not-sure.html">No &mdash; I still think I&rsquo;m being overcharged</a>
+        <button type="button" class="btn btn-main vsl-book" id="book-btn">Just book me in &mdash; save me the headache</button>
+        <!-- The voucher the film promises, with their own plate in the code. One discount per
+             job, so it says so rather than implying it stacks on the Christmas 20%. -->
+        <button type="button" class="btn btn-voucher vsl-book" id="voucher-btn">Claim my &pound;50 voucher &mdash; for when I come back</button>
+      <!-- They gave their name, number and the job in the funnel, and the lead was sent before
+           they were routed here. So "book me in" must not send them to a form to type it all
+           again - it confirms what we already hold. If they arrived without going through the
+           funnel there is nothing to confirm, so that case still goes to the booking page.
+           Logan, 14 Dec 2026. -->
+      <div class="booked" id="booked" hidden>
+        <b>That&rsquo;s everything we need.</b>
+        <p class="small" id="booked-who" style="margin:6px 0 0">Your details and the job came
+          through with your quote, so there is nothing more to fill in.</p>
+        <p class="small" style="margin:6px 0 0">We&rsquo;ll call you to fix a slot &mdash;
+          Mon&ndash;Fri 8am&ndash;8pm, Sat 8am&ndash;5pm.</p>
+        <a class="btn btn-wa" id="booked-wa" style="margin-top:10px"
+           href="https://wa.me/447923688259">Message us if you want it sooner</a>
+      </div>
+      <div class="voucher" id="voucher" hidden>
+        <div class="code"><small>Quote this</small><b id="voucher-code">KITH50</b></div>
+        <p class="small" style="margin:8px 0 0">Keep it. If you go with the cheaper quote and
+          end up unhappy with the job, bring the car to us and this takes &pound;50 off putting
+          it right. One discount per job &mdash; if the Christmas 20% comes to more, you get
+          that instead.</p>
+      </div>
       </div>
     </div>
 
@@ -313,6 +348,14 @@ a{color:inherit}
   var job = (q.get('job') || '').slice(0, 90);
   var why = (q.get('why') || '').slice(0, 20);
 
+  /* Carry the whole query onto the second film. It is the same customer and the same car, and
+     the page they land on builds their warranty code from the plate - losing it here would hand
+     them a generic code one click after we had a personal one. */
+  var onwards = document.getElementById('to-second-film');
+  if (onwards && location.search) {
+    onwards.setAttribute('href', '/still-not-sure.html' + location.search);
+  }
+
   /* Two ways onto this page, and they are not the same conversation.
 
      objection: they have seen a figure and think it is too much. The page argues about the
@@ -373,18 +416,70 @@ a{color:inherit}
    and goes. If autoplay is refused anyway (some phones, data saver, reduced motion), the controls
    are still there and the poster frame is what they see, which is the old behaviour. */
 (function () {
-  var v = document.getElementById('vsl-video'), b = document.getElementById('vsl-sound');
-  if (!v || !b) return;
-  function sound() {
+  /* The prompt button is gone (Logan, 14 Dec 2026). The autoplay call used to sit behind a
+     guard on that button, so deleting the markup alone would have stopped the film playing -
+     it is unconditional now. Sound is the player's own speaker icon, or a tap on the picture. */
+  var v = document.getElementById('vsl-video');
+  if (!v) return;
+  v.addEventListener('click', function () {
+    if (!v.muted) return;
     v.muted = false;
     if (v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
-    b.hidden = true;
-  }
-  b.addEventListener('click', sound);
-  v.addEventListener('click', function () { if (v.muted) sound(); });
-  v.addEventListener('volumechange', function () { if (!v.muted) b.hidden = true; });
+  });
   var go = v.play();
-  if (go && go.catch) go.catch(function () { b.textContent = 'Press play \u2014 63 seconds'; });
+  if (go && go.catch) go.catch(function () {});
+})();
+</script>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var reg = (q.get('reg') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+  var code = reg ? 'KITH50-' + reg : 'KITH50';
+  var el = document.getElementById('voucher-code');
+  if (el) el.textContent = code;
+  var btn = document.getElementById('voucher-btn'), box = document.getElementById('voucher');
+  if (btn && box) btn.addEventListener('click', function () {
+    box.hidden = false;
+    btn.textContent = 'That code is yours \u2014 quote it when you book';
+    btn.disabled = true;
+    if (window.track) window.track('voucher_claimed', { code: code });
+  });
+})();
+</script>
+<script>
+/* "Book me in" confirms rather than re-asks. The funnel saves its state under kq2 and sends
+   the lead before routing here, so by this point we already hold their name, number and the
+   job. Read it, say so, and name them. No funnel state means a direct visit with nothing on
+   file, and that one still goes to the booking page - confirming details we do not have
+   would be a lie. */
+(function () {
+  var btn = document.getElementById('book-btn'), box = document.getElementById('booked');
+  if (!btn) return;
+  var lead = {};
+  try { lead = (JSON.parse(sessionStorage.getItem('kq2') || '{}') || {}).lead || {}; } catch (e) {}
+  var name = (lead.name || '').trim().split(' ')[0];
+  var phone = (lead.phone || '').trim();
+  if (!lead.name || !phone) {
+    btn.addEventListener('click', function () { location.href = '/scuff-repair-offer.html#book'; });
+    return;
+  }
+  var who = document.getElementById('booked-who');
+  if (who) who.textContent = (name ? name + ', your' : 'Your') + ' details and the job came '
+    + 'through with your quote, so there is nothing more to fill in. We have you on ' + phone + '.';
+  var wa = document.getElementById('booked-wa');
+  if (wa) {
+    var q = new URLSearchParams(location.search);
+    var reg = (q.get('reg') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    wa.href = 'https://wa.me/447923688259?text=' + encodeURIComponent(
+      'Hi KITH - I watched the video and I want to book it in.'
+      + (reg ? ' Reg: ' + reg + '.' : '') + ' Can you fit me in this week?');
+  }
+  btn.addEventListener('click', function () {
+    if (box) box.hidden = false;
+    btn.textContent = 'Booked \u2014 we\u2019ll call you';
+    btn.disabled = true;
+    if (window.track) window.track('vsl_book_request', { reg: (lead.reg || '') });
+  });
 })();
 </script>
 </body>
