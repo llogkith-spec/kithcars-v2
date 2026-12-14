@@ -314,6 +314,8 @@ const STEPS=MODE==='staff'?SSTEPS:CSTEPS;
 
 let d={},cur=0,all=false;const NEXTLAST=MODE==='staff'?'See claim form':'Check and send';
 try{d=JSON.parse(localStorage.getItem('kith-claim-c')||'{}')||{};cur=+localStorage.getItem('kith-claim-step')||0;all=localStorage.getItem('kith-claim-mode')==='all'}catch(e){}
+// 14 Dec: Sarah / the KITH Chats page send ?name=&tel=&reg= so the customer types less (fills empty answers only)
+try{const q=new URLSearchParams(location.search);[['name','ownName'],['tel','ownTel'],['reg','reg']].forEach(([k,f])=>{const v=(q.get(k)||'').trim().slice(0,60);if(v&&!d[f])d[f]=k==='reg'?v.toUpperCase().replace(/\s+/g,''):v})}catch(e){}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const vis=q=>!q.show||q.show(d);
