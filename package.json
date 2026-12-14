@@ -1,0 +1,8 @@
+{
+  "name": "kithcars-v2",
+  "private": true,
+  "description": "kithcars.com. The site itself is plain HTML with no build step - this file exists only so the Netlify Functions in netlify/functions can pull in the one package they need.",
+  "dependencies": {
+    "@netlify/blobs": "11.1.12"
+  }
+}

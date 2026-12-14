@@ -1876,16 +1876,15 @@
     ],
     "ends": "2026-12-25T23:59:59+00:00",
     "code": "KITHXMAS20",
-    "_note": "20% off bodywork and accident work for the Christmas campaign, set by Logan on 6 Dec 2026. Ends at midnight at the end of 25 December, so the offer runs through Christmas Day itself and is off on Boxing Day. Logan confirmed the 25th on 6 Dec. One discount per job: the funnel hides the GBP 50 online-booking discount while this is running, which matches the 29 Nov rule that discounts do not stack. 20% beats GBP 50 once a job passes GBP 250. Take the promo out by deleting this block; nothing else needs editing. Starlight headliners run at 15% rather than 20% (Logan, 6 Dec 2026): percent_by_flow holds the exceptions and everything not listed there takes the headline percent. Note 15% of the GBP 300 Starter is GBP 45, which is less than the GBP 50 online-booking discount it replaces, so the Starter tier is the one case where the campaign is worth slightly less than the offer it suppresses; every tier above it is better off. Flagged to Logan 6 Dec, awaiting his call.",
+    "_note": "20% off bodywork, accident and starlight work for the Christmas campaign, set by Logan on 6 Dec 2026 and levelled to 20% across all three on 13 Dec 2026 (starlight had been 15%). Ends at midnight at the end of 25 December, so the offer runs through Christmas Day itself and is off on Boxing Day. One discount per job: the funnel hides the GBP 50 online-booking discount while this is running, which matches the 29 Nov rule that discounts do not stack. At 20% the GBP 300 Starter headliner now saves GBP 60, which beats the GBP 50 it suppresses - at 15% it saved GBP 45 and was the one tier worth less than the offer it replaced. That was flagged on 6 Dec and this resolves it. Take the promo out by deleting this block; nothing else needs editing.",
     "stacks_with_coupon": false,
-    "insurance_work": true,
-    "percent_by_flow": {
-      "starlight": 15
-    }
+    "insurance_work": true
   },
   "photo_upload": {
+    "endpoint": "/api/photo",
+    "public_base": "",
     "bucket": "quote-photos",
-    "_note": "Where photographs attached in the funnel are stored: a public Supabase storage bucket on the same project the lead inbox posts to, with an insert policy for the anon role. Remove this block and the attach box disappears from the funnel and the WhatsApp photo route is all that is offered - which is what it was before, so nothing breaks. Set by Logan's request on 6 Dec 2026."
+    "_note": "Where photographs attached in the funnel are stored. Logan, 14 Dec 2026. 'endpoint' is the site's own photo route, /api/photo, served by netlify/functions/photo.mjs and stored in Netlify Blobs - same domain as the funnel, no second service, and no key in the browser. The function answers with the address it stored the photograph at. Set 'endpoint' to empty to fall back to the older Supabase bucket named below. A Cloudflare Worker doing the same job is kept in cloudflare/photo-upload-worker.js if we ever move it there. Remove this whole block and the attach box disappears from the funnel and the WhatsApp photo route is all that is offered - which is what it was before, so nothing breaks."
   },
   "starlight": {
     "_note": "Starlight headliner packages, fixed prices set by Logan on 6 Dec 2026 (300/500/800/1000 - he said 600 for the second one earlier in the same call and then corrected it to 500). Prices are inc VAT and are the same whatever the car, so this flow produces one figure rather than a range. 'density' drives how thick the stars are drawn in the roof preview and is a picture, not a claim. 'stars' is the real fibre count and is null until Logan gives it: the funnel prints the count only when it is a number, so nothing is claimed that he has not said.",
@@ -1923,7 +1922,7 @@
         "blurb": "Our thickest fit, edge to edge."
       }
     ],
-    "_stars_note": "Signature is 1,000 fibres: Logan's own figure, given 6 Dec 2026 for the van in the gallery video. The other three are scaled off it by the tier densities (1:2:3:4) and are PROVISIONAL - Logan to confirm or correct each one. They print on the package cards and drive the price-per-star line in the upsell, so a wrong figure here is a wrong figure in front of a customer."
+    "_stars_note": "Fibre counts confirmed by Logan, 7 Dec 2026: 250 / 500 / 750 / 1,000. Signature's 1,000 is his own figure from the van in the gallery video; he confirmed the other three. They print on the package cards and drive the price-per-star line in the upsell, so a wrong figure here is a wrong figure in front of a customer."
   },
   "qualify": {
     "_note": "The three compulsory questions between the contact details and the price, set by Logan on 6 Dec 2026: urgency, budget, and price vs quality. The budget bands below are editable - they are asked BEFORE the customer sees a figure, so they are bands to sort leads by and not a claim about what anything costs.",

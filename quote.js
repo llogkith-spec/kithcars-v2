@@ -2976,7 +2976,7 @@
   var SUPA = 'https://mxyrxyhvjndgjqupgstu.supabase.co';
   function photoCfg() {
     var c = C && C.photo_upload;
-    return (c && c.bucket) ? c : null;
+    return (c && (c.endpoint || c.bucket)) ? c : null;
   }
   function photoRef() {
     return (S.lead && S.lead.id) || 'anon-' + (S.reg || 'noreg').replace(/[^a-z0-9]/gi, '');
@@ -3000,16 +3000,47 @@
       img.src = url;
     });
   }
+  /* Where the stored photograph can be read back from, when the worker does not say. Empty
+     unless a public base is configured, because a guessed address is worse than none. */
+  function base(cfg, path) {
+    return cfg.public_base ? cfg.public_base.replace(/\/+$/, '') + '/' + path : null;
+  }
   function uploadPhoto(blob, n) {
     var cfg = photoCfg();
     if (!cfg) return Promise.resolve(null);
     var path = photoRef() + '/' + Date.now().toString(36) + '-' + n + '.jpg';
+    /* Cloudflare, on Logan's instruction (14 Dec 2026). When an endpoint of our own is set in
+       the catalogue the photograph goes there as one plain POST and the worker answers with
+       the address it stored it at. No key is sent from the browser - the worker holds the
+       bucket, so nothing on this page can be used to read or overwrite anybody's photographs.
+       With no endpoint set it falls through to the old storage route below, so the switch is
+       a line of catalogue rather than a release. */
+    if (cfg.endpoint) {
+      return fetch(cfg.endpoint.replace(/\/+$/, '') + '/' + path, {
+        method: 'POST',
+        headers: { 'Content-Type': blob.type || 'image/jpeg' },
+        body: blob
+      }).then(function (r) {
+        if (!r.ok) {
+          return r.text().then(function (body) {
+            throw new Error('upload ' + r.status + ' ' + (body || '').slice(0, 160));
+          }, function () { throw new Error('upload ' + r.status); });
+        }
+        return r.json().then(function (j) {
+          return (j && j.url) || base(cfg, path);
+        }, function () { return base(cfg, path); });
+      });
+    }
     return fetch(SUPA + '/storage/v1/object/' + encodeURIComponent(cfg.bucket) + '/' + path, {
       method: 'POST',
       headers: { apikey: BRAIN_KEY, Authorization: 'Bearer ' + BRAIN_KEY, 'Content-Type': blob.type || 'image/jpeg', 'x-upsert': 'true' },
       body: blob
     }).then(function (r) {
-      if (!r.ok) throw new Error('upload ' + r.status);
+      if (!r.ok) {
+        return r.text().then(function (body) {
+          throw new Error('upload ' + r.status + ' ' + (body || '').slice(0, 160));
+        }, function () { throw new Error('upload ' + r.status); });
+      }
       return SUPA + '/storage/v1/object/public/' + cfg.bucket + '/' + path;
     });
   }
@@ -3081,7 +3112,14 @@
             S.photos = (S.photos || []).concat([url]);
             save();
           })
-          .catch(function () { failed++; });
+          /* Say why in the console. The customer never needs to know, but when uploads stop
+             working the status is the whole diagnosis - 400 means the bucket is not there,
+             403 means it exists but the anon role has no insert policy - and swallowing it
+             left us guessing. Logan hit this live on 14 Dec 2026. */
+          .catch(function (e) {
+            failed++;
+            try { console.warn('[kith] photo upload failed:', (e && e.message) || e); } catch (x) {}
+          });
       })).then(function () {
         if (done) { render(); photoFollowUp(); }
         var box = $('#kq-photos');
