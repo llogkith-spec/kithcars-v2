@@ -524,17 +524,44 @@
     var topShowing = r0.top >= -4 && r0.top < window.innerHeight * 0.5;
     S.step = step; save(); render();
 
-    if (!visible || !topShowing) {
-      if (docked()) return;
+    /* Logan, 14 Dec 2026: "each page on the sales funnel keeps shifting the page - like it
+       doesn't stay in one place."
+       -------------------------------------------------------------------------------------
+       Holding the scroll position was the wrong instrument. It works, but it lets go the
+       instant anybody touches the page - and on a phone the card runs to 1,094px against an
+       844px screen, so touching the page is not optional, they have to scroll to read the
+       question. By the second step the hold has already released and every step after that
+       lands wherever the last one left off. Measured on christmas-bodywork: the card swings
+       between 694px and 1,094px, so the ground moves 400px under them between steps.
+       So each step now starts in the same place: the top of the card, just under the header.
+       That is what a multi-step form is supposed to do, and it is the only thing that survives
+       the customer scrolling. The hold stays for the second render - the one the pricing call
+       triggers that nobody pressed a button for. */
+    void topShowing; void visible;
+    {
+      /* Docked in a hero or standing in the page, the rule is the same - the step they were
+         just given should start at the top of the screen. The only case worth leaving alone is
+         when it already does, which is most desktop presses, where the whole card fits and
+         scrolling anything would just twitch. */
+      var rNow = root.getBoundingClientRect();
+      if (rNow.top >= -4 && rNow.top < window.innerHeight * 0.25) { void was; return; }
       // Deliberate move: suspend the hold, place the funnel, then let it resume.
       HOLD_OFF = true; HOLD_Y = null;
-      requestAnimationFrame(function () {
+      /* Two frames, not one. The step renders, and the card's height settles on the frame
+         after that - placing it on the first frame lands tens of pixels out, and the steps
+         stop starting in the same place, which is the whole point of doing this. */
+      requestAnimationFrame(function () { requestAnimationFrame(function () {
         var header = document.querySelector('header');
         var offset = (header ? header.getBoundingClientRect().height : 0) + 12;
         var box = root.getBoundingClientRect();
-        window.scrollTo({ top: Math.max(0, box.top + window.pageYOffset - offset), behavior: 'auto' });
+        var target = Math.max(0, box.top + window.pageYOffset - offset);
+        /* Already there: do not scroll at all, or a desktop where the whole card fits would
+           twitch on every button press. */
+        if (Math.abs(window.pageYOffset - target) > 2) {
+          window.scrollTo({ top: target, behavior: 'auto' });
+        }
         HOLD_OFF = false;
-      });
+      }); });
       return;
     }
     /* On-screen step change: render() has already taken the hold, and `was` is only kept so
@@ -3650,7 +3677,13 @@
        already pushed, is flagged as the follow-up to it rather than as a second customer. */
     var atag = S.accepted ? 'ACCEPTED THE RANGE — ' : '';
     var qscore = qualScore();
-    var gtag = qscore ? '[' + qscore.grade + '] ' : '';
+    /* Two emails per customer, and they must not look alike. The first goes at the questions,
+       so the number is on the desk even if they walk away at the price. The second goes when
+       they press "I like this range" - and somebody who has just said yes to a figure is a HOT
+       lead whatever the three answers scored, so the grade is overridden rather than reported.
+       Logan, 14 Dec 2026: "two things - one when we get their details, and two, make it hot
+       when they press book in." */
+    var gtag = S.accepted ? '[HOT] ' : qscore ? '[' + qscore.grade + '] ' : '';
     var qs = d.qual, qtag = qs && qs.when
       ? ' · ' + (qs.when === 'week' ? 'THIS WEEK' : qs.when === 'month' ? 'this month' : 'within 6 months') +
         (qs.budgetSaid ? ', ' + qs.budgetSaid : '') + (qs.care ? ', ' + qs.care : '')
@@ -3660,12 +3693,16 @@
       : (qualifyNeeded() ? ' · NOT QUALIFIED' : '');
     fd.append('subject', gtag + (S.addTo ? 'ADDITION to ' + S.addTo + ' — ' : '') + atag +
       (PHOTO_FLAG ? d.photos.length + ' PHOTO' + (d.photos.length === 1 ? '' : 'S') + ' for ' + id + ' — '
+        : S.accepted ? 'YES from ' + id + ' — '
         : S.netSent && S.qualSent ? 'ANSWERS for ' + id + ' — ' : '') +
       /* "BOOKED" was printed for anything marked hot, and a claim is marked hot the moment it
          arrives - so every accident lead reached the desk headed BOOKED with no slot behind it.
          An adviser opening that expects a car coming in on a date. It now says what it is. */
       (d.priority === 'urgent' ? 'URGENT RECOVERY'
         : (S.day && S.time) ? 'BOOKED'
+        /* They have seen the range and said yes to it. That is the one email on the desk that
+           is worth dropping everything for, so it says what it is rather than "Estimate". */
+        : S.accepted ? 'ACCEPTED THE RANGE — call back'
         : S.flow === 'accident' ? 'CLAIM — call back'
         : d.priority === 'hot' ? 'HOT' : 'Estimate') + ': ' + d.service + ' · ' + vehicleName() + (d.webEstimate ? ' · ' + range(d.webEstimate.lo, d.webEstimate.hi) : '') + qtag);
     fd.append('from_name', 'KITH website instant quote');
@@ -3688,7 +3725,11 @@
     fd.append('Collection', d.collection ? 'Yes, please collect' : 'No');
     fd.append('They told us', qualLine() +
       (qscore ? '\nLead quality: ' + qscore.grade + ' (' + qscore.score + ' of ' + qscore.outOf +
-        ', scored from what they were asked — a sorting aid, not a verdict)' : ''));
+        ', scored from what they were asked — a sorting aid, not a verdict)' : '') +
+      /* Said in the body as well as the subject, because the subject gets truncated on a phone
+         and this is the line that decides who gets rung first. */
+      (S.accepted ? '\n\nTHEY ACCEPTED THE RANGE and asked for the final price. This is the '
+        + 'second email about this enquiry — the first one carried their details.' : ''));
     fd.append('Lead ref', id);
     /* Links rather than attachments: web3forms does not take files on this plan, and a lead
        email that bounces for size is worse than one that needs a click. */

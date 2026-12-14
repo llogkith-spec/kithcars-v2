@@ -167,10 +167,6 @@ a{color:inherit}
 <header class="hd">
   <div class="wrap hd-in">
     <a class="logo" href="/">KITH <i>CARS</i></a>
-    <a class="hd-wa" href="https://wa.me/447923688259">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15l-1.3 4.7 4.8-1.3A10 10 0 1 0 12 2zm5.8 14.2c-.2.7-1.2 1.3-1.9 1.4-.5.1-1.1.1-1.8-.1a14 14 0 0 1-6.5-5.7c-.5-.8-.8-1.7-.8-2.5 0-.9.4-1.6.9-2 .2-.2.4-.2.6-.2h.4c.2 0 .4 0 .6.4l.8 2c.1.2 0 .4-.1.5l-.4.5c-.1.2-.3.3-.1.6.5.9 1.1 1.6 1.9 2.2.3.2.5.2.7 0l.7-.8c.2-.2.3-.2.5-.1l1.9.9c.2.1.4.2.4.3.1.2.1.6 0 1z"/></svg>
-      07923 688259
-    </a>
   </div>
 </header>
 
@@ -204,11 +200,58 @@ a{color:inherit}
            on screen, so a visitor who never scrolls to it never downloads it. -->
       <video id="vsl-video" controls playsinline autoplay muted preload="metadata"
              poster="/video/kith-vsl-poster.jpg"
-             width="720" height="1280"
+             width="1080" height="1920"
              aria-label="Logan from KITH on what separates a cheap repair from one that lasts">
         <source src="/video/kith-vsl.mp4" type="video/mp4">
       </video>
       <p class="vsl-cap" id="vsl-cap">79 seconds, captioned &mdash; the same argument is written out below.</p>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="close" id="act">
+      <h2 style="margin-bottom:.3em">Send one photo and we&rsquo;ll give you the exact number.</h2>
+      <p>No figure yet, because we have not seen the car. A photo shows us how deep it goes and
+        which method it needs, so we come back with one price for your panel instead of a range.
+        If a cheaper repair would genuinely do the job you want doing, we will tell you that too.</p>
+      <div class="btns" style="grid-template-columns:1fr">
+        <button type="button" class="btn btn-main" id="book-btn">Just book me in &mdash; save me the headache</button>
+      </div>
+      <!-- The voucher the film promises. The code carries their plate, the same way the
+           warranty code does, so it is theirs rather than a coupon off the internet. One
+           discount per job is the standing rule, so it says so rather than implying it
+           stacks on the Christmas 20%. Logan, 14 Dec 2026. -->
+      <div class="btns" style="margin-top:11px;grid-template-columns:1fr">
+        <button type="button" class="btn btn-voucher" id="voucher-btn">Claim my &pound;50 voucher &mdash; for when I come back</button>
+      </div>
+      <!-- They gave their name, number and the job in the funnel, and the lead was sent before
+           they were routed here. So "book me in" must not send them to a form to type it all
+           again - it confirms what we already hold. If they arrived without going through the
+           funnel there is nothing to confirm, so that case still goes to the booking page.
+           Logan, 14 Dec 2026. -->
+      <div class="booked" id="booked" hidden>
+        <b>That&rsquo;s everything we need.</b>
+        <p class="small" id="booked-who" style="margin:6px 0 0">Your details and the job came
+          through with your quote, so there is nothing more to fill in.</p>
+        <p class="small" style="margin:6px 0 0">What you have so far is a range. We&rsquo;ll
+          look at the car, give you the final number, and call you to fix a slot &mdash;
+          Mon&ndash;Fri 8am&ndash;8pm, Sat 8am&ndash;5pm.</p>
+      </div>
+      <div class="voucher" id="voucher" hidden>
+        <div class="code"><small>Quote this</small><b id="voucher-code">KITH50</b></div>
+        <p class="small" style="margin:8px 0 0">This one is for if you go with the cheaper
+          quote and they make a mess of it. Bring the car to us and the code takes &pound;50 off
+          putting it right. One discount per job &mdash; if the Christmas 20% comes to more, you
+          get that instead.</p>
+      </div>
+      <div class="btns" style="margin-top:11px">
+        <a class="btn btn-ghost" id="to-second-film" href="/still-not-sure.html">I&rsquo;m still not convinced</a>
+      </div>
+      <a class="back" href="javascript:history.back()">&larr; Back to the quote</a>
+      <p class="small" style="margin:18px 0 0">Mon&ndash;Fri 8am&ndash;8pm &middot; Sat 8am&ndash;5pm &middot;
+        Unit 1 Soho Mills, London Road, Hackbridge SM6 7HN &middot; 4.9 from 199 Google reviews</p>
     </div>
   </div>
 </section>
@@ -305,53 +348,13 @@ a{color:inherit}
   </div>
 </section>
 
+
 <section style="padding-top:0">
   <div class="wrap">
-    <div class="close">
-      <h2 style="margin-bottom:.3em">Send one photo and we&rsquo;ll give you the exact number.</h2>
-      <p>No figure yet, because we have not seen the car. A photo shows us how deep it goes and
-        which method it needs, so we come back with one price for your panel instead of a range.
-        If a cheaper repair would genuinely do the job you want doing, we will tell you that too.</p>
-      <div class="btns" style="grid-template-columns:1fr">
-        <button type="button" class="btn btn-main" id="book-btn">Just book me in &mdash; save me the headache</button>
-      </div>
-      <!-- The voucher the film promises. The code carries their plate, the same way the
-           warranty code does, so it is theirs rather than a coupon off the internet. One
-           discount per job is the standing rule, so it says so rather than implying it
-           stacks on the Christmas 20%. Logan, 14 Dec 2026. -->
-      <div class="btns" style="margin-top:11px;grid-template-columns:1fr">
-        <button type="button" class="btn btn-voucher" id="voucher-btn">Claim my &pound;50 voucher &mdash; for when I come back</button>
-      </div>
-      <!-- They gave their name, number and the job in the funnel, and the lead was sent before
-           they were routed here. So "book me in" must not send them to a form to type it all
-           again - it confirms what we already hold. If they arrived without going through the
-           funnel there is nothing to confirm, so that case still goes to the booking page.
-           Logan, 14 Dec 2026. -->
-      <div class="booked" id="booked" hidden>
-        <b>That&rsquo;s everything we need.</b>
-        <p class="small" id="booked-who" style="margin:6px 0 0">Your details and the job came
-          through with your quote, so there is nothing more to fill in.</p>
-        <p class="small" style="margin:6px 0 0">What you have so far is a range. We&rsquo;ll
-          look at the car, give you the final number, and call you to fix a slot &mdash;
-          Mon&ndash;Fri 8am&ndash;8pm, Sat 8am&ndash;5pm.</p>
-        <a class="btn btn-wa" id="booked-wa" style="margin-top:10px"
-           href="https://wa.me/447923688259">Message us if you want it sooner</a>
-      </div>
-      <div class="voucher" id="voucher" hidden>
-        <div class="code"><small>Quote this</small><b id="voucher-code">KITH50</b></div>
-        <p class="small" style="margin:8px 0 0">This one is for if you go with the cheaper
-          quote and they make a mess of it. Bring the car to us and the code takes &pound;50 off
-          putting it right. One discount per job &mdash; if the Christmas 20% comes to more, you
-          get that instead.</p>
-      </div>
-      <div class="btns" style="margin-top:11px">
-        <a class="btn btn-wa" id="wa" href="https://wa.me/447923688259">Send a photo on WhatsApp</a>
-        <a class="btn btn-ghost" id="to-second-film" href="/still-not-sure.html">I&rsquo;m still not convinced</a>
-      </div>
-      <a class="back" href="javascript:history.back()">&larr; Back to the quote</a>
-      <p class="small" style="margin:18px 0 0">Mon&ndash;Fri 8am&ndash;8pm &middot; Sat 8am&ndash;5pm &middot;
-        Unit 1 Soho Mills, London Road, Hackbridge SM6 7HN &middot; 4.9 from 199 Google reviews</p>
-    </div>
+    <!-- The buttons live under the film now (Logan, 14 Dec 2026). Anyone who has read the whole
+         argument instead of watching it should not have to scroll back up hunting for them. -->
+    <p class="small" style="text-align:center;margin:0">Read enough?
+      <a href="#act">Book it in or claim your &pound;50 voucher &uarr;</a></p>
   </div>
 </section>
 
@@ -517,12 +520,46 @@ a{color:inherit}
         && p.querySelectorAll('button,a').length === 1) p.style.display = 'none';
     else b.style.display = 'none';
   }
+
+  /* Pressing this is the strongest signal on the whole funnel - they have watched the film,
+     they are past the price objection, and they have asked to be booked. Until now it fired an
+     analytics event and nothing reached the desk, so nobody knew. It goes to the same inbox the
+     funnel uses, marked HOT, and it is fire-and-forget: the confirmation on screen does not
+     wait for it, because their details are already on file from the funnel either way.
+     Logan, 14 Dec 2026. */
+  function tellTheDesk() {
+    try {
+      var q = new URLSearchParams(location.search);
+      var reg = (lead.reg || q.get('reg') || '').toUpperCase();
+      var job = q.get('job') || '';
+      var lo = parseInt(q.get('lo') || '0', 10), hi = parseInt(q.get('hi') || '0', 10);
+      var span = lo > 0 ? (lo === hi ? '\u00a3' + lo : '\u00a3' + lo + ' \u2013 \u00a3' + hi) : '';
+      var fd = new FormData();
+      fd.append('access_key', 'db31da4b-5331-453a-9b9c-d6fb1fbbd264');
+      fd.append('subject', '[HOT] BOOK ME IN (watched the film): ' +
+        (job || 'bodywork') + (reg ? ' \u00b7 ' + reg : '') + (span ? ' \u00b7 ' + span : ''));
+      fd.append('from_name', 'KITH website instant quote');
+      fd.append('Name', lead.name || '-');
+      fd.append('Phone', phone || '-');
+      if (lead.email) { fd.append('email', lead.email); fd.append('Email', lead.email); }
+      fd.append('Registration', reg || '-');
+      fd.append('Service', job || 'Bodywork');
+      fd.append('Lead ref', lead.id || '-');
+      fd.append('Note', 'They pressed "Just book me in" on ' + location.pathname.replace(/^\//, '') +
+        ' after watching the video. They were shown ' + (span || 'their estimate') +
+        '. Their details came through with the original enquiry \u2014 this is the same customer, ' +
+        'not a second one. Ring them.');
+      fetch('https://api.web3forms.com/submit', { method: 'POST', body: fd, keepalive: true })
+        .catch(function () {});
+    } catch (e) {}
+  }
   btn.addEventListener('click', function () {
     if (box) box.hidden = false;
     btn.textContent = 'Booked \u2014 we\u2019ll call you';
     btn.disabled = true;
     drop(document.getElementById('voucher-btn'));   /* one choice, not two */
     if (window.track) window.track('vsl_book_request', { reg: (lead.reg || '') });
+    tellTheDesk();
   });
 })();
 </script>
@@ -570,5 +607,6 @@ a{color:inherit}
   }
 })();
 </script>
+<script src="/analytics.js?v=2e6f8453"></script>
 </body>
 </html>

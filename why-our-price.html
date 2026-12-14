@@ -169,10 +169,6 @@ a{color:inherit}
 <header class="hd">
   <div class="wrap hd-in">
     <a class="logo" href="/">KITH <i>CARS</i></a>
-    <a class="hd-wa" href="https://wa.me/447923688259">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15l-1.3 4.7 4.8-1.3A10 10 0 1 0 12 2zm5.8 14.2c-.2.7-1.2 1.3-1.9 1.4-.5.1-1.1.1-1.8-.1a14 14 0 0 1-6.5-5.7c-.5-.8-.8-1.7-.8-2.5 0-.9.4-1.6.9-2 .2-.2.4-.2.6-.2h.4c.2 0 .4 0 .6.4l.8 2c.1.2 0 .4-.1.5l-.4.5c-.1.2-.3.3-.1.6.5.9 1.1 1.6 1.9 2.2.3.2.5.2.7 0l.7-.8c.2-.2.3-.2.5-.1l1.9.9c.2.1.4.2.4.3.1.2.1.6 0 1z"/></svg>
-      07923 688259
-    </a>
   </div>
 </header>
 
@@ -200,7 +196,7 @@ a{color:inherit}
     <div class="vsl-film">
       <video id="vsl-video" controls playsinline autoplay muted preload="metadata"
              poster="/video/kith-vsl-poster.jpg"
-             width="720" height="1280"
+             width="1080" height="1920"
              aria-label="Logan from KITH on why our price is what it is">
         <source src="/video/kith-vsl.mp4" type="video/mp4">
         <p class="vsl-fallback">Your browser can&rsquo;t play this video. The same argument is written
@@ -215,7 +211,7 @@ a{color:inherit}
            this point are the ones this page exists for. Yes goes straight back to the booking
            step of the funnel they came from, carrying their quote; no goes to the second
            argument rather than out of the door. -->
-      <div class="vsl-fork">
+      <div class="vsl-fork" id="act">
         <button type="button" class="btn btn-main vsl-book" id="book-btn">Just book me in &mdash; save me the headache</button>
         <!-- The voucher the film promises, with their own plate in the code. One discount per
              job, so it says so rather than implying it stacks on the Christmas 20%. -->
@@ -232,8 +228,6 @@ a{color:inherit}
         <p class="small" style="margin:6px 0 0">What you have so far is a range. We&rsquo;ll
           look at the car, give you the final number, and call you to fix a slot &mdash;
           Mon&ndash;Fri 8am&ndash;8pm, Sat 8am&ndash;5pm.</p>
-        <a class="btn btn-wa" id="booked-wa" style="margin-top:10px"
-           href="https://wa.me/447923688259">Message us if you want it sooner</a>
       </div>
       <div class="voucher" id="voucher" hidden>
         <div class="code"><small>Quote this</small><b id="voucher-code">KITH50</b></div>
@@ -311,16 +305,15 @@ a{color:inherit}
 <section style="padding-top:0">
   <div class="wrap">
     <div class="close">
-      <h2 style="margin-bottom:.3em">Send a photo and we&rsquo;ll tighten that range.</h2>
-      <p>The span is wide because we are pricing your car without having seen it. A photo shows us
-        how deep the damage goes and which method it needs, so we can come back with one figure for
-        your panel instead of a range. We will also tell you straight if a cheaper repair would do
-        the job you actually want doing.</p>
-      <div class="btns">
-        <a class="btn btn-wa" id="wa" href="https://wa.me/447923688259">Send a photo on WhatsApp</a>
-        <a class="btn btn-main" href="/scuff-repair-offer.html#book">Book it in anyway</a>
-      </div>
-      <div class="btns" style="margin-top:11px;grid-template-columns:1fr">
+      <!-- The photo ask came out on 14 Dec 2026. They are asked for photographs in the funnel,
+           before they ever reach this page, so asking again here was the second time of asking
+           and it sent them off to WhatsApp to do something they had already done. What is left
+           points back up at the two buttons under the film rather than offering a third route. -->
+      <h2 style="margin-bottom:.3em">That&rsquo;s the argument.</h2>
+      <p>You gave us the car, the damage and your number on the way in, so there is nothing else
+        to send. The only thing left is whether you want us to get on with it.</p>
+      <div class="btns" style="grid-template-columns:1fr">
+        <a class="btn btn-main" href="#act">Book it in, or take the &pound;50 voucher &uarr;</a>
       </div>
       <a class="back" href="javascript:history.back()">&larr; Back to my estimate</a>
       <p class="small" style="margin:18px 0 0">Mon&ndash;Fri 8am&ndash;8pm &middot; Sat 8am&ndash;5pm &middot;
@@ -390,13 +383,17 @@ a{color:inherit}
     document.getElementById('yours').hidden = false;
   }
 
-  /* Carry the job into the WhatsApp message so Logan is not asking what it is about. */
+  /* Carry the job into the WhatsApp message so Logan is not asking what it is about. The
+     "send a photo" button this filled in came out on 14 Dec 2026, so it may not be here -
+     everything after this point used to die on that, taking the film with it. */
   var wa = document.getElementById('wa');
-  var msg = 'Hi KITH, I had a price on your website' +
-            (job ? ' for ' + job : '') +
-            (lo > 0 ? ' (' + (lo === hi ? money(lo) : money(lo) + '-' + money(hi)) + ')' : '') +
-            '. Sending a photo for an exact figure.';
-  wa.href = 'https://wa.me/447923688259?text=' + encodeURIComponent(msg);
+  if (wa) {
+    var msg = 'Hi KITH, I had a price on your website' +
+              (job ? ' for ' + job : '') +
+              (lo > 0 ? ' (' + (lo === hi ? money(lo) : money(lo) + '-' + money(hi)) + ')' : '') +
+              '. Sending a photo for an exact figure.';
+    wa.href = 'https://wa.me/447923688259?text=' + encodeURIComponent(msg);
+  }
 
   /* ---------- the film ----------
      The typeset player that used to live here is gone, replaced by Logan to camera. All that
@@ -470,12 +467,46 @@ a{color:inherit}
         && p.querySelectorAll('button,a').length === 1) p.style.display = 'none';
     else b.style.display = 'none';
   }
+
+  /* Pressing this is the strongest signal on the whole funnel - they have watched the film,
+     they are past the price objection, and they have asked to be booked. Until now it fired an
+     analytics event and nothing reached the desk, so nobody knew. It goes to the same inbox the
+     funnel uses, marked HOT, and it is fire-and-forget: the confirmation on screen does not
+     wait for it, because their details are already on file from the funnel either way.
+     Logan, 14 Dec 2026. */
+  function tellTheDesk() {
+    try {
+      var q = new URLSearchParams(location.search);
+      var reg = (lead.reg || q.get('reg') || '').toUpperCase();
+      var job = q.get('job') || '';
+      var lo = parseInt(q.get('lo') || '0', 10), hi = parseInt(q.get('hi') || '0', 10);
+      var span = lo > 0 ? (lo === hi ? '\u00a3' + lo : '\u00a3' + lo + ' \u2013 \u00a3' + hi) : '';
+      var fd = new FormData();
+      fd.append('access_key', 'db31da4b-5331-453a-9b9c-d6fb1fbbd264');
+      fd.append('subject', '[HOT] BOOK ME IN (watched the film): ' +
+        (job || 'bodywork') + (reg ? ' \u00b7 ' + reg : '') + (span ? ' \u00b7 ' + span : ''));
+      fd.append('from_name', 'KITH website instant quote');
+      fd.append('Name', lead.name || '-');
+      fd.append('Phone', phone || '-');
+      if (lead.email) { fd.append('email', lead.email); fd.append('Email', lead.email); }
+      fd.append('Registration', reg || '-');
+      fd.append('Service', job || 'Bodywork');
+      fd.append('Lead ref', lead.id || '-');
+      fd.append('Note', 'They pressed "Just book me in" on ' + location.pathname.replace(/^\//, '') +
+        ' after watching the video. They were shown ' + (span || 'their estimate') +
+        '. Their details came through with the original enquiry \u2014 this is the same customer, ' +
+        'not a second one. Ring them.');
+      fetch('https://api.web3forms.com/submit', { method: 'POST', body: fd, keepalive: true })
+        .catch(function () {});
+    } catch (e) {}
+  }
   btn.addEventListener('click', function () {
     if (box) box.hidden = false;
     btn.textContent = 'Booked \u2014 we\u2019ll call you';
     btn.disabled = true;
     drop(document.getElementById('voucher-btn'));   /* one choice, not two */
     if (window.track) window.track('vsl_book_request', { reg: (lead.reg || '') });
+    tellTheDesk();
   });
 })();
 </script>
@@ -523,5 +554,6 @@ a{color:inherit}
   }
 })();
 </script>
+<script src="/analytics.js?v=2e6f8453"></script>
 </body>
 </html>
