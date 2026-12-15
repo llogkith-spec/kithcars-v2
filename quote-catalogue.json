@@ -1908,7 +1908,7 @@
       {
         "id": "s3",
         "label": "Premium",
-        "price_inc_vat": 800,
+        "price_inc_vat": 700,
         "density": 3,
         "stars": 750,
         "blurb": "Dense across the whole headliner."
@@ -1922,7 +1922,8 @@
         "blurb": "Our thickest fit, edge to edge."
       }
     ],
-    "_stars_note": "Fibre counts confirmed by Logan, 7 Dec 2026: 250 / 500 / 750 / 1,000. Signature's 1,000 is his own figure from the van in the gallery video; he confirmed the other three. They print on the package cards and drive the price-per-star line in the upsell, so a wrong figure here is a wrong figure in front of a customer."
+    "_stars_note": "Fibre counts confirmed by Logan, 7 Dec 2026: 250 / 500 / 750 / 1,000. Signature's 1,000 is his own figure from the van in the gallery video; he confirmed the other three. They print on the package cards and drive the price-per-star line in the upsell, so a wrong figure here is a wrong figure in front of a customer.",
+    "_price_note": "Tiers are 300 / 500 / 700 / 1000 inc VAT. Premium was 800 until Logan corrected it to 700 on 15 Dec 2026. The Christmas 20% comes off these, so the funnel shows 240 / 400 / 560 / 800 while the promotion runs."
   },
   "qualify": {
     "_note": "The three compulsory questions between the contact details and the price, set by Logan on 6 Dec 2026: urgency, budget, and price vs quality. The budget bands below are editable - they are asked BEFORE the customer sees a figure, so they are bands to sort leads by and not a claim about what anything costs.",

@@ -230,7 +230,8 @@
     star: '',   // chosen starlight package id
     photosAsked: false, photosLater: false,  // the photo step: answered, and how
     accepted: false,  // they pressed "I like this range" on a funnel with no slot step
-    qual: { when: '', budget: '', care: '' }, netSent: false, qualSent: false,
+    qual: { when: '', budget: '', care: '' }, netSent: false, qualSent: false, photoTried: false,
+    doneFired: false,
     /* Set when every route out failed. It no longer stops the customer - it only tells the
        estimate screen to show the "ring us if you hear nothing" line, and arms the retry. */
     sendFailed: false,
@@ -496,6 +497,21 @@
   }
 
   function go(step) {
+    /* The end of the funnel, counted once.
+       -------------------------------------------------------------------------------------
+       Logan, 15 Dec: "once it goes through the whole sales funnel it should come as a URL, /lead."
+       The estimate screen is that end: the details are in, the lead has gone to the desk, and the
+       customer is looking at their price. Everything before it - the reg, the panels, the photos,
+       the three detail fields - is a step inside the funnel, not a conversion. This is the only
+       event that raises Meta's Lead, and the flag means a Back and forward again does not raise a
+       second one even before analytics.js dedupes it.
+       'done' counts too: an urgent recovery and a claim have no price screen, so for those the
+       confirmation IS the end. A booking lands there as well and already fires quote_booked -
+       harmless, because Meta is told once either way. */
+    if ((step === 'estimate' || step === 'done') && !S.doneFired && (S.sent || S.netSent)) {
+      S.doneFired = true;
+      track('quote_complete', { value: S.totals ? S.totals.low : 0, currency: 'GBP', flow: S.flow });
+    }
     /* Hold the page still across a step change.
        -------------------------------------------------------------------------------------
        Logan, 6 Dec: "after the panel bit the page jumped down and I had to scroll up."
@@ -713,9 +729,7 @@
         '<p class="kq-help">Want something else doing to it as well? Tell whoever rings you, or ' +
         'message us and we will add it to the job you already have.</p>' +
         '<div class="kq-nav-wrap">' +
-          '<a class="kq-btn kq-btn-wa" href="https://wa.me/' + WA + '?text=' + encodeURIComponent(waMsg) +
-            '" target="_blank" rel="noopener" data-act="wa">Message us about this car</a> ' +
-          '<a class="kq-btn kq-btn-ghost" href="tel:' + PHONE_TEL + '">Call ' + PHONE + '</a>' +
+          '<a class="kq-btn kq-btn-main" href="tel:' + PHONE_TEL + '">Call ' + PHONE + '</a>' +
         '</div>' +
         '<p class="kq-small kq-change"><button type="button" class="kq-link-btn" data-act="lead-new">' +
         'It&rsquo;s a different car</button></p>';
@@ -1446,12 +1460,25 @@
       ? (S.bfault === 'theirs' ? 'hit-theirs' : S.bfault ? 'hit-mine' : '')
       : S.cause;
     var h = '<h2 class="kq-h">Tap where it hurts</h2>' +
+      /* Once they have answered, the four options collapse to the one they chose. Measured on
+         a phone, this step stood 1,094px against an 844px screen, so the question that comes
+         next and the button that ends it could not be seen at the same time - which is why the
+         price button reads as broken rather than waiting. Logan asked for the friction audit
+         on 15 Dec 2026; this is the single biggest saving in it, and nothing is hidden: the
+         answer is still on screen and still changes with one tap. */
       '<div id="kq-need-cause">' +
-      '<label class="kq-label">How did it happen?</label><div class="kq-pills kq-cause">' +
-      CAUSE.map(function (c) {
-        return '<button type="button" class="kq-pill' + (causeKey === c[0] ? ' on' : '') +
-          '" data-act="cause" data-v="' + c[0] + '"><b>' + c[1] + '</b><small>' + c[2] + '</small></button>';
-      }).join('') + '</div></div>';
+      (causeKey
+        ? '<label class="kq-label">How did it happen?</label>' +
+          '<div class="kq-pills kq-cause kq-cause-done">' +
+          CAUSE.filter(function (c) { return c[0] === causeKey; }).map(function (c) {
+            return '<button type="button" class="kq-pill on" data-act="cause-open" data-v="">' +
+              '<b>' + c[1] + '</b><small>tap to change</small></button>';
+          }).join('') + '</div>'
+        : '<label class="kq-label">How did it happen?</label><div class="kq-pills kq-cause">' +
+          CAUSE.map(function (c) {
+            return '<button type="button" class="kq-pill' + (causeKey === c[0] ? ' on' : '') +
+              '" data-act="cause" data-v="' + c[0] + '"><b>' + c[1] + '</b><small>' + c[2] + '</small></button>';
+          }).join('') + '</div>') + '</div>';
 
     /* The whole reason the question is here. On a non-fault claim the costs go to the other
        driver's insurer, so pricing this as a cash repair quotes them for something they may
@@ -2157,8 +2184,7 @@
     if (S.sendFailed) {
       h += '<p class="kq-note" id="kq-send-note">We have your price, but your details may not ' +
         'have reached us &mdash; we are still trying. If you have not heard from us within the ' +
-        'hour, <a href="tel:' + PHONE_TEL + '">call ' + PHONE + '</a> or ' +
-        '<a href="' + waLink() + '" target="_blank" rel="noopener">message us on WhatsApp</a> ' +
+        'hour, <a href="tel:' + PHONE_TEL + '">call ' + PHONE + '</a> ' +
         'and quote your registration.</p>';
     }
     if (S.power) h += gauge(S.power);
@@ -2611,8 +2637,13 @@
           'firm price, and it costs you nothing either way.') + '</p>' +
       photoBox() +
       '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="build">&larr; Back</button>' +
-      '<button type="button" class="kq-btn kq-btn-main" data-act="photos-done"' + (n ? '' : ' disabled') + '>' +
-      (n ? 'Done &mdash; show my price' : 'Add a photo to carry on') + '</button></div>' +
+      /* Logan, 15 Dec 2026: "adding photos takes ages." The way on used to open only once an
+         upload had come back, so a customer on a slow connection - or on a day when our upload
+         is refusing them, which is today - stood watching a disabled button. Choosing the
+         photograph is now enough to carry on; the upload runs behind them and the links follow
+         against the same reference, exactly as they do when a photograph is added at the end. */
+      '<button type="button" class="kq-btn kq-btn-main" data-act="photos-done"' + ((n || S.photoTried) ? '' : ' disabled') + '>' +
+      ((n || S.photoTried) ? 'Done &mdash; show my price' : 'Add a photo to carry on') + '</button></div>' +
       /* The one way past, and it is a statement rather than a dismissal: it says where they
          are, which is a thing the adviser needs, instead of just closing the question. */
       '<p class="kq-small kq-change"><button type="button" class="kq-link-btn" data-act="photos-later">' +
@@ -2786,10 +2817,8 @@
          of these days work, or they want to send a photo before committing - and that is a
          conversation. It carries the quote reference, so they arrive as the lead they already
          are instead of a second one. */
-      '<a class="kq-wa-box kq-wa-slot" href="' + (Object.keys(S.body).length ? waPhotoLink(Object.keys(S.body)) : waLink()) + '" ' +
-      'target="_blank" rel="noopener" data-act="wa"><span class="kq-wa-ico" aria-hidden="true">' + WA_ICON + '</span>' +
-      '<span class="kq-wa-txt"><b>None of these work? Message us.</b>' +
-      '<em>We&rsquo;ll sort a slot with you &mdash; and you can send a photo of the damage while you are there.</em></span></a>' +
+      '<p class="kq-small kq-wa-slot">None of these work? Ring us on ' +
+      '<a href="tel:' + PHONE_TEL + '">' + PHONE + '</a> and we&rsquo;ll sort a slot with you.</p>' +
       /* There were two of these, a line apart, both green, both WhatsApp, one asking about days
          and one about times. Two boxes that do the same thing read as two different things, and
          a customer who taps both arrives at the desk twice. One box, covering both reasons
@@ -3043,11 +3072,18 @@
        With no endpoint set it falls through to the old storage route below, so the switch is
        a line of catalogue rather than a release. */
     if (cfg.endpoint) {
+      /* A stalled upload used to hang until the browser gave up, which on a phone is most of a
+         minute of nothing. Twenty seconds is far longer than a 200KB photograph needs and far
+         shorter than a customer will wait. */
+      var ctrl = window.AbortController ? new AbortController() : null;
+      var killer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 20000);
       return fetch(cfg.endpoint.replace(/\/+$/, '') + '/' + path, {
         method: 'POST',
         headers: { 'Content-Type': blob.type || 'image/jpeg' },
-        body: blob
+        body: blob,
+        signal: ctrl ? ctrl.signal : undefined
       }).then(function (r) {
+        clearTimeout(killer);
         if (!r.ok) {
           return r.text().then(function (body) {
             throw new Error('upload ' + r.status + ' ' + (body || '').slice(0, 160));
@@ -3127,7 +3163,11 @@
       var files = [].slice.call(input.files || []).slice(0, 6);
       if (!files.length) return;
       input.value = '';
-      say('Sending ' + files.length + ' photo' + (files.length > 1 ? 's' : '') + '…', false);
+      /* Set before a byte moves, so the way on opens immediately. */
+      S.photoTried = true; save();
+      var goOn = document.querySelector('[data-act="photos-done"]');
+      if (goOn) { goOn.disabled = false; goOn.innerHTML = 'Done &mdash; show my price'; }
+      say('Sending ' + files.length + ' photo' + (files.length > 1 ? 's' : '') + '… you can carry on.', false);
       var done = 0, failed = 0;
       Promise.all(files.map(function (f, i) {
         var kept = null;
@@ -3304,8 +3344,7 @@
       return '<div class="kq-done"><h2 class="kq-h">We&rsquo;ve got it. Sit tight.</h2>' +
         '<p>Your details are with us now and you are at the top of the queue. We&rsquo;ll ring you straight back on the number you gave us.</p>' +
         '<p class="kq-small">If you are on a live carriageway, get out of the car and stand behind the barrier. If you feel unsafe, ring 999 first, then us.</p>' +
-        '<div class="kq-nav-wrap"><a class="kq-btn kq-btn-main" href="tel:' + PHONE_TEL + '">Call us now on ' + PHONE + '</a> ' +
-        '<a class="kq-btn kq-btn-wa" href="' + waLink() + '" target="_blank" rel="noopener">Send our location on WhatsApp</a></div></div>';
+        '<div class="kq-nav-wrap"><a class="kq-btn kq-btn-main" href="tel:' + PHONE_TEL + '">Call us now on ' + PHONE + '</a></div></div>';
     }
     /* They accepted the range on a funnel that no longer books a slot. This is the screen
        that replaces the calendar, so it has to do the calendar's job: say plainly what happens
@@ -3315,8 +3354,7 @@
       return '<div class="kq-done"><h2 class="kq-h">We&rsquo;ve got it.</h2>' +
         '<p class="kq-big-when">We&rsquo;ll be in touch ' + replyWhen() + '.</p>' +
         '<p>Your enquiry is with us with the range you accepted on it. Someone here rings you ' +
-        'on the number you gave us, or messages you on WhatsApp if that is easier, and turns ' +
-        'that span into one firm figure for your car.</p>' +
+        'on the number you gave us and turns that span into one firm figure for your car.</p>' +
         '<p class="kq-small">We&rsquo;re open Mon&ndash;Fri 8am&ndash;8pm and Sat 8am&ndash;5pm. ' +
         'Nothing starts, and nothing is charged, until you have that figure in writing and say ' +
         'go ahead.</p>' +
@@ -3338,10 +3376,9 @@
       // Attach them here rather than only on WhatsApp. Somebody who has just booked is standing
       // at the car more often than not, and this is the last screen they will see.
       (S.flow === 'bodywork' ? photoBox() : '') +
-      (S.flow === 'bodywork' && !photoCfg() ? '<p>Send us photos of the damage and we can have the parts ready:</p>' : '') +
-      (booked ? '<p class="kq-small">We&rsquo;ve sent this to you on WhatsApp so you have it in writing.</p>' + '<div class="kq-nav-wrap"><a class="kq-btn kq-btn-ghost" href="' + icsHref() + '" download="kith-cars-booking.ics">Add to my calendar</a></div>' : '') +
-      '<div class="kq-nav-wrap"><a class="kq-btn kq-btn-wa" href="' + waLink() + '" target="_blank" rel="noopener">' + (S.flow === 'bodywork' ? 'Send photos on WhatsApp' : 'Message us on WhatsApp') + '</a> ' +
-      '<a class="kq-btn kq-btn-ghost" href="tel:' + PHONE_TEL + '">Call ' + PHONE + '</a></div></div>';
+      (S.flow === 'bodywork' && !photoCfg() ? '<p class="kq-small">Bring the car in and we&rsquo;ll look at it &mdash; or we&rsquo;ll ask for photographs when we ring you.</p>' : '') +
+      (booked ? '<div class="kq-nav-wrap"><a class="kq-btn kq-btn-ghost" href="' + icsHref() + '" download="kith-cars-booking.ics">Add to my calendar</a></div>' : '') +
+      '<div class="kq-nav-wrap"><a class="kq-btn kq-btn-ghost" href="tel:' + PHONE_TEL + '">Call ' + PHONE + '</a></div></div>';
   }
   // Opens WhatsApp with the panels the customer has tapped already written out, so all they have
   // to add is the photograph. Used before a price exists, which is why it does not touch S.lines.
@@ -4082,7 +4119,7 @@
                depend on this page working, rather than a form that quietly ate their enquiry -
                which is the whole fault being fixed here. */
             say(form, 'That did not send. Please ring <a href="tel:' + PHONE_TEL + '">' + PHONE +
-                      '</a> or <a href="https://wa.me/' + WA + '">WhatsApp us</a> and we will pick it up.', true);
+                      '</a> and we will pick it up.', true);
           }
         });
       });
@@ -4405,6 +4442,16 @@
       if (qualifyNeeded()) {
         save();
         go('qualify');
+        /* The half lead. Logan, 15 Dec 2026: "the half lead doesn't come with just their name
+           etc if they don't go through."
+           This used to arm a 40-second timer and otherwise wait for the end of the questions,
+           which meant a customer who typed their number and then thought better of the budget
+           question reached the desk only if pagehide fired - and on iOS, where most of this
+           traffic is, it often does not. A name and a number IS the lead; the questions only
+           grade it. So it goes now, and the send at the end of the questions follows as the
+           "ANSWERS for ..." email against the same reference, which is what that subject line
+           was always for. The net stays armed behind it as a belt and braces. */
+        qualNetFire();
         qualNetArm();
         return;
       }
@@ -4482,8 +4529,7 @@
   window.addEventListener('pagehide', beaconLead);
 
   function sendFailedHTML() {
-    return 'That didn’t send. Please <a href="tel:' + PHONE_TEL + '">call ' + PHONE + '</a> or <a href="' +
-      waLink() + '" target="_blank" rel="noopener">WhatsApp us</a>.';
+    return 'That didn’t send. Please <a href="tel:' + PHONE_TEL + '">call ' + PHONE + '</a>.';
   }
   /* Everything that happens once a lead has gone out, wherever it was sent from: the claim and
      urgent-recovery funnels send from the details screen, the priced funnels from the end of the
@@ -4542,7 +4588,14 @@
       qb.disabled = true; qb.textContent = 'Working out your price…';
       track('quote_qualified', { flow: S.flow, when: q.when, care: q.care, budget: q.budget || '' });
       S.qualSent = true; save();
-      sendLead().then(function (res) {
+      /* Logan, 15 Dec 2026: "working out price takes ages - let's get it quicker."
+         It was not working anything out. The price comes off the catalogue on this page and is
+         ready instantly; what they were watching was the lead email leaving, because the route
+         to the price screen sat inside the send's callback. On a slow phone that is several
+         seconds of a disabled button for no reason at all. The send still happens, still
+         retries, still flags its own failure - it just no longer stands between the customer
+         and the thing they came for. */
+      var afterSend = function (res) {
         leadLanded(res);
         /* A failed send used to stop them dead here: the button reset and they were told to
            ring us instead. They had already given their name, their number, their email and
@@ -4566,9 +4619,13 @@
         /* They told us price matters more than how long it lasts. Sending that customer a
            range first invites them to shop it; sending them the argument first is the only
            thing that changes the answer. Logan, 7 Dec 2026. */
-        if ((S.qual || {}).care === 'price') { toFilm('price'); return; }
-        go('estimate');
-      });
+      };
+      sendLead().then(afterSend, function () { S.sendFailed = true; save(); retryLead(); });
+      /* They told us price matters more than how long it lasts. Sending that customer a
+         range first invites them to shop it; sending them the argument first is the only
+         thing that changes the answer. Logan, 7 Dec 2026. */
+      if ((S.qual || {}).care === 'price') { toFilm('price'); return; }
+      go('estimate');
     }
     /* Carry on into the same enquiry: the work still reaches Logan, tagged onto the job he
        already has, and no second Lead is raised. */
@@ -4581,6 +4638,8 @@
     }
     /* A different car is a different job. Clearing the marker lets this one count properly. */
     else if (a === 'lead-new') { forgetLead(); S.addTo = ''; S.lead = null; track('quote_new_lead'); save(); render(); }
+    /* Reopens the four causes after they have been collapsed to the chosen one. */
+    else if (a === 'cause-open') { S.cause = ''; S.bfault = ''; save(); render(); }
     else if (a === 'manual') { S.manual = true; S.vehicle = S.vehicle || {}; render(); }
     else if (a === 'back') {
       if (S.step === 'build') readBuild();
@@ -4709,8 +4768,7 @@
             if (nav && nav.parentNode) nav.parentNode.insertBefore(ce, nav);
           }
           ce.innerHTML = 'That did not reach us &mdash; your slot is <b>not</b> booked yet. ' +
-            'Please <a href="' + waLink() + '" target="_blank" rel="noopener">message us on ' +
-            'WhatsApp</a> or <a href="tel:' + PHONE_TEL + '">call ' + PHONE + '</a> and we will ' +
+            'Please <a href="tel:' + PHONE_TEL + '">call ' + PHONE + '</a> and we will ' +
             'put it in for you.';
           ce.hidden = false;
           track('quote_booking_failed');
@@ -4961,6 +5019,6 @@
     if (PENDING && PENDING.reg) { var rf = $('.kq-reg'); if (rf) { rf.requestSubmit ? rf.requestSubmit() : rf.querySelector('button[type=submit]').click(); } }
     PENDING = null;
   }).catch(function () {
-    root.innerHTML = '<p class="kq-note">Instant quotes are unavailable right now. Please <a href="tel:' + PHONE_TEL + '">call ' + PHONE + '</a> or <a href="https://wa.me/' + WA + '">WhatsApp us</a>.</p>';
+    root.innerHTML = '<p class="kq-note">Instant quotes are unavailable right now. Please <a href="tel:' + PHONE_TEL + '">call ' + PHONE + '</a>.</p>';
   });
 })();

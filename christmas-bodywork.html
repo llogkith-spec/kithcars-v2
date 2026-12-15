@@ -9,8 +9,20 @@
 <meta name="robots" content="noindex,follow">
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
-<link rel="stylesheet" href="/quote.css?v=c7f95ab5">
+<!-- The funnel is the whole point of this page, so nothing waits behind anything it does not
+     have to. The scripts sit at the end of the body, and quote.js only asks for the catalogue
+     once all of it has arrived and parsed - that is a round trip the customer spends looking at
+     "Loading". Preloading starts all three during the HTML parse instead, in parallel.
+     Logan on a bad signal in an in-app browser, 13 Dec 2026: "taking forever to load". -->
+<link rel="preload" as="script" href="/quote-engine.js?v=f6654cbe">
+<link rel="preload" as="script" href="/quote.js?v=d3c782d2">
+<link rel="preload" as="fetch" type="application/json" href="/quote-catalogue.json" crossorigin>
+<link rel="stylesheet" href="/quote.css?v=2262dd19">
+<!-- Inter is nice to have; it is not worth a blank screen on a slow connection. Loaded with
+     media=print so it never blocks the first paint, then switched on once it lands. The
+     noscript copy keeps it working with JavaScript off. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" media="print" onload="this.media='all';this.onload=null">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"></noscript>
 
 <style>
 /* ===================================================================================
@@ -340,8 +352,11 @@ section{padding-block:clamp(40px,6vw,72px)}
 /* 5 Dec 2026 — Christmas campaign pages (mechanical / bodywork / starlights / accident management), built on the
    scuff-repair ad page so every campaign looks and works the same: offer bar, reg funnel first, three steps, reviews,
    guarantees strip, closing call to action. */
-.hero-photo{border-radius:14px;overflow:hidden;aspect-ratio:4/5;background:#1b1b1f}
+.hero-photo{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:4/5;background:#1b1b1f}
 .hero-photo img{width:100%;height:100%;object-fit:cover}
+.hero-photo picture{display:block;height:100%}
+.hero-photo video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .6s ease}
+.hero-photo.on video{opacity:1}
 .ticks{list-style:none;padding:0;margin:1.2rem 0 0;display:grid;gap:.5rem;color:#fff;font-weight:600}
 .ticks li::before{content:"\2713";color:var(--yellow);margin-right:.5rem;font-weight:900}
 .card2{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;max-width:760px;margin:0 auto}
@@ -376,10 +391,26 @@ section{padding-block:clamp(40px,6vw,72px)}
         <div id="kq-hero-host"><div id="kq" data-flow="bodywork" data-cta="Get your price range">
           <p class="kq-loading">Loading&hellip;</p>
         </div></div>
-        <a class="wa-btn" href="https://wa.me/447923688259?text=Hi%20KITH%2C%20I%20would%20like%20a%20price%20for%20some%20bodywork%20please%20%2820%25%20Christmas%20offer%29." target="_blank" rel="noopener" data-track="hero_wa">Message us on WhatsApp</a>
+        <!-- The WhatsApp button came out of the hero on 7 Dec 2026, the same call Logan made
+             on the header call button and the Starlight header: a contact route sitting directly
+             under the funnel is a way off an advert page that skips it, and this page has one job.
+             The link lower down the page still points INTO the quote, and the number is in the
+             footer for anyone who wants it. -->
       </div>
       <div class="shots-hero">
-        <div class="hero-photo"><img src="/gallery/insignia-finished-light.webp" alt="Finished front-end respray at KITH Cars, Hackbridge" loading="eager" width="900" height="1125"></div>
+        <!-- Was a finished headlight: a nice photo, but it could have come from anywhere and it
+             showed nothing a cheap repairer could not also show. This is our painter in our own
+             booth, which is the one claim on this page that the competition cannot copy and is
+             a line in the VSL word for word. Logan asked for someone working, 9 Dec 2026. -->
+        <!-- The still carries the slot and the film fades over it once it is playing, so there
+             is never an empty box. The video is deliberately NOT loaded with the page: the reg
+             box is what we want working first, and 700KB of hero footage racing 120KB of funnel
+             JavaScript is how the "Loading..." problem happened in the first place. It starts
+             once the funnel is usable. Logan's Mercedes clip, 13 Dec 2026. -->
+        <div class="hero-photo" id="hero-film" data-src="/video/bodywork-hero.mp4">
+          <picture><source srcset="/video/bodywork-hero-poster.webp" type="image/webp"><img src="/video/bodywork-hero-poster.jpg" alt="A Mercedes front bumper in primer with guide coat, being prepared in the KITH Cars bodyshop in Hackbridge" loading="eager" width="720" height="1280"></picture>
+          <video muted loop playsinline preload="none" tabindex="-1" aria-hidden="true"></video>
+        </div>
         <div class="trust">
           <span><b class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</b> 4.9 on Google &middot; 199 reviews</span>
           <span>&#10003; 12-month guarantee</span>
@@ -393,7 +424,7 @@ section{padding-block:clamp(40px,6vw,72px)}
     <div class="wrap">
       <div class="sec-head"><h2>Sorted in 3 steps</h2></div>
       <div class="steps">
-        <div class="step"><div class="n">1</div><h3>Snap a photo</h3><p>Reg or WhatsApp. Price range instantly.</p></div><div class="step"><div class="n">2</div><h3>Get a fixed price</h3><p>In writing. Nothing starts until you say yes.</p></div><div class="step"><div class="n">3</div><h3>Drive away fixed</h3><p>Deposit only on parts or to hold a slot. Balance on collection.</p></div>
+        <div class="step"><div class="n">1</div><h3>Snap a photo</h3><p>Enter your reg. Price range instantly.</p></div><div class="step"><div class="n">2</div><h3>Get a fixed price</h3><p>In writing. Nothing starts until you say yes.</p></div><div class="step"><div class="n">3</div><h3>Drive away fixed</h3><p>Deposit only on parts or to hold a slot. Balance on collection.</p></div>
       </div>
     </div>
   </section>
@@ -435,9 +466,9 @@ section{padding-block:clamp(40px,6vw,72px)}
 </main>
 
 
-<script src="/quote-engine.js?v=a3f28398"></script>
-<script src="/quote.js?v=46b9adb0"></script>
-<script src="/analytics.js?v=8f375c14"></script>
+<script src="/quote-engine.js?v=f6654cbe"></script>
+<script src="/quote.js?v=d3c782d2"></script>
+<script src="/analytics.js?v=78bac9c1"></script>
 <script>
 (function () {
   'use strict';
@@ -508,6 +539,40 @@ section{padding-block:clamp(40px,6vw,72px)}
   host.innerHTML = '<a class="wa-btn" href="#kq-hero-host" data-track="foot_to_quote"' +
     ' style="background:#e01b24;border-color:#e01b24;justify-content:center;font-size:16px;padding:16px 20px">' +
     'Get your price range &rarr;</a>';
+})();
+</script>
+<script>
+/* Start the hero film only once the reg box is usable, so it can never again be the thing
+   that makes the funnel wait. Falls back to the still on reduced motion, save-data, 2G, or
+   a refused autoplay - the poster is a real photo, so nothing looks broken either way. */
+(function () {
+  var box = document.getElementById('hero-film');
+  if (!box) return;
+  var v = box.querySelector('video');
+  try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch (e) {}
+  var net = navigator.connection || {};
+  if (net.saveData === true || /(^|-)2g$/.test(net.effectiveType || '')) return;
+
+  function start() {
+    if (v.getAttribute('src')) return;
+    v.addEventListener('playing', function () { box.classList.add('on'); }, { once: true });
+    v.setAttribute('src', box.dataset.src);
+    var p = v.play(); if (p && p.catch) p.catch(function () {});
+  }
+  /* Poll briefly for the funnel to finish rendering; give up and start anyway after 6s so a
+     broken funnel never also costs us the picture. */
+  var tries = 0;
+  (function wait() {
+    var k = document.getElementById('kq');
+    var ready = k && !/Loading/i.test(k.textContent) && k.querySelector('input,button');
+    if (ready || ++tries > 60) { setTimeout(start, 150); return; }
+    setTimeout(wait, 100);
+  })();
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && v.getAttribute('src') && !v.paused) v.pause();
+    else if (!document.hidden && v.getAttribute('src') && v.paused) { var p=v.play(); if(p&&p.catch)p.catch(function(){}); }
+  });
 })();
 </script>
 </body>

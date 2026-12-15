@@ -19,13 +19,17 @@
      quote_price        a price was shown                                 {value}    (quote.js)
      quote_book_click   moved from the price to the booking form                     (quote.js)
      generate_lead      details submitted                                 {value}    (quote.js)
+     quote_complete     reached the estimate with the lead sent - THE conversion    (quote.js)
      quote_booked       a slot was taken                                  {value}    (quote.js)
      call_click         tapped a phone number                             {page}
      whatsapp_click     tapped WhatsApp                                   {page}
      email_click        tapped the email address                          {page}
      directions_click   opened Google Maps directions                     {page}
      scroll_50 / _90    read half / nearly all of the page                {page}
-   The funnel that matters: quote_cta_click -> quote_start -> quote_price -> generate_lead -> quote_booked.
+   The funnel that matters: quote_cta_click -> quote_start -> quote_price -> generate_lead ->
+   quote_complete -> quote_booked. Only the last two raise Meta's Lead, once per visitor per day,
+   and the one that does it swaps the address to /lead for the length of its PageView so a custom
+   conversion can be built on the URL instead of an event name.
 */
 (function () {
   'use strict';
@@ -63,14 +67,47 @@
     email_click: 'Contact',
   };
 
+  /* Google's tag and Meta's pixel are about 170KB between them, and on a narrow connection they
+     were racing the 120KB of funnel JavaScript that the customer is actually waiting for. Both
+     loaders queue: gtag pushes to dataLayer and fbq keeps its own queue, so everything fired
+     before the script lands is replayed when it arrives. That means only the download has to
+     wait, and nothing is lost - not the PageView, not an event in the first second.
+
+     So the stubs are defined now and the two fetches go after load, or on the first thing the
+     visitor touches, whichever comes first. Logan on a bad signal, 13 Dec 2026: "taking ages".
+
+     Belt and braces: if neither fires (a bfcache restore, a tab opened in the background) the
+     timer still lets them through, so nothing is simply dropped. */
+  var fired = false, pending = [];
+  function later(fn) { pending.push(fn); }
+  function flush() {
+    if (fired) return; fired = true;
+    var q = pending; pending = [];
+    for (var i = 0; i < q.length; i++) { try { q[i](); } catch (e) {} }
+  }
+  var EVT = ['pointerdown', 'keydown', 'touchstart', 'scroll'];
+  function onTouch() { flush(); }
+  EVT.forEach(function (e) {
+    addEventListener(e, onTouch, { once: true, passive: true, capture: true });
+  });
+  function arm() {
+    if (window.requestIdleCallback) requestIdleCallback(flush, { timeout: 3000 });
+    else setTimeout(flush, 1200);
+  }
+  if (document.readyState === 'complete') arm();
+  else addEventListener('load', arm, { once: true });
+  setTimeout(flush, 6000);
+
   if (GA_ID) {
-    var s = document.createElement('script');
-    s.async = true;
-    s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GA_ID);
-    document.head.appendChild(s);
     window.gtag = window.gtag || function () { dl.push(arguments); };
     window.gtag('js', new Date());
     window.gtag('config', GA_ID, { anonymize_ip: true });
+    later(function () {
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GA_ID);
+      document.head.appendChild(s);
+    });
   }
 
   if (FB_ID) {
@@ -82,9 +119,19 @@
       };
       if (!f._fbq) f._fbq = n;
       n.push = n; n.loaded = !0; n.version = '2.0'; n.queue = [];
-      t = b.createElement(e); t.async = !0; t.src = v;
-      s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s);
+      later(function () {
+        t = b.createElement(e); t.async = !0; t.src = v;
+        s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s);
+      });
     }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+    /* Automatic event logging OFF. This is the setting behind Logan, 15 Dec: "the pixel tracking
+       is counting each individual stage from each stage - it's tracking the name, the number and
+       the email as three different leads."
+       Nothing in this file fires per field. Meta does: left at its default, the pixel scans the
+       page for forms and buttons and invents its own events from them, so the one details screen -
+       name, phone, email - arrives in Events Manager as several separate things. Off, Meta is told
+       only what this file sends it, and the funnel's own events are the whole picture. */
+    window.fbq('set', 'autoConfig', false, FB_ID);
     window.fbq('init', FB_ID);
     window.fbq('track', 'PageView');
   }
@@ -134,13 +181,42 @@
     return false;
   }
   window.kithLeadRecent = leadRecent;   // quote.js asks, so the form matches what Meta counts
-  var LEAD_FROM = { generate_lead: 'quote', quote_booked: 'booking', whatsapp_click: 'whatsapp',
-                    quote_whatsapp: 'whatsapp' };
+  /* What counts as a lead is the END of a funnel, not a step inside one. Logan, 15 Dec: "it should
+     be one - once it goes through the whole sales funnel it should come as a URL, /lead."
+       quote_complete  the priced funnel reached the estimate with the details already sent
+       generate_lead   only from the plain enquiry form, which has no price step, so sending it
+                       IS the end of that funnel
+       quote_booked    a slot was taken
+     generate_lead from the funnel itself is no longer a Lead: it fires at the details step, which
+     is half way, and that is the step Logan was seeing counted. Logan still gets that email - the
+     half lead is a business decision, not a Meta one - but Meta is told once, at the end. */
+  function leadWhy(name, params) {
+    if (name === 'quote_complete') return 'quote';
+    if (name === 'quote_booked') return 'booking';
+    if (name === 'generate_lead' && (params || {}).flow === 'enquiry-form') return 'form';
+    return '';
+  }
+  /* The conversion as a URL, which is what Logan asked for and is the sturdier thing to point a
+     campaign at: a custom conversion on "URL contains /lead" survives any later change to event
+     names. The funnel is one page, so there is nothing to navigate to - the address is swapped for
+     the length of the PageView and put straight back. replaceState rather than pushState on both
+     sides, so no history entry is created: Back still goes where the customer expects and a reload
+     at the price screen cannot land them on a thank-you page instead of their quote. */
+  function leadUrl() {
+    var back = location.pathname + location.search + location.hash;
+    try {
+      if (location.pathname === '/lead') return;
+      history.replaceState(history.state, '', '/lead');
+      try { if (FB_ID && window.fbq) window.fbq('track', 'PageView'); } catch (e) {}
+    } catch (e) { return; }
+    try { history.replaceState(history.state, '', back); } catch (e) {}
+  }
   function leadOnce(name, params) {
-    var why = LEAD_FROM[name];
+    var why = leadWhy(name, params);
     if (!why || !FB_ID || !window.fbq) return;
     if (leadRecent()) return;
     leadMark(why);
+    leadUrl();
     var p = params || {}, value = Number(p.value);
     var payload = { content_name: why };
     if (value > 0) { payload.value = Math.round(value * 100) / 100; payload.currency = p.currency || 'GBP'; }
@@ -152,6 +228,12 @@
       if (window.gtag && GA_ID) window.gtag('event', name, params || {});
       else dl.push(Object.assign({ event: name }, params || {}));
     } catch (e) {}
+    /* Lead first, and outside the mapping below. It used to sit at the end of that block, behind
+       its "not a mapped event, nothing to send" return - and the event that ends the funnel is
+       deliberately not in FB_EVENTS, so the return fired first and Lead never went at all except
+       on a booking or a WhatsApp tap. With WhatsApp gone from the funnel that left bookings as the
+       only Lead Meta ever saw. Its own guard already makes it once per visitor per day. */
+    try { leadOnce(name, params); } catch (e) {}
     try {
       // Sent separately rather than inside the block above: if Google is switched off or its
       // script is blocked, Meta must still get the conversion. They are two accounts, not one.
@@ -165,7 +247,6 @@
       // One of ours can be two of theirs: a booking is a Purchase and a Schedule at once.
       var names = (typeof mapped === 'string') ? [mapped] : mapped;
       for (var i = 0; i < names.length; i++) window.fbq('track', names[i], payload);
-      leadOnce(name, params);
     } catch (e) {}
   }
   window.kithTrack = ev;                // quote.js falls back to dataLayer on its own; this is for anything else
