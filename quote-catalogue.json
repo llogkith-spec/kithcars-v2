@@ -156,9 +156,9 @@
       "cat": "bodywork",
       "name": "Dent repair (per dent)",
       "type": "fixed-range",
-      "low": 60,
+      "low": 84,
       "high": 600,
-      "note": "Small dings with the paint intact sit at the low end; creased or painted repairs cost more."
+      "note": "Small dings with the paint intact sit at the low end; creased or painted repairs cost more. The floor is one hour at the body rate: Logan, 15 Dec 2026, asked for the minimum dent charge, answered 84. Nothing leaves the shop for less, because nothing takes less."
     },
     {
       "id": "accident",
