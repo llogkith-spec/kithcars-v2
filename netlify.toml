@@ -1,6 +1,11 @@
-# kithcars.com on Netlify. The site is plain HTML with no build step: the repo root is what gets served.
-# The two API routes are Netlify Functions, and they declare their own paths (/api/vehicle, /api/estimate),
-# so there are no redirects to keep in step with them.
+# NOT THE LIVE CONFIG. kithcars.com is served by Cloudflare Pages, which never reads this file -
+# verified 15 Dec 2026 against the live site. What live actually uses is _redirects, _headers and
+# functions/api/. Change those together with this one, or they drift: a photo endpoint was written
+# here alone in December and silently never ran, which is what "it says the upload failed" was.
+#
+# This file is the Netlify deploy of the same repo. The site is plain HTML with no build step: the
+# repo root is what gets served. The API routes are Netlify Functions, and they declare their own
+# paths (/api/vehicle, /api/estimate, /api/photo), so there are no redirects to keep in step.
 
 [build]
   publish = "."
@@ -62,13 +67,17 @@
 # for the customer's own car. 301, because it is not coming back.
 # /lead is the conversion URL. The funnel swaps the address to it for the length of one PageView
 # so Meta can count the finished funnel by URL rather than by event name - nothing is ever fetched
-# from here during a quote. This exists for the direct hit: a shared link, a typed address, or
-# Meta's own crawler checking the URL a custom conversion points at. 302 rather than 301 so no
-# browser caches it for ever if /lead is ever given a page of its own.
+# from here during a quote. This exists only for the direct hit: a shared link, a typed address,
+# or Meta's own crawler checking the URL a custom conversion points at.
+#
+# It serves the homepage, rather than the thank-you page: somebody arriving at /lead cold has not
+# sent us anything, and thanking them for it would be a lie. Cloudflare Pages - which is what
+# actually serves kithcars.com - already does this for any unmatched path, so this rule is here to
+# make Netlify match it rather than to change what live does.
 [[redirects]]
   from = "/lead"
-  to = "/thank-you"
-  status = 302
+  to = "/index.html"
+  status = 200
 
 [[redirects]]
   from = "/pricing"
