@@ -496,6 +496,18 @@
     reveal();
   }
 
+  /* Raises the one conversion event. Called from go() on the price screen and the confirmation,
+     and from the "price matters more" route, which leaves for the film without passing either -
+     until 16 Dec 2026 those customers sent their details and Meta was never told.
+     Remembers the flow rather than true/false: bodywork and starlight are separate campaigns, and
+     somebody who finishes both is a conversion for each. */
+  function funnelDone() {
+    if (!S.flow || S.doneFired === S.flow) return;
+    if (!(S.sent || S.netSent || S.qualSent || !qualifyNeeded())) return;
+    S.doneFired = S.flow;
+    track('quote_complete', { value: S.totals ? S.totals.low : 0, currency: 'GBP', flow: S.flow });
+  }
+
   function go(step) {
     /* The end of the funnel, counted once.
        -------------------------------------------------------------------------------------
@@ -508,10 +520,7 @@
        'done' counts too: an urgent recovery and a claim have no price screen, so for those the
        confirmation IS the end. A booking lands there as well and already fires quote_booked -
        harmless, because Meta is told once either way. */
-    if ((step === 'estimate' || step === 'done') && !S.doneFired && (S.sent || S.netSent)) {
-      S.doneFired = true;
-      track('quote_complete', { value: S.totals ? S.totals.low : 0, currency: 'GBP', flow: S.flow });
-    }
+    if (step === 'estimate' || step === 'done') funnelDone();
     /* Hold the page still across a step change.
        -------------------------------------------------------------------------------------
        Logan, 6 Dec: "after the panel bit the page jumped down and I had to scroll up."
@@ -4624,7 +4633,9 @@
       /* They told us price matters more than how long it lasts. Sending that customer a
          range first invites them to shop it; sending them the argument first is the only
          thing that changes the answer. Logan, 7 Dec 2026. */
-      if ((S.qual || {}).care === 'price') { toFilm('price'); return; }
+      /* They leave for the film without passing the price screen, but every question is answered
+         and the details are in, so this is the end of their funnel too. */
+      if ((S.qual || {}).care === 'price') { funnelDone(); toFilm('price'); return; }
       go('estimate');
     }
     /* Carry on into the same enquiry: the work still reaches Logan, tagged onto the job he
@@ -4775,7 +4786,7 @@
           return;
         }
         S.sent = true;
-        track('quote_booked', { value: S.totals ? S.totals.low : 0, currency: 'GBP' });
+        track('quote_booked', { value: S.totals ? S.totals.low : 0, currency: 'GBP', flow: S.flow });
         try { sessionStorage.removeItem('kq2'); } catch (x) {}
         go('done');
       });
