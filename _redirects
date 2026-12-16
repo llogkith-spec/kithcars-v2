@@ -1,4 +1,14 @@
-# Cloudflare Pages redirects (same rules as netlify.toml).
+# Cloudflare Pages redirects (THE LIVE ONE - kithcars.com is served by Cloudflare Pages, which
+# never reads netlify.toml. Change both together or they drift.)
+
+# The funnel's tracking paths. Nothing is ever fetched from these during a quote: the address is
+# swapped to them for the instant a page view is recorded and put straight back, so Meta and
+# Google can count a funnel by URL. They exist here only for the direct hit - a link somebody
+# shares, an address typed in, or Meta's own crawler checking the URL a custom conversion points
+# at - and they land on the homepage, which carries the same funnel.
+/quote/*          /index.html       200
+/lead             /index.html       200
+
 # The pricing page was removed; it was linked from 923 pages, so it goes to the instant quote.
 /pricing          /#quote           301
 /pricing.html     /#quote           301

@@ -496,16 +496,52 @@
     reveal();
   }
 
-  /* Raises the one conversion event. Called from go() on the price screen and the confirmation,
-     and from the "price matters more" route, which leaves for the film without passing either -
-     until 16 Dec 2026 those customers sent their details and Meta was never told.
-     Remembers the flow rather than true/false: bodywork and starlight are separate campaigns, and
-     somebody who finishes both is a conversion for each. */
-  function funnelDone() {
-    if (!S.flow || S.doneFired === S.flow) return;
-    if (!(S.sent || S.netSent || S.qualSent || !qualifyNeeded())) return;
-    S.doneFired = S.flow;
-    track('quote_complete', { value: S.totals ? S.totals.low : 0, currency: 'GBP', flow: S.flow });
+  /* A URL per step of the funnel, for Meta and Google.
+     ------------------------------------------------------------------------------------------
+     Logan, 16 Dec 2026: "for each section of the landing page funnel 1-4 I want a separate url
+     so I can track."
+       /quote/1-your-car   /quote/2-the-work   /quote/3-details   /quote/4-your-price   /lead
+
+     The number and the name come from shownSteps() and STEP_LABEL - the same two things that
+     draw the bar at the top of the card - so the URL can never say step 3 while the customer is
+     looking at step 2. Flows with their own shape get their own paths from the same source: a
+     claim's middle step is "what happened", so its URL is too.
+
+     Only the recording is a URL; the address bar is swapped and restored in a single instant.
+     analytics.js explains why, and what that means for checking it. */
+  function stepUrl(step) {
+    var shown = shownSteps();
+    var key = step === 'options' || step === 'photos' ? 'build' : step === 'qualify' ? 'details' : step;
+    var n = shown.indexOf(key);
+    if (n < 0) return '';
+    var name = (S.flow === 'accident' && key === 'build') ? 'What happened' : STEP_LABEL[key];
+    if (!name) return '';
+    return '/quote/' + (n + 1) + '-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  }
+  var URL_SEEN = {};
+  function stepPing(step) {
+    /* Once per step per visit. Stepping back and forward over the same screen is one visitor
+       looking around, not two page views, and counting it twice would quietly inflate every
+       drop-off rate in the report this exists to produce. */
+    var path = stepUrl(step);
+    if (!path || URL_SEEN[path] || !window.kithUrlPing) return;
+    URL_SEEN[path] = true;
+    window.kithUrlPing(path);
+  }
+  /* Step 1 fires on first contact, not when the card appears. The funnel sits on 762 pages, so
+     pinging it on render would make "step 1" mean "any page view of the site at all" and drown
+     the drop-off report this exists to produce. Touching the card is the first thing only an
+     interested customer does, and it is the honest top of this funnel. */
+  function stepPingArm(el) {
+    if (!el || el.kqArmed) return;
+    el.kqArmed = true;
+    var once = function () {
+      el.removeEventListener('input', once, true);
+      el.removeEventListener('pointerdown', once, true);
+      stepPing(S.step);
+    };
+    el.addEventListener('input', once, true);
+    el.addEventListener('pointerdown', once, true);
   }
 
   function go(step) {
@@ -519,8 +555,16 @@
        second one even before analytics.js dedupes it.
        'done' counts too: an urgent recovery and a claim have no price screen, so for those the
        confirmation IS the end. A booking lands there as well and already fires quote_booked -
-       harmless, because Meta is told once either way. */
-    if (step === 'estimate' || step === 'done') funnelDone();
+       harmless, because Meta is told once either way.
+       qualSent is in the test because the half lead no longer fires at the details step: when
+       somebody goes straight through, nothing has been SENT yet at the moment the estimate
+       opens - the send is in flight - and without this the conversion would simply never fire
+       for the customers who complete the funnel fastest, which is all of the good ones. */
+    stepPing(step);
+    if ((step === 'estimate' || step === 'done') && !S.doneFired && (S.sent || S.netSent || S.qualSent)) {
+      S.doneFired = true;
+      track('quote_complete', { value: S.totals ? S.totals.low : 0, currency: 'GBP', flow: S.flow });
+    }
     /* Hold the page still across a step change.
        -------------------------------------------------------------------------------------
        Logan, 6 Dec: "after the panel bit the page jumped down and I had to scroll up."
@@ -2706,30 +2750,115 @@
 
   function qualifyNeeded() { return !callbackFlow() && S.flow !== 'recovery'; }
 
-  var QUAL_NET = null;
-  function qualNetClear() { if (QUAL_NET) { clearTimeout(QUAL_NET); QUAL_NET = null; } }
-  function qualNetFire() {
+  /* ONE email per customer. Logan, 16 Dec 2026: "I only need one submission when they put their
+     details in as half lead and then one when they finish the journey. If they finish the
+     journey as a full lead I don't need the half submission."
+     ------------------------------------------------------------------------------------------
+     So the half lead is a safety net, not a first instalment: it goes only if they DON'T come
+     back with the answers. Finish the questions and the one email Logan gets is the full one.
+
+     Yesterday this fired the moment the details were in, because the armed version was not
+     arriving. The reason it was not arriving is now fixed rather than worked around: the exit
+     handler called sendLead(), which is a fetch, and a fetch started as the page closes is
+     killed before it leaves the phone. It goes by sendBeacon instead, which the browser
+     promises to deliver after the page is gone - the same mechanism that recovered a lead on
+     15 Dec and reached Logan's inbox at 21:42. */
+  var QUAL_NET = null, QUAL_HIDE = null;
+  function qualNetClear() {
+    if (QUAL_NET) { clearTimeout(QUAL_NET); QUAL_NET = null; }
+    if (QUAL_HIDE) { clearTimeout(QUAL_HIDE); QUAL_HIDE = null; }
+  }
+  /* The same email the full lead would be, posted by a route that survives the tab closing.
+     Not the stripped "RECOVERED LEAD" shape: on Logan's phone a half lead has to read as the
+     customer it is, with the car, the price and the reference, or he cannot act on it. */
+  function qualNetBeacon() {
+    if (!navigator.sendBeacon) return false;
+    try { return navigator.sendBeacon('https://api.web3forms.com/submit', buildLeadForm().fd); }
+    catch (e) { return false; }
+  }
+  function qualNetFire(leaving) {
     qualNetClear();
     if (S.sent || S.netSent || S.step !== 'qualify') return;
     if (!lead().phone) return;
     S.netSent = true; save();
     track('quote_lead_unqualified', { flow: S.flow });
+    if (leaving && qualNetBeacon()) return;
     /* Counted here, through the same handler as every other route out. Without this the net
        send raised no generate_lead at all, and the one at the end of the questions would then
        see netSent already set and count itself as the follow-up - so a customer the net saved
        would reach the desk and never reach Meta. */
     sendLead().then(leadLanded);
   }
+  /* THE SIXTY-SECOND HOLD. Logan, 16 Dec 2026, looking at three emails from one man - his
+     details, his answers, and then "ACCEPTED THE RANGE" a minute later: "Fold it in. Hold the
+     lead email for 60 seconds after they answer, so if they accept it all arrives as one."
+     ------------------------------------------------------------------------------------------
+     Accepting the range is the most valuable thing a customer does and it happens on the screen
+     straight after the questions - Frank Kwadwo answered at 09:09:42 and accepted at 09:10:43.
+     So the email waits a minute to find out, and goes once, saying whether he accepted.
+
+     What does NOT wait: the price, which comes off the catalogue and is on screen instantly,
+     and the Meta conversion, which fires on the estimate opening. Only the email to the desk
+     is held, and only for a minute.
+
+     Every way out of that minute ends in exactly one send: they accept, they go quiet, or they
+     leave - and leaving goes by beacon, which survives the page closing. HOLD_SENT is the
+     guarantee; it is checked by all three. */
+  var HOLD = null, HOLD_SENT = false;
+  function holdFlush(leaving) {
+    if (HOLD) { clearTimeout(HOLD); HOLD = null; }
+    if (HOLD_SENT || !S.qualSent || S.sent) return;
+    HOLD_SENT = true;
+    if (leaving && navigator.sendBeacon) {
+      try {
+        if (navigator.sendBeacon('https://api.web3forms.com/submit', buildLeadForm().fd)) {
+          S.sent = true; save(); return;
+        }
+      } catch (e) {}
+    }
+    sendLead().then(function (res) {
+      leadLanded(res);
+      if (!leadDelivered(res)) { S.sendFailed = true; save(); retryLead(); }
+    }, function () { S.sendFailed = true; save(); retryLead(); });
+  }
+  /* Stood down rather than sent, for the one case where something better is already going:
+     the booking confirm sends the same lead with the slot on it, so letting the hold fire as
+     well would put two emails about one customer in Logan's inbox - the exact thing the hold
+     exists to stop. */
+  function holdCancel() {
+    if (HOLD) { clearTimeout(HOLD); HOLD = null; }
+    HOLD_SENT = true;
+  }
+  function holdStart() {
+    if (HOLD || HOLD_SENT) return;
+    HOLD = setTimeout(function () { HOLD = null; holdFlush(false); }, 60000);
+  }
+
+  /* Three minutes, not forty seconds. The two questions take most people under a minute, so a
+     short timer was firing on customers who were still answering - which is the double email
+     Logan is objecting to. Three minutes is longer than anybody takes to tap two rows of pills
+     and shorter than a phone left face down on a bench. */
   function qualNetArm() {
     qualNetClear();
     if (S.step !== 'qualify' || S.netSent || S.sent) return;
-    QUAL_NET = setTimeout(qualNetFire, 40000);
+    QUAL_NET = setTimeout(function () { qualNetFire(false); }, 180000);
   }
   /* pagehide rather than beforeunload: beforeunload does not fire on iOS Safari, which is where
-     most of this traffic is. visibilitychange catches the app switch that precedes it. */
-  window.addEventListener('pagehide', qualNetFire);
+     most of this traffic is. This is the real exit, so it goes by beacon. */
+  window.addEventListener('pagehide', function () { qualNetFire(true); holdFlush(true); });
+  /* An app switch is not leaving. Someone checking their reg on the DVLA app, or reading the
+     text that just arrived, hides the page for a few seconds and comes straight back to finish
+     - and firing on that is exactly how one customer turns into two emails. So hiding only
+     starts a twenty-second clock, and coming back cancels it. */
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'hidden') qualNetFire();
+    if (document.visibilityState === 'hidden') {
+      /* No step test here: this clock covers both the half lead on the questions and the
+         sixty-second hold on the estimate, and each of those guards itself. Testing the step
+         here meant a customer who walked away from the price screen took their hold with
+         them. */
+      if (QUAL_HIDE) return;
+      QUAL_HIDE = setTimeout(function () { QUAL_HIDE = null; qualNetFire(true); holdFlush(true); }, 20000);
+    } else if (QUAL_HIDE) { clearTimeout(QUAL_HIDE); QUAL_HIDE = null; }
   });
 
   /* On the booking step the service name and the car are the two things the customer is least
@@ -3701,7 +3830,11 @@
     });
   }
 
-  function sendLead() {
+  /* Split out of sendLead() so the half lead can go by sendBeacon as the tab closes and still
+     be the SAME email - same subject, same fields, same reference - rather than a stripped-down
+     "recovered lead" that reads like a different customer. Building the form and sending it are
+     two jobs; only the sending differs between the two routes. */
+  function buildLeadForm() {
     var d = leadPayload(), id = S.lead.id || (S.lead.id = 'web-' + Date.now().toString(36));
     /* Email restored 21 Nov 2026. It was dropped on the 11th on the basis that the triage AI's
        WhatsApp ping plus the CRM board entry had replaced it. In practice neither half was
@@ -3799,6 +3932,11 @@
     fd.append('Promotion', ep ? ep.name + ' · ' + ep.percent + '% already deducted from the figures above' : 'none');
     fd.append('Discount', d.coupon ? d.coupon.code + ' · £' + d.coupon.amount : 'none');
     fd.append('Price book', d.priceBookVersion);
+    return { fd: fd, d: d, id: id };
+  }
+
+  function sendLead() {
+    var built = buildLeadForm(), fd = built.fd, d = built.d, id = built.id;
     var email = capped(function (ctrl) {
       return fetch('https://api.web3forms.com/submit', { method: 'POST', body: fd, signal: ctrl && ctrl.signal })
         .then(function (r) { return r.json(); })
@@ -4451,16 +4589,12 @@
       if (qualifyNeeded()) {
         save();
         go('qualify');
-        /* The half lead. Logan, 15 Dec 2026: "the half lead doesn't come with just their name
-           etc if they don't go through."
-           This used to arm a 40-second timer and otherwise wait for the end of the questions,
-           which meant a customer who typed their number and then thought better of the budget
-           question reached the desk only if pagehide fired - and on iOS, where most of this
-           traffic is, it often does not. A name and a number IS the lead; the questions only
-           grade it. So it goes now, and the send at the end of the questions follows as the
-           "ANSWERS for ..." email against the same reference, which is what that subject line
-           was always for. The net stays armed behind it as a belt and braces. */
-        qualNetFire();
+        /* The half lead is ARMED here, not sent. Logan, 16 Dec 2026: one email per customer -
+           the full one if they finish, the half one only if they don't.
+           For one day this fired immediately, because the armed version was not reaching him.
+           The cause was the exit handler using a fetch, which a closing page kills; it uses
+           sendBeacon now, so arming is reliable and the customer who finishes costs Logan one
+           email instead of two. See qualNetFire above. */
         qualNetArm();
         return;
       }
@@ -4559,6 +4693,7 @@
     }
   }
 
+  stepPingArm(root);
   root.addEventListener('click', function (e) {
     var el = e.target.closest ? e.target.closest('[data-act]') : null;
     if (!el || !root.contains(el)) return;
@@ -4596,7 +4731,13 @@
       var qb = el, qerr = $('#kq-qual-err');
       qb.disabled = true; qb.textContent = 'Working out your price…';
       track('quote_qualified', { flow: S.flow, when: q.when, care: q.care, budget: q.budget || '' });
-      S.qualSent = true; save();
+      S.qualSent = true;
+      /* They have answered, so the net has nothing left to catch. Cleared here rather than
+         relying on the step having moved, because the send below is asynchronous and the step
+         is still 'qualify' for the moment it takes to start - long enough for a pagehide to
+         beacon out a half lead for somebody who has in fact just finished. */
+      qualNetClear();
+      save();
       /* Logan, 15 Dec 2026: "working out price takes ages - let's get it quicker."
          It was not working anything out. The price comes off the catalogue on this page and is
          ready instantly; what they were watching was the lead email leaving, because the route
@@ -4604,6 +4745,10 @@
          seconds of a disabled button for no reason at all. The send still happens, still
          retries, still flags its own failure - it just no longer stands between the customer
          and the thing they came for. */
+      /* Held, not sent. See holdStart above: the minute is there so that accepting the range -
+         which happens on the very next screen - arrives folded into this one email instead of
+         chasing it. Nothing the customer sees waits on it. */
+      holdStart();
       var afterSend = function (res) {
         leadLanded(res);
         /* A failed send used to stop them dead here: the button reset and they were told to
@@ -4629,13 +4774,13 @@
            range first invites them to shop it; sending them the argument first is the only
            thing that changes the answer. Logan, 7 Dec 2026. */
       };
-      sendLead().then(afterSend, function () { S.sendFailed = true; save(); retryLead(); });
+      void afterSend;
       /* They told us price matters more than how long it lasts. Sending that customer a
          range first invites them to shop it; sending them the argument first is the only
-         thing that changes the answer. Logan, 7 Dec 2026. */
-      /* They leave for the film without passing the price screen, but every question is answered
-         and the details are in, so this is the end of their funnel too. */
-      if ((S.qual || {}).care === 'price') { funnelDone(); toFilm('price'); return; }
+         thing that changes the answer. Logan, 7 Dec 2026.
+         The film is a navigation away from this page, so the hold is flushed on the way out
+         by pagehide and the email goes as they leave rather than a minute into a video. */
+      if ((S.qual || {}).care === 'price') { toFilm('price'); return; }
       go('estimate');
     }
     /* Carry on into the same enquiry: the work still reaches Logan, tagged onto the job he
@@ -4731,13 +4876,13 @@
       el.disabled = true; el.textContent = 'Sending…';
       S.accepted = true; save();
       track('quote_range_accepted', { value: S.totals ? S.totals.low : 0, currency: 'GBP', flow: S.flow });
-      sendLead().then(function () {
-        S.sent = true; save();
-        try { sessionStorage.removeItem('kq2'); } catch (x) {}
-        go('done');
-      }, function () {
-        S.sent = true; save(); go('done');
-      });
+      /* The hold is still running, so this is not a second email - it IS the email, now
+         carrying the accept. Flushing ends the minute early: the desk hears sooner, not later,
+         because the thing it was waiting to find out has just happened. */
+      holdFlush(false);
+      S.sent = true; save();
+      try { sessionStorage.removeItem('kq2'); } catch (x) {}
+      go('done');
     }
     /* The price objection, handled rather than lost. They go to a page that answers it, and
        the figure and the job go with them in the URL so that page can talk about their number
@@ -4760,9 +4905,15 @@
     }
     else if (a === 'day') { S.day = v; S.time = null; save(); render(); }
     else if (a === 'time') { S.time = v; save(); render(); }
-    else if (a === 'skip-slot') { S.day = null; S.time = null; S.sent = true; save(); go('done'); }
+    /* Flushed before S.sent is set, not after. Skipping the slot used to be pure bookkeeping,
+       because the lead had already gone at the questions; now it is held, and holdFlush bails
+       on S.sent - so setting it first would have thrown this customer's email away entirely. */
+    else if (a === 'skip-slot') { S.day = null; S.time = null; holdFlush(false); S.sent = true; save(); go('done'); }
     else if (a === 'confirm') {
       el.disabled = true; el.textContent = 'Booking…';
+      /* This send carries the slot, so it says everything the held email would have said and
+         more. Stand the hold down rather than let it go out alongside. */
+      holdCancel();
       /* The booking confirm checked nothing at all: it declared success and moved on. If
          delivery fails here the customer must not be shown "You're booked in" for a booking the
          workshop has never heard of - they get told to WhatsApp instead, and the state is kept
@@ -4786,7 +4937,7 @@
           return;
         }
         S.sent = true;
-        track('quote_booked', { value: S.totals ? S.totals.low : 0, currency: 'GBP', flow: S.flow });
+        track('quote_booked', { value: S.totals ? S.totals.low : 0, currency: 'GBP' });
         try { sessionStorage.removeItem('kq2'); } catch (x) {}
         go('done');
       });
