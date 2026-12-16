@@ -27,8 +27,8 @@
      directions_click   opened Google Maps directions                     {page}
      scroll_50 / _90    read half / nearly all of the page                {page}
    The funnel that matters: quote_cta_click -> quote_start -> quote_price -> generate_lead ->
-   quote_complete -> quote_booked. Only the last two raise Meta's Lead, once per visitor per day,
-   and the one that does it swaps the address to /lead for the length of its PageView so a custom
+   quote_complete -> quote_booked. Only the last two raise Meta's Lead, once per visitor per service per day,
+   and the one that does it swaps the address to /lead/<service> for its PageView so a custom
    conversion can be built on the URL instead of an event name.
 */
 (function () {
@@ -133,7 +133,9 @@
        only what this file sends it, and the funnel's own events are the whole picture. */
     window.fbq('set', 'autoConfig', false, FB_ID);
     window.fbq('init', FB_ID);
-    window.fbq('track', 'PageView');
+    /* /lead/... and /quote/... are only ever labels for the funnel (urlPing, below). Somebody typing it in
+       gets the homepage, and must not be counted as a conversion for looking. */
+    if (!/^\/(lead|quote)(\/|$)/.test(location.pathname)) window.fbq('track', 'PageView');
   }
 
   /* One Lead per visitor, whichever of the three routes they take.
@@ -153,34 +155,39 @@
      fresh Lead. Meta was being told one person was two or three, which halves the apparent
      cost per lead and points the campaign at the wrong people. One person, one Lead, for a
      day; after that a return visit is a real second enquiry and counts again. */
-  var LEAD_KEY = 'kith_lead_sent';
+  /* One per service since 16 Dec 2026. Bodywork and starlight run as separate campaigns, so a
+     customer who finishes both is one Lead for each, not one between them. Finishing the same
+     service twice, or a quote and then its booking, is still one.
+     A new key, so yesterday's single record does not silence the first lead under the new rule. */
+  var LEAD_KEY = 'kith_lead_by_service';
   var LEAD_WINDOW = 24 * 60 * 60 * 1000;
+  var leadSeen = {};   // this page's own memory, for browsers that block storage altogether
 
   /* localStorage so it survives the tab closing and is shared across tabs; sessionStorage is
-     the fallback for private windows and anywhere localStorage throws. Both are wrapped,
-     because a storage that refuses must not stop the event firing - under-counting a lead is
-     better than losing it. */
-  function leadMark(why) {
-    var rec = JSON.stringify({ why: why, at: Date.now() });
-    try { localStorage.setItem(LEAD_KEY, rec); return; } catch (e) {}
-    try { sessionStorage.setItem(LEAD_KEY, rec); } catch (e) {}
-  }
-  function leadRecent() {
+     the fallback for private windows and anywhere localStorage throws. All wrapped, because a
+     storage that refuses must not stop the event firing. */
+  function leadStore() {
     var raw = null;
     try { raw = localStorage.getItem(LEAD_KEY); } catch (e) {}
     if (!raw) { try { raw = sessionStorage.getItem(LEAD_KEY); } catch (e) {} }
-    if (!raw) return false;
-    var at;
-    // Anything written before this change was a bare reason string with no timestamp. Treat it
-    // as recent rather than parsing it as zero, which would fire a second Lead immediately.
-    try { at = JSON.parse(raw).at; } catch (e) { return true; }
-    if (typeof at !== 'number') return true;
-    if (Date.now() - at < LEAD_WINDOW) return true;
-    try { localStorage.removeItem(LEAD_KEY); } catch (e) {}
-    try { sessionStorage.removeItem(LEAD_KEY); } catch (e) {}
-    return false;
+    try { var r = JSON.parse(raw || '{}'); return r && typeof r === 'object' ? r : {}; } catch (e) { return {}; }
   }
-  window.kithLeadRecent = leadRecent;   // quote.js asks, so the form matches what Meta counts
+  function leadMark(svc) {
+    var r = leadStore(), out;
+    leadSeen[svc] = r[svc] = Date.now();
+    out = JSON.stringify(r);
+    try { localStorage.setItem(LEAD_KEY, out); return; } catch (e) {}
+    try { sessionStorage.setItem(LEAD_KEY, out); } catch (e) {}
+  }
+  function leadRecent(svc) {
+    var at = leadSeen[svc] || leadStore()[svc];
+    return typeof at === 'number' && Date.now() - at < LEAD_WINDOW;
+  }
+  /* The service, as it appears in the address and on the Lead: bodywork, starlight, ... */
+  function leadService(params) {
+    var f = String((params || {}).flow || '').toLowerCase().replace(/[^a-z]/g, '');
+    return f === 'enquiryform' ? 'enquiry' : (f || 'other');
+  }
   /* What counts as a lead is the END of a funnel, not a step inside one. Logan, 15 Dec: "it should
      be one - once it goes through the whole sales funnel it should come as a URL, /lead."
        quote_complete  the priced funnel reached the estimate with the details already sent
@@ -232,15 +239,18 @@
     try { history.replaceState(history.state, '', back); } catch (e) {}
   }
   window.kithUrlPing = urlPing;
-  function leadUrl() { urlPing('/lead'); }
+  /* /lead/bodywork, /lead/starlight and so on: the two run as separate campaigns, and one shared
+     address could not tell them apart. "URL contains /lead" still matches every one of them. */
+  function leadUrl(svc) { urlPing('/lead/' + svc); }
   function leadOnce(name, params) {
     var why = leadWhy(name, params);
     if (!why || !FB_ID || !window.fbq) return;
-    if (leadRecent()) return;
-    leadMark(why);
-    leadUrl();
+    var svc = leadService(params);
+    if (leadRecent(svc)) return;
+    leadMark(svc);
+    leadUrl(svc);
     var p = params || {}, value = Number(p.value);
-    var payload = { content_name: why };
+    var payload = { content_name: why, content_category: svc };
     if (value > 0) { payload.value = Math.round(value * 100) / 100; payload.currency = p.currency || 'GBP'; }
     try { window.fbq('track', 'Lead', payload); } catch (e) {}
   }

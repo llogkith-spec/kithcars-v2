@@ -8,6 +8,7 @@
 # at - and they land on the homepage, which carries the same funnel.
 /quote/*          /index.html       200
 /lead             /index.html       200
+/lead/*           /index.html       200
 
 # The pricing page was removed; it was linked from 923 pages, so it goes to the instant quote.
 /pricing          /#quote           301
