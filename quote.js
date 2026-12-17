@@ -5132,7 +5132,50 @@
     });
   }
 
-  getCatalogue(root.dataset.catalogue || '/quote-catalogue.json').then(function (c) {
+  /* 17 Dec 2026 (Logan: "the website should follow the SOP prices - they should be the exact same").
+     The CRM's price list (kith_sop_config, the one Logan edits in the SOP editor or by texting Joseph
+     "SOP ...") is read here and laid over this file's fixed prices, so a change made there shows on the
+     website too. SOP prices are ex VAT; the website shows inc VAT (MOT is outside VAT). Anything the SOP
+     doesn't have, or a slow / failed read (3 s), leaves this file's own figure in place. */
+  var SOP_URL = 'https://mxyrxyhvjndgjqupgstu.supabase.co/rest/v1/kith_sop_config?id=eq.current&select=data,version';
+  function sopNum(v) { v = typeof v === 'string' ? parseFloat(v) : v; return typeof v === 'number' && isFinite(v) && v > 0 ? v : null; }
+  function applySop(c, sop) {
+    if (!c || !sop || typeof sop !== 'object') return c;
+    var inc = function (x) { return Math.round(x * 1.2 * 100) / 100; }, used = [];
+    try {
+      var mot = sop.mot || {}, m4 = sopNum(mot['4']);
+      (c.jobs || []).forEach(function (j) {
+        if (j && j.id === 'mot' && m4) { j.price = m4; j.label = '£' + m4; j.note = 'MOT is outside VAT, so £' + m4 + ' is the whole price.'; used.push('mot'); }
+      });
+      var wsKey = Object.keys(mot).filter(function (k) { return /serv/i.test(k); })[0];
+      var ws = wsKey != null ? sopNum(mot[wsKey]) : null;   // e.g. withService, set by Joseph's "SOP MOT with a service …"
+      if (ws && c.servicing) { c.servicing.mot_with_service_inc_vat = ws; used.push('mot+service'); }
+      var t = sop.tuning || {};
+      (c.tuning && c.tuning.stages || []).forEach(function (st) {
+        var v = sopNum(t[st.id === 's1' ? 'Stage 1 remap' : st.id === 's2' ? 'Stage 2 remap' : '']);
+        if (v) { st.price = [inc(v), inc(v)]; used.push(st.id); }
+      });
+      if (Array.isArray(sop.recovery) && sop.recovery.length && c.recovery) {
+        var bands = sop.recovery.map(function (b) { var p = sopNum(b && b.price), m = sopNum(b && (b.toMiles != null ? b.toMiles : b.to)); return p && m ? { max: m, ex_vat: p, price: inc(p) } : null; }).filter(Boolean);
+        if (bands.length === sop.recovery.length) { c.recovery.recovery_bands_inc_vat = bands; c.recovery.max_miles = bands[bands.length - 1].max; used.push('recovery'); }
+      }
+      var oil = sopNum(sop.oilPerLitre);
+      if (oil && c.servicing && c.servicing.oil) { c.servicing.oil.standard_ex_vat_per_litre = oil; used.push('oil'); }
+    } catch (e) { console.warn('[KITH SOP] not applied:', e && e.message); }
+    c._sopApplied = used;
+    return c;
+  }
+  function withSop(c) {
+    return new Promise(function (resolve) {
+      var ctrl = window.AbortController ? new AbortController() : null, done = false;
+      var timer = setTimeout(function () { if (!done) { done = true; if (ctrl) ctrl.abort(); resolve(c); } }, 3000);
+      fetch(SOP_URL, { headers: { apikey: BRAIN_KEY, Authorization: 'Bearer ' + BRAIN_KEY }, signal: ctrl ? ctrl.signal : undefined })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (rows) { if (done) return; done = true; clearTimeout(timer); resolve(applySop(c, rows && rows[0] && rows[0].data)); })
+        .catch(function () { if (done) return; done = true; clearTimeout(timer); resolve(c); });
+    });
+  }
+  getCatalogue(root.dataset.catalogue || '/quote-catalogue.json').then(withSop).then(function (c) {
     C = c; load();
     var pf = root.dataset.flow, pj = root.dataset.job;
     /* A page that declares a flow starts that flow.
