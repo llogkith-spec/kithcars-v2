@@ -634,7 +634,7 @@
       "cat": "tyres",
       "name": "Tyre supply & fitting",
       "type": "tyres",
-      "fit_each": 20,
+      "fit_each": 24,
       "note": "Fitting, balancing and a new valve for £20 a tyre. Tell us your size and we'll send prices for budget, mid-range and premium tyres."
     },
     {
@@ -819,7 +819,7 @@
       20,
       21
     ],
-    "fit_each": 20,
+    "fit_each": 24,
     "mid_by_rim": {
       "14": 62,
       "15": 70,
@@ -853,7 +853,8 @@
       }
     ],
     "_note": "DRAFT tyre prices, inc VAT per tyre before fitting. Check against your supplier before removing the draft banner.",
-    "price_list": {}
+    "price_list": {},
+    "_fit_note": "17 Dec 2026 (Logan): tyre fitting is £20 + VAT = £24 a tyre. This file is inc VAT."
   },
   "bodywork_damage": [
     {
@@ -1626,25 +1627,25 @@
     ]
   },
   "collection_inc_vat": {
-    "_note": "Collect the car and bring it back, charged by distance from the workshop. One figure covering both legs. Beyond 10 miles we price it rather than guess.",
+    "_note": "Collect the car and bring it back, charged by distance from the workshop. One figure covering both legs. Beyond 10 miles we price it rather than guess. 17 Dec 2026 (Logan: \"I don't really want to do much collection and delivery, so make them really expensive\"): £100 / £150 / £200 + VAT.",
     "bands": [
       {
         "id": "d3",
         "label": "Up to 3 miles",
         "hint": "Wallington, Hackbridge, Carshalton, Beddington",
-        "price": 60
+        "price": 120
       },
       {
         "id": "d5",
         "label": "3 to 5 miles",
         "hint": "Sutton, Mitcham, Rosehill, Cheam",
-        "price": 80
+        "price": 180
       },
       {
         "id": "d10",
         "label": "5 to 10 miles",
         "hint": "Croydon, Morden, Streatham, Wimbledon",
-        "price": 130
+        "price": 240
       },
       {
         "id": "far",

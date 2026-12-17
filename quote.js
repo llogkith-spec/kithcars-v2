@@ -5159,6 +5159,9 @@
         var bands = sop.recovery.map(function (b) { var p = sopNum(b && b.price), m = sopNum(b && (b.toMiles != null ? b.toMiles : b.to)); return p && m ? { max: m, ex_vat: p, price: inc(p) } : null; }).filter(Boolean);
         if (bands.length === sop.recovery.length) { c.recovery.recovery_bands_inc_vat = bands; c.recovery.max_miles = bands[bands.length - 1].max; used.push('recovery'); }
       }
+      var tf = sopNum(sop.tyreFitEach);   // ex VAT in the SOP (17 Dec 2026: £20 + VAT)
+      if (tf) { var fi = Math.round(tf * 1.2); if (c.tyres) c.tyres.fit_each = fi; (c.jobs || []).forEach(function (j) { if (j && j.fit_each) j.fit_each = fi; }); used.push('tyre fit'); }
+      // collection / delivery is NOT taken from the SOP: Logan wants it dear on the website (17 Dec 2026)
       var oil = sopNum(sop.oilPerLitre);
       if (oil && c.servicing && c.servicing.oil) { c.servicing.oil.standard_ex_vat_per_litre = oil; used.push('oil'); }
     } catch (e) { console.warn('[KITH SOP] not applied:', e && e.message); }
