@@ -1635,6 +1635,29 @@
   }
   function viewTyres() {
     var T = C.tyres, sz = S.tyre, st = S.tyStep || 0;
+    var ownBack = '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="' + (pageOwnsFlow() ? 'car' : 'flow') + '">Back</button></div>';
+    /* 26 Dec 2026 (Logan): "first ask if they need a tyre replacement or a tyre repair". */
+    if (!S.tyMode) {
+      return '<h2 class="kq-h">Do you need new tyres or a puncture repair?</h2><div class="kq-svcs">' +
+        tyBtn('ty-mode', 'replace', 'New tyres', 'Worn, damaged or failed the MOT', false) +
+        tyBtn('ty-mode', 'repair', 'Puncture repair', 'A nail, screw or slow leak', false) + '</div><style>.kq-svcs{display:grid;gap:10px}</style>' + ownBack;
+    }
+    if (S.tyMode === 'repair') {
+      var rp = E.priceJob(C, 'puncture-repair', S.band, {});
+      if (S.tyHole === 'edge') {
+        return '<h2 class="kq-h">That one can\u2019t be repaired, sorry</h2><p class="kq-help">By law (British Standard BS AU 159) a puncture near the edge or in the sidewall can\u2019t be safely repaired \u2014 the tyre has to be replaced.</p><div class="kq-svcs">' +
+          tyBtn('ty-mode', 'replace', 'Price me a new tyre', '', false) + tyBtn('ty-hole', '', 'Back', '', false) + '</div><style>.kq-svcs{display:grid;gap:10px}</style>';
+      }
+      if (S.tyHole === 'middle' || S.tyHole === 'unsure') {
+        return '<h2 class="kq-h">Puncture repair</h2><p class="kq-help">' + (S.tyHole === 'middle' ? 'Good \u2014 that can usually be repaired.' : 'We\u2019ll check it first. If it can\u2019t be repaired, we\u2019ll price a new tyre and ask you before doing anything.') + ' We plug and patch it from the inside and rebalance the wheel.</p>' +
+          '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="ty-hole" data-v="">Back</button><button type="button" class="kq-btn kq-btn-main" data-act="to-estimate">Get my price</button></div>';
+      }
+      return '<h2 class="kq-h">Where\u2019s the puncture?</h2><p class="kq-help">A repair is ' + esc(rp && rp.label ? rp.label : '') + ' if it\u2019s in the middle of the tread.</p><div class="kq-svcs">' +
+        tyBtn('ty-hole', 'middle', 'In the middle of the tread', 'The part that touches the road', false) +
+        tyBtn('ty-hole', 'edge', 'Near the edge or in the sidewall', '', false) +
+        tyBtn('ty-hole', 'unsure', 'Not sure', 'We\u2019ll check it \u2014 if it can\u2019t be repaired we\u2019ll price a new tyre before doing anything', false) +
+        '</div><style>.kq-svcs{display:grid;gap:10px}</style><div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="ty-mode" data-v="">Back</button></div>';
+    }
     var num = function (arr) { return arr.map(function (n) { return { id: n, label: n }; }); };
     var grid = '<style>.kq-svcs{display:grid;gap:10px}</style>';
     var back = function (to) { return '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="ty-step" data-v="' + to + '">Back</button></div>'; };
@@ -1648,7 +1671,7 @@
         '<label class="kq-label">Run-flat?</label><div class="kq-pills">' + chips([{ id: 'no', label: 'No' }, { id: 'yes', label: 'Yes' }], sz.rf ? 'yes' : 'no', 'trf') + '</div>' +
         '<div class="kq-svcs" style="margin-top:14px">' + tyBtn('ty-size', 'ok', 'That\u2019s my size', '', false) +
         tyBtn('ty-size', 'unsure', 'I don\u2019t know my size', 'No problem \u2014 we\u2019ll check it from your reg before you come in', S.tyUnsure) + '</div>' + grid +
-        '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="' + (pageOwnsFlow() ? 'car' : 'flow') + '">Back</button></div>';
+        '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="ty-mode" data-v="">Back</button></div>';
     }
     if (st === 1) {
       var q = [[1, 'One tyre'], [2, 'Two tyres'], [4, 'All four']];
@@ -2063,6 +2086,7 @@
         return E.priceJob(C, 'mot', S.band, { ai: S.ai.mot });
       }).filter(Boolean).concat(addonLines);
     }
+    else if (S.flow === 'tyres' && S.tyMode === 'repair') lines = [E.priceJob(C, 'puncture-repair', S.band, {})];
     else if (S.flow === 'tyres') lines = [E.tyreLine(C, { width: S.tyre.w, profile: S.tyre.p, rim: S.tyre.r, runflat: S.tyre.rf }, S.tyre.tier, S.tyre.qty)];
     else if (S.flow === 'bodywork') lines = Object.keys(S.body).map(function (id) {
       var p = CAR_PANELS.filter(function (x) { return x.id === id; })[0];
@@ -3990,6 +4014,7 @@
       mileage: S.miles || '', lastServiceMileage: S.lastMiles || '', lastDone: (S.lastDone || []).map(function (k) { return (LAST_DONE.filter(function (x) { return x[0] === k; })[0] || [k, k])[1]; }).join(', '),
       dueSuggested: S.flow === 'mechanical' && S.svcQDone ? Object.keys(svcDue()).concat(Object.keys(dueExtras())).join(', ') : '',
       leak: S.leak ? (LEAKS[S.leak] || {}).label || S.leak : '',
+      tyreJob: S.flow === 'tyres' ? (S.tyMode === 'repair' ? 'Puncture repair \u2014 ' + ({ middle: 'middle of tread', unsure: 'customer not sure where' })[S.tyHole] : 'New tyres') : '',
       tyreSizeUnsure: S.flow === 'tyres' && S.tyUnsure ? 'Customer doesn\u2019t know tyre size \u2014 check from reg' : '',
       tyrePosition: S.flow === 'tyres' ? ({ front: 'Front', rear: 'Back', 'one-each': 'One front, one back', unsure: 'Not sure' })[S.tyre.pos] || '' : '',
       tyreExtras: S.flow === 'tyres' ? (S.tyAdds || []).map(function (id) { return (TY_ADDS.filter(function (x) { return x[0] === id; })[0] || [0, id])[1]; }).join(', ') : '',
@@ -4763,7 +4788,7 @@
   function resetJob() {
     S.flow = ''; S.suggest = ''; S.wantMot = false;
     S.mech = []; S.body = {}; S.mark = {}; S.wheels = {}; S.carry = {}; S.adjOk = false;
-    S.tyre = { w: 205, p: 55, r: 16, qty: 4, tier: 'mid', rf: false }; S.tyStep = 0; S.tyUnsure = false; S.tyAdds = [];
+    S.tyre = { w: 205, p: 55, r: 16, qty: 4, tier: 'mid', rf: false }; S.tyStep = 0; S.tyUnsure = false; S.tyAdds = []; S.tyMode = ''; S.tyHole = ''; S.tyreFromRepair = false;
     S.tune = { fuel: 'tp', bhp: '', stage: 's1', addons: [] };
     S.rec = { what: '', where: '', when: 'book' };
     S.acc = { fault: '', drivable: '', replacement: '', reported: '' };
@@ -5451,6 +5476,12 @@
     else if (a === 'wheel') { if (S.wheels[v]) delete S.wheels[v]; else S.wheels[v] = true; S.lines = []; save(); render(); }
     else if (a === 'unwheels') { S.wheels = {}; S.lines = []; save(); render(); }
     else if (a === 'marksize') { var ms = v.split(':'); if (S.mark[ms[0]]) { S.mark[ms[0]].size = ms[1]; S.lines = []; save(); render(); } }
+    else if (a === 'ty-mode') { S.tyMode = v; S.tyHole = ''; S.tyStep = 0; if (v === 'replace' && S.tyreFromRepair) S.tyre.qty = 1; save(); render(); }
+    else if (a === 'ty-hole') {
+      S.tyHole = v; if (v === 'edge') S.tyreFromRepair = true;
+      if (v === 'middle' || v === 'unsure') track('quote_puncture', { where: v });
+      save(); render();
+    }
     else if (a === 'ty-step') { S.tyStep = Number(v); save(); render(); }
     else if (a === 'ty-size') { S.tyUnsure = v === 'unsure'; S.tyStep = 1; track('quote_tyre_size', { unsure: S.tyUnsure }); save(); render(); }
     else if (a === 'tq-go') { S.tyre.qty = Number(v); if (S.tyre.qty === 4) { S.tyre.pos = ''; S.tyStep = 2; } save(); render(); }
