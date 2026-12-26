@@ -1522,7 +1522,38 @@
       '<button type="button" class="kq-btn kq-btn-main' + (picked.length ? '' : ' kq-btn-off') + '" data-act="' + (picked.length ? 'repair-next' : 'repair-need') + '">' + (picked.length ? 'Next (' + picked.length + ')' : 'Pick at least one') + '</button></div>';
   }
 
+  /* 26 Dec 2026 (Logan): exhaust funnel — what's wrong? → which part (ranges) or not sure → parts/details → price → slot.
+     Deposit only if parts are over £100 (pipeline rule). Custom work waits for the bending machine. */
+  function exhaustPage() { return S.flow === 'mechanical' && root.dataset.exhaust === '1'; }
+  var EX_PROBS = [['loud', 'Loud or blowing', 'Sounds like a tractor, or a puffing noise', ['exhaust-backbox', 'exhaust-middle', 'flexi-joint']],
+    ['rattle', 'Rattling or knocking underneath', 'Worse over bumps or at tick-over', ['exhaust-mounts', 'heat-shield']],
+    ['smell', 'Smell of fumes', 'Especially inside the car \u2014 get it checked soon', ['exhaust-front-pipe', 'flexi-joint']],
+    ['mot', 'Failed the MOT', 'Emissions or a leak', ['catalytic-converter', 'exhaust-backbox']],
+    ['hanging', 'Hanging down or dragging', '', ['exhaust-mounts']], ['other', 'Something else', '', []]];
+  var EX_PARTS = ['exhaust-backbox', 'exhaust-middle', 'exhaust-front-pipe', 'flexi-joint', 'catalytic-converter', 'exhaust-mounts', 'heat-shield', 'exhaust-system'];
+  function viewExhaust() {
+    var grid = '<style>.kq-svcs{display:grid;gap:10px}</style>';
+    if (!S.exProb) {
+      return '<h2 class="kq-h">What\u2019s wrong with the exhaust?</h2><div class="kq-svcs">' + EX_PROBS.map(function (x) { return tyBtn('ex-prob', x[0], x[1], x[2], false); }).join('') + '</div>' + grid +
+        '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="car">Back</button></div>';
+    }
+    var likely = (EX_PROBS.filter(function (x) { return x[0] === S.exProb; })[0] || [0, 0, 0, []])[3];
+    var picked = S.mech.filter(function (id) { return EX_PARTS.indexOf(id) !== -1; });
+    var h = '<h2 class="kq-h">Which part needs doing?</h2><p class="kq-help">Tick what you need. Prices are for ' + esc(vehicleName()) + ', parts and fitting included.</p><div class="kq-jobs">' +
+      EX_PARTS.slice().sort(function (a, b) { return (likely.indexOf(a) === -1) - (likely.indexOf(b) === -1); }).map(function (id) {
+        var j = E.findJob(C, id); if (!j) return '';
+        var on = S.mech.indexOf(id) !== -1, p = E.priceJob(C, id, S.band, { ai: S.ai[id] });
+        return '<label class="kq-job' + (on ? ' on' : '') + '"><input type="checkbox" value="' + id + '"' + (on ? ' checked' : '') + '/><span>' + esc(j.name) + (likely.indexOf(id) !== -1 ? ' <i class="kq-pop">Likely</i>' : '') + '</span><em>' + esc(typeof p.low === 'number' ? range(p.low, p.high) : 'we\u2019ll quote') + '</em></label>';
+      }).join('') + '</div>' +
+      '<div class="kq-svcs" style="margin-top:12px">' + tyBtn('ex-unsure', '1', 'Not sure which part', 'We\u2019ll have a look on the ramp and price it before doing anything', S.mech.indexOf('exhaust-check') !== -1) + '</div>' +
+      '<p class="kq-help" style="margin-top:10px">Need a custom or performance exhaust made up? Tell us in the notes and we\u2019ll put you on the list.</p>' + grid;
+    var ok = picked.length || S.mech.indexOf('exhaust-check') !== -1;
+    return h + '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="ex-prob" data-v="">Back</button>' +
+      '<button type="button" class="kq-btn kq-btn-main' + (ok ? '' : ' kq-btn-off') + '"' + (ok ? ' data-act="to-estimate"' : '') + '>' + (ok ? 'Next' : 'Pick a part or \u201cnot sure\u201d') + '</button></div>';
+  }
+
   function viewMech() {
+    if (exhaustPage()) return viewExhaust();
     if (repairsPage()) return viewRepairs();
     if (svcPage()) return viewService();
     var groups = [{ id: 'servicing', label: 'Servicing & MOT' }, { id: 'mechanical', label: 'Repairs' }];
@@ -4014,6 +4045,7 @@
       mileage: S.miles || '', lastServiceMileage: S.lastMiles || '', lastDone: (S.lastDone || []).map(function (k) { return (LAST_DONE.filter(function (x) { return x[0] === k; })[0] || [k, k])[1]; }).join(', '),
       dueSuggested: S.flow === 'mechanical' && S.svcQDone ? Object.keys(svcDue()).concat(Object.keys(dueExtras())).join(', ') : '',
       leak: S.leak ? (LEAKS[S.leak] || {}).label || S.leak : '',
+      exhaustProblem: S.exProb ? (EX_PROBS.filter(function (x) { return x[0] === S.exProb; })[0] || [0, S.exProb])[1] : '',
       tyreJob: S.flow === 'tyres' ? (S.tyMode === 'repair' ? 'Puncture repair \u2014 ' + ({ middle: 'middle of tread', unsure: 'customer not sure where' })[S.tyHole] : 'New tyres') : '',
       tyreSizeUnsure: S.flow === 'tyres' && S.tyUnsure ? 'Customer doesn\u2019t know tyre size \u2014 check from reg' : '',
       tyrePosition: S.flow === 'tyres' ? ({ front: 'Front', rear: 'Back', 'one-each': 'One front, one back', unsure: 'Not sure' })[S.tyre.pos] || '' : '',
@@ -4788,7 +4820,7 @@
   function resetJob() {
     S.flow = ''; S.suggest = ''; S.wantMot = false;
     S.mech = []; S.body = {}; S.mark = {}; S.wheels = {}; S.carry = {}; S.adjOk = false;
-    S.tyre = { w: 205, p: 55, r: 16, qty: 4, tier: 'mid', rf: false }; S.tyStep = 0; S.tyUnsure = false; S.tyAdds = []; S.tyMode = ''; S.tyHole = ''; S.tyreFromRepair = false;
+    S.tyre = { w: 205, p: 55, r: 16, qty: 4, tier: 'mid', rf: false }; S.tyStep = 0; S.tyUnsure = false; S.tyAdds = []; S.tyMode = ''; S.tyHole = ''; S.tyreFromRepair = false; S.exProb = '';
     S.tune = { fuel: 'tp', bhp: '', stage: 's1', addons: [] };
     S.rec = { what: '', where: '', when: 'book' };
     S.acc = { fault: '', drivable: '', replacement: '', reported: '' };
@@ -4967,6 +4999,7 @@
         if (c.checked && i === -1) list.push(c.value);
         // 26 Dec 2026: one service at a time — picking full drops interim, and so on
         if (c.checked && list === S.mech && SERVICE_IDS.indexOf(c.value) !== -1) for (var k = list.length - 1; k >= 0; k--) if (list[k] !== c.value && SERVICE_IDS.indexOf(list[k]) !== -1) list.splice(k, 1);
+        if (c.checked && list === S.mech && EX_PARTS.indexOf(c.value) !== -1) { var xc = list.indexOf('exhaust-check'); if (xc !== -1) list.splice(xc, 1); }
         if (!c.checked && i !== -1) list.splice(i, 1);
         save(); render();
       });
@@ -5482,6 +5515,8 @@
       if (v === 'middle' || v === 'unsure') track('quote_puncture', { where: v });
       save(); render();
     }
+    else if (a === 'ex-prob') { S.exProb = v; track('quote_exhaust_problem', { problem: v }); save(); render(); }
+    else if (a === 'ex-unsure') { var xi = S.mech.indexOf('exhaust-check'); if (xi === -1) { S.mech = S.mech.filter(function (id) { return EX_PARTS.indexOf(id) === -1; }); S.mech.push('exhaust-check'); } else S.mech.splice(xi, 1); save(); render(); }
     else if (a === 'ty-step') { S.tyStep = Number(v); save(); render(); }
     else if (a === 'ty-size') { S.tyUnsure = v === 'unsure'; S.tyStep = 1; track('quote_tyre_size', { unsure: S.tyUnsure }); save(); render(); }
     else if (a === 'tq-go') { S.tyre.qty = Number(v); if (S.tyre.qty === 4) { S.tyre.pos = ''; S.tyStep = 2; } save(); render(); }

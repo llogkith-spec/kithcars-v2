@@ -2804,6 +2804,386 @@
       "price": 24,
       "label": "£24 (£20 + VAT)",
       "note": "FIRST ESTIMATE — Logan to confirm. Plug and patch from inside, rebalanced. Only in the middle of the tread (British Standard)."
+    },
+    {
+      "id": "exhaust-middle",
+      "cat": "mechanical",
+      "group": "Exhaust",
+      "name": "Exhaust middle section",
+      "type": "labour",
+      "tier": "LOW",
+      "ai": true,
+      "hours": {
+        "small": [
+          0.7,
+          1.3
+        ],
+        "medium": [
+          0.8,
+          1.5
+        ],
+        "large": [
+          0.9,
+          1.7
+        ],
+        "prestige": [
+          1.0,
+          2.0
+        ],
+        "van": [
+          0.9,
+          1.7
+        ]
+      },
+      "parts": {
+        "small": [
+          70,
+          170
+        ],
+        "medium": [
+          80,
+          200
+        ],
+        "large": [
+          100,
+          240
+        ],
+        "prestige": [
+          130,
+          320
+        ],
+        "van": [
+          100,
+          240
+        ]
+      }
+    },
+    {
+      "id": "exhaust-front-pipe",
+      "cat": "mechanical",
+      "group": "Exhaust",
+      "name": "Exhaust front pipe",
+      "type": "labour",
+      "tier": "LOW",
+      "ai": true,
+      "hours": {
+        "small": [
+          0.8,
+          1.7
+        ],
+        "medium": [
+          1.0,
+          2.0
+        ],
+        "large": [
+          1.2,
+          2.3
+        ],
+        "prestige": [
+          1.3,
+          2.6
+        ],
+        "van": [
+          1.2,
+          2.3
+        ]
+      },
+      "parts": {
+        "small": [
+          70,
+          210
+        ],
+        "medium": [
+          80,
+          250
+        ],
+        "large": [
+          100,
+          300
+        ],
+        "prestige": [
+          130,
+          400
+        ],
+        "van": [
+          100,
+          300
+        ]
+      }
+    },
+    {
+      "id": "flexi-joint",
+      "cat": "mechanical",
+      "group": "Exhaust",
+      "name": "Flexi joint",
+      "type": "labour",
+      "tier": "LOW",
+      "ai": true,
+      "hours": {
+        "small": [
+          0.8,
+          1.7
+        ],
+        "medium": [
+          1.0,
+          2.0
+        ],
+        "large": [
+          1.2,
+          2.3
+        ],
+        "prestige": [
+          1.3,
+          2.6
+        ],
+        "van": [
+          1.2,
+          2.3
+        ]
+      },
+      "parts": {
+        "small": [
+          30,
+          80
+        ],
+        "medium": [
+          30,
+          90
+        ],
+        "large": [
+          40,
+          110
+        ],
+        "prestige": [
+          50,
+          140
+        ],
+        "van": [
+          40,
+          110
+        ]
+      }
+    },
+    {
+      "id": "catalytic-converter",
+      "cat": "mechanical",
+      "group": "Exhaust",
+      "name": "Catalytic converter",
+      "type": "labour",
+      "tier": "LOW",
+      "ai": true,
+      "hours": {
+        "small": [
+          0.8,
+          2.1
+        ],
+        "medium": [
+          1.0,
+          2.5
+        ],
+        "large": [
+          1.2,
+          2.9
+        ],
+        "prestige": [
+          1.3,
+          3.2
+        ],
+        "van": [
+          1.2,
+          2.9
+        ]
+      },
+      "parts": {
+        "small": [
+          170,
+          510
+        ],
+        "medium": [
+          200,
+          600
+        ],
+        "large": [
+          240,
+          720
+        ],
+        "prestige": [
+          320,
+          960
+        ],
+        "van": [
+          240,
+          720
+        ]
+      }
+    },
+    {
+      "id": "exhaust-mounts",
+      "cat": "mechanical",
+      "group": "Exhaust",
+      "name": "Exhaust hangers / rubber mounts",
+      "type": "labour",
+      "tier": "LOW",
+      "ai": true,
+      "hours": {
+        "small": [
+          0.3,
+          0.6
+        ],
+        "medium": [
+          0.3,
+          0.7
+        ],
+        "large": [
+          0.3,
+          0.8
+        ],
+        "prestige": [
+          0.4,
+          0.9
+        ],
+        "van": [
+          0.3,
+          0.8
+        ]
+      },
+      "parts": {
+        "small": [
+          10,
+          30
+        ],
+        "medium": [
+          10,
+          40
+        ],
+        "large": [
+          10,
+          50
+        ],
+        "prestige": [
+          20,
+          60
+        ],
+        "van": [
+          10,
+          50
+        ]
+      }
+    },
+    {
+      "id": "heat-shield",
+      "cat": "mechanical",
+      "group": "Exhaust",
+      "name": "Heat shield refit",
+      "type": "labour",
+      "tier": "LOW",
+      "ai": true,
+      "hours": {
+        "small": [
+          0.3,
+          0.7
+        ],
+        "medium": [
+          0.3,
+          0.8
+        ],
+        "large": [
+          0.3,
+          0.9
+        ],
+        "prestige": [
+          0.4,
+          1.0
+        ],
+        "van": [
+          0.3,
+          0.9
+        ]
+      },
+      "parts": {
+        "small": [
+          10,
+          30
+        ],
+        "medium": [
+          10,
+          40
+        ],
+        "large": [
+          10,
+          50
+        ],
+        "prestige": [
+          10,
+          60
+        ],
+        "van": [
+          10,
+          50
+        ]
+      }
+    },
+    {
+      "id": "exhaust-system",
+      "cat": "mechanical",
+      "group": "Exhaust",
+      "name": "Full exhaust system (cat back)",
+      "type": "labour",
+      "tier": "LOW",
+      "ai": true,
+      "hours": {
+        "small": [
+          1.3,
+          2.1
+        ],
+        "medium": [
+          1.5,
+          2.5
+        ],
+        "large": [
+          1.7,
+          2.9
+        ],
+        "prestige": [
+          2.0,
+          3.2
+        ],
+        "van": [
+          1.7,
+          2.9
+        ]
+      },
+      "parts": {
+        "small": [
+          210,
+          470
+        ],
+        "medium": [
+          250,
+          550
+        ],
+        "large": [
+          300,
+          660
+        ],
+        "prestige": [
+          400,
+          880
+        ],
+        "van": [
+          300,
+          660
+        ]
+      }
+    },
+    {
+      "id": "exhaust-check",
+      "cat": "mechanical",
+      "name": "Exhaust check — we find the problem and price it",
+      "type": "fixed",
+      "price": 0,
+      "label": "Free check",
+      "note": "FIRST SETTING — Logan to confirm. Quick look on the ramp, priced before any work."
     }
   ],
   "draft": false,
