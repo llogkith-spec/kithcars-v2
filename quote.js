@@ -1357,6 +1357,34 @@
   /* 26 Dec 2026 (Logan): ask it as a question — "Did you know your car is very likely due for a cambelt? Have you had it
      done?" Yes = "great, you're keeping on top of it". No = "that's fine, we can do it for you" and it goes on the job. */
   var DUE_Q = { cambelt: 'a cambelt (timing belt) replacement', coolant: 'a coolant flush', brakefluid: 'a brake fluid change' };
+  /* 26 Dec 2026 (Logan): "mention all the other serviceable items for that car, and explain what it does and why they
+     should be doing it". Every serviceable item: included in the service they picked / due (with the question or the extra
+     to tick) / fine for now — each with a short "what it does and why". */
+  var SVC_ITEMS = [
+    ['oil', 'Engine oil and filter', 'Keeps the engine lubricated and cool. Old oil thickens into sludge and wears the engine from the inside \u2014 the cheapest way to make an engine last.'],
+    ['air', 'Air filter', 'Cleans the air the engine breathes. A clogged filter costs you fuel and power and makes the engine work harder.'],
+    ['cabin', 'Cabin / pollen filter', 'Cleans the air you breathe inside the car and keeps the windscreen clearing quickly. A dirty one smells damp and lets pollen in.'],
+    ['plugs', 'Spark plugs', 'Light the fuel in a petrol engine. Worn plugs cause misfires, hard starting and worse fuel economy. Usually every 40,000\u201360,000 miles.', 'petrol'],
+    ['fuelfilter', 'Fuel filter', 'Stops dirt and water reaching a diesel\u2019s injectors. A blocked filter means lost power \u2014 and injectors are expensive to replace.', 'diesel'],
+    ['brakefluid', 'Brake fluid', 'Soaks up water over time, which lowers its boiling point \u2014 the brakes can fade when they get hot. Should be changed every 2 years.'],
+    ['coolant', 'Coolant', 'Stops the engine overheating in summer and freezing in winter, and protects it from rusting inside. It wears out over the years.'],
+    ['cambelt', 'Cambelt (timing belt)', 'Keeps the engine\u2019s valves and pistons in time. If it snaps the engine is usually wrecked \u2014 a far bigger bill than the belt.']];
+  function svcChecklistUI() {
+    var picked = S.mech.filter(function (id) { return SERVICE_IDS.indexOf(id) !== -1; })[0] || '', lvl = SVC_RANK[picked] || 0;
+    var fuel = String((S.vehicle || {}).fuelType || '').toLowerCase(), due = svcDue(), dx = dueExtras(), ans = S.dueAns || {};
+    var inc = { oil: true, air: lvl >= 2, cabin: lvl >= 3, brakefluid: lvl >= 3 };
+    var rows = SVC_ITEMS.filter(function (x) { return !x[3] || (x[3] === 'petrol' ? !/diesel|electric/.test(fuel) : /diesel/.test(fuel)); }).map(function (x) {
+      var k = x[0], st, col;
+      if (inc[k]) { st = '\u2713 Included in your service'; col = '#1f8a4c'; }
+      else if ((k === 'plugs' && due['spark-plugs']) || (k === 'fuelfilter' && due['fuel-filter']) || (k === 'cabin' && due['cabin-filter'])) { st = 'Due \u2014 tick it under \u201cAnything else while it is in\u201d'; col = '#b7661a'; }
+      else if (dx[k]) { st = ans[k] === 'yes' ? '\u2713 You\u2019ve had it done' : ans[k] === 'no' ? '\u2713 Added to your job' : 'Likely due \u2014 see the question below'; col = ans[k] ? '#1f8a4c' : '#b7661a'; }
+      else { st = 'Looks fine for now'; col = '#666'; }
+      return '<details style="border-bottom:1px solid #eee;padding:8px 2px"><summary style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;list-style:none">' +
+        '<b>' + esc(x[1]) + '</b><span style="color:' + col + ';font-weight:700;font-size:.85rem;text-align:right">' + esc(st) + '</span></summary>' +
+        '<p style="margin:6px 0 0;font-size:.88rem;color:#444"><b>What it does and why:</b> ' + esc(x[2]) + '</p></details>';
+    }).join('');
+    return '<div class="kq-addons"><label class="kq-label">Everything on your car that needs looking after</label><p class="kq-help" style="margin:2px 0 4px">Tap any item to see what it does and why it matters.</p>' + rows + '</div>';
+  }
   function dueExtrasUI() {
     var d = dueExtras(), keys = Object.keys(d); if (!keys.length) return '';
     var ans = S.dueAns || {};
@@ -1424,7 +1452,7 @@
         '<em style="font-size:1.1em;font-weight:800">' + esc(price) + '</em></label>' +
         '<details class="kq-inc"><summary>What\u2019s included</summary>' + (id === 'oil-filter-change' ? '<div class="kq-inc-g"><ul><li>Engine oil to your car\u2019s own specification</li><li>Oil filter</li><li>Sump plug washer</li><li>Fluid levels topped up</li></ul></div>' : svcIncluded(SVC_COL[id])) + '</details></div>';
     }).join('') + '</div>';
-    if (hasService()) h += '<h3 class="kq-sub">Add to it</h3>' + motBundleUI() + addonUI() + dueExtrasUI();
+    if (hasService()) h += '<h3 class="kq-sub">Add to it</h3>' + motBundleUI() + addonUI() + svcChecklistUI() + dueExtrasUI();
     var label = hasService() ? 'Next' : 'Pick a service';
     return h + '<style>.kq-svcs{display:grid;gap:10px}.kq-svc{border:1px solid #e5e7eb;border-radius:12px;padding:4px 6px 6px;background:#fff}.kq-svc.on{border-color:#d0362b;box-shadow:0 0 0 2px rgba(208,54,43,.12)}' +
       '.kq-inc summary{cursor:pointer;font-weight:700;font-size:.9rem;padding:4px 10px;color:#d0362b}.kq-inc-g{padding:2px 12px}.kq-inc-g ul{margin:4px 0 8px 18px;padding:0;font-size:.88rem}.kq-pop{font-style:normal;font-size:.7rem;background:#111;color:#fff;border-radius:999px;padding:1px 7px;vertical-align:middle}</style>' +
