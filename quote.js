@@ -1354,15 +1354,23 @@
     if (done.indexOf('brakefluid') === -1 && rec !== 'service-major') out.brakefluid = 'Brake fluid should be changed every 2 years \u2014 not done last time';
     return out;
   }
+  /* 26 Dec 2026 (Logan): ask it as a question — "Did you know your car is very likely due for a cambelt? Have you had it
+     done?" Yes = "great, you're keeping on top of it". No = "that's fine, we can do it for you" and it goes on the job. */
+  var DUE_Q = { cambelt: 'a cambelt (timing belt) replacement', coolant: 'a coolant flush', brakefluid: 'a brake fluid change' };
   function dueExtrasUI() {
     var d = dueExtras(), keys = Object.keys(d); if (!keys.length) return '';
-    var on = S.dueAdds || [];
-    return '<div class="kq-addons"><label class="kq-label">Also worth doing at your mileage</label><div class="kq-addonlist">' + keys.map(function (k) {
-      var y = on.indexOf(k) !== -1;
-      return '<label class="kq-addon' + (y ? ' on' : '') + '"><input type="checkbox" class="kq-dueadd" value="' + k + '"' + (y ? ' checked' : '') + '/>' +
-        '<span><b>' + esc(DUE_EXTRAS[k]) + '</b> <i class="kq-pop" style="background:#b7661a">We think this is due</i><small style="display:block;color:#b7661a">' + esc(d[k]) + '</small><small>Priced for your car before we do any work.</small></span><em>we price it</em></label>';
-    }).join('') + '</div></div>';
+    var ans = S.dueAns || {};
+    return '<div class="kq-addons"><label class="kq-label">A couple of quick checks for your mileage</label>' + keys.map(function (k) {
+      var a = ans[k];
+      var q = '<div style="border:1px solid #f0d9b5;background:#fffaf2;border-radius:12px;padding:10px 12px;margin:8px 0">' +
+        '<b>Did you know your car is very likely due for ' + esc(DUE_Q[k]) + '?</b><small style="display:block;color:#8a5a12;margin:3px 0 8px">' + esc(d[k]) + '</small>';
+      if (a === 'yes') return q + '<div style="color:#1f8a4c;font-weight:700">\u2713 Great \u2014 you\u2019re keeping on top of your maintenance.</div><a href="#" data-act="due-ans" data-v="' + k + ':">change</a></div>';
+      if (a === 'no') return q + '<div style="font-weight:700">No problem \u2014 we can do that for you while it\u2019s in. \u2713 Added to your job.</div><small style="display:block">' + esc(DUE_EXTRAS[k]) + ' \u2014 priced for your car and confirmed with you before we do any work.</small><a href="#" data-act="due-ans" data-v="' + k + ':">change</a></div>';
+      return q + '<div style="display:flex;gap:8px"><button type="button" class="kq-btn kq-btn-ghost" style="flex:1" data-act="due-ans" data-v="' + k + ':yes">Yes, it\u2019s been done</button>' +
+        '<button type="button" class="kq-btn kq-btn-main" style="flex:1" data-act="due-ans" data-v="' + k + ':no">No</button></div></div>';
+    }).join('') + '</div>';
   }
+
   // What we think is due, from what they told us (shown as "We think this is due" on the extras)
   function svcDue() {
     var done = S.lastDone || [], miles = nowMilesN() || Number(String(S.miles || '').replace(/[^0-9]/g, '')) || 0, rec = lastSvcRec(), fuel = String((S.vehicle || {}).fuelType || '').toLowerCase(), out = {};
@@ -3859,6 +3867,7 @@
       mileage: S.miles || '', lastServiceMileage: S.lastMiles || '', lastDone: (S.lastDone || []).map(function (k) { return (LAST_DONE.filter(function (x) { return x[0] === k; })[0] || [k, k])[1]; }).join(', '),
       dueSuggested: S.flow === 'mechanical' && S.svcQDone ? Object.keys(svcDue()).concat(Object.keys(dueExtras())).join(', ') : '',
       wantsChecked: (S.dueAdds || []).map(function (k) { return DUE_EXTRAS[k] || k; }).join(', '),
+      saidAlreadyDone: Object.keys(S.dueAns || {}).filter(function (k) { return S.dueAns[k] === 'yes'; }).map(function (k) { return DUE_EXTRAS[k] || k; }).join(', '),
       stage: 'intake',
       name: lead().name, phone: lead().phone, email: lead().email || '',
       reg: lead().reg || v.registrationNumber || '',
@@ -5187,6 +5196,12 @@
       S.lastService = el.getAttribute('data-v'); save(); render();
     }
     else if (a === 'last-svc-reset') { if (e && e.preventDefault) e.preventDefault(); S.svcQDone = false; save(); render(); }
+    else if (a === 'due-ans') {
+      if (e && e.preventDefault) e.preventDefault();
+      var kv = String(el.getAttribute('data-v') || '').split(':'); S.dueAns = S.dueAns || {}; S.dueAns[kv[0]] = kv[1] || '';
+      S.dueAdds = Object.keys(S.dueAns).filter(function (k) { return S.dueAns[k] === 'no'; });
+      track('quote_due_answer', { item: kv[0], answer: kv[1] || 'reset', flow: S.flow }); save(); render();
+    }
     else if (a === 'svc-q-next') {
       readLastSvc(); S.lastDone = $$('.kq-lastdone').filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
       if (!S.lastService) { var nd = $('#kq-svcq-need'); if (nd) nd.textContent = 'Pick when it was last serviced first.'; save(); return; }
