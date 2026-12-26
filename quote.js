@@ -1459,12 +1459,44 @@
       nav('flow', 'to-estimate', label, !hasService());
   }
 
+  /* 26 Dec 2026 (Logan): the repairs funnel. One question — "What needs doing?" — grouped big taps (no electrical work),
+     each with a price range for this car. Then: "This is self-diagnosed — are you sure, or shall we diagnose it first
+     for £140 + VAT?" Then parts, details, price. */
+  function repairsPage() { return S.flow === 'mechanical' && root.dataset.repairs === '1'; }
+  var REPAIR_GROUPS = ['Belts, chains & clutch', 'Brakes', 'Steering & suspension', 'Engine & cooling', 'Starting & charging', 'Exhaust'];
+  function viewRepairs() {
+    var picked = S.mech.filter(function (id) { return id !== 'diagnostic'; });
+    if (S.repairStep === 'diag' && picked.length) {
+      var d = E.findJob(C, 'diagnostic'), sure = S.selfDiag === 'sure', dg = S.selfDiag === 'diagnose';
+      return '<h2 class="kq-h">Is that definitely the fault?</h2><p class="kq-help">You\u2019ve picked <b>' + esc(listNames(picked)) + '</b>. That\u2019s self-diagnosed \u2014 if the fault is something else, the price changes.</p>' +
+        '<div class="kq-svcs"><button type="button" class="kq-btn ' + (sure ? 'kq-btn-main' : 'kq-btn-ghost') + '" style="text-align:left;justify-content:flex-start;width:100%;white-space:normal" data-act="self-diag" data-v="sure">' + (sure ? '\u2713 ' : '') + 'Yes \u2014 I know it\u2019s this (a garage told me, or it\u2019s worn / failed an MOT)</button>' +
+        '<button type="button" class="kq-btn ' + (dg ? 'kq-btn-main' : 'kq-btn-ghost') + '" style="text-align:left;justify-content:flex-start;width:100%;white-space:normal" data-act="self-diag" data-v="diagnose">' + (dg ? '\u2713 ' : '') + 'Not sure \u2014 diagnose it first for ' + esc(d ? d.label : '£140 + VAT') + '</button></div>' +
+        '<p class="kq-help" style="margin-top:8px">With a diagnostic we find the real fault first, then give you the exact price before any repair.</p><style>.kq-svcs{display:grid;gap:10px}</style>' +
+        '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="repair-back">Back</button>' +
+        '<button type="button" class="kq-btn kq-btn-main' + (S.selfDiag ? '' : ' kq-btn-off') + '" data-act="' + (S.selfDiag ? 'to-estimate' : 'repair-need') + '">Next</button></div>';
+    }
+    var h = '<h2 class="kq-h">What needs doing?</h2><p class="kq-help">Tick everything you need. Price ranges are for ' + esc(vehicleName()) + ' \u2014 parts and labour included.</p>';
+    REPAIR_GROUPS.forEach(function (g) {
+      var jobs = C.jobs.filter(function (j) { return j.cat === 'mechanical' && j.group === g; });
+      if (!jobs.length) return;
+      h += '<h3 class="kq-sub">' + esc(g) + '</h3><div class="kq-jobs">' + jobs.map(function (j) {
+        var on = S.mech.indexOf(j.id) !== -1, p = E.priceJob(C, j.id, S.band, { ai: S.ai[j.id] });
+        var hint = typeof p.low === 'number' ? range(p.low, p.high) : 'we\u2019ll quote';
+        return '<label class="kq-job' + (on ? ' on' : '') + '"><input type="checkbox" value="' + j.id + '"' + (on ? ' checked' : '') + '/><span>' + esc(j.name) + '</span><em>' + esc(hint) + '</em></label>';
+      }).join('') + '</div>';
+    });
+    h += '<p class="kq-help" style="margin-top:10px">Don\u2019t know what\u2019s wrong? Tick the closest and we\u2019ll offer to diagnose it first.</p>';
+    return h + '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="car">Back</button>' +
+      '<button type="button" class="kq-btn kq-btn-main' + (picked.length ? '' : ' kq-btn-off') + '" data-act="' + (picked.length ? 'repair-next' : 'repair-need') + '">' + (picked.length ? 'Next (' + picked.length + ')' : 'Pick at least one') + '</button></div>';
+  }
+
   function viewMech() {
+    if (repairsPage()) return viewRepairs();
     if (svcPage()) return viewService();
     var groups = [{ id: 'servicing', label: 'Servicing & MOT' }, { id: 'mechanical', label: 'Repairs' }];
     var h = '<h2 class="kq-h">Build your job card</h2><p class="kq-help">Tick everything you need. Prices are for ' + esc(vehicleName()) + '.</p>';
     groups.forEach(function (g) {
-      var jobs = C.jobs.filter(function (j) { return j.cat === g.id; });
+      var jobs = C.jobs.filter(function (j) { return j.cat === g.id && (!j.group || ['Brakes', 'Exhaust'].indexOf(j.group) !== -1); });
       if (!jobs.length) return;
       h += '<h3 class="kq-sub">' + esc(g.label) + '</h3>';
       h += '<div class="kq-jobs">' + jobs.map(function (j) {
@@ -3894,6 +3926,7 @@
       lastService: (LAST_SVC.filter(function (x) { return x[0] === S.lastService; })[0] || [])[1] || '',
       mileage: S.miles || '', lastServiceMileage: S.lastMiles || '', lastDone: (S.lastDone || []).map(function (k) { return (LAST_DONE.filter(function (x) { return x[0] === k; })[0] || [k, k])[1]; }).join(', '),
       dueSuggested: S.flow === 'mechanical' && S.svcQDone ? Object.keys(svcDue()).concat(Object.keys(dueExtras())).join(', ') : '',
+      selfDiagnosed: S.selfDiag === 'sure' ? 'Customer is sure of the fault' : S.selfDiag === 'diagnose' ? 'Wants a diagnostic first (£140 + VAT)' : '',
       wantsChecked: (S.dueAdds || []).map(function (k) { return DUE_EXTRAS[k] || k; }).join(', '),
       saidAlreadyDone: Object.keys(S.dueAns || {}).filter(function (k) { return S.dueAns[k] === 'yes'; }).map(function (k) { return DUE_EXTRAS[k] || k; }).join(', '),
       stage: 'intake',
@@ -5224,6 +5257,15 @@
       S.lastService = el.getAttribute('data-v'); save(); render();
     }
     else if (a === 'last-svc-reset') { if (e && e.preventDefault) e.preventDefault(); S.svcQDone = false; save(); render(); }
+    else if (a === 'repair-next') { S.repairStep = 'diag'; save(); render(); }
+    else if (a === 'repair-back') { S.repairStep = ''; save(); render(); }
+    else if (a === 'repair-need') { /* nothing picked / answered yet */ }
+    else if (a === 'self-diag') {
+      S.selfDiag = el.getAttribute('data-v'); var di = S.mech.indexOf('diagnostic');
+      if (S.selfDiag === 'diagnose' && di === -1) S.mech.push('diagnostic');
+      if (S.selfDiag === 'sure' && di !== -1) S.mech.splice(di, 1);
+      track('quote_self_diag', { answer: S.selfDiag, flow: S.flow }); save(); render();
+    }
     else if (a === 'due-ans') {
       if (e && e.preventDefault) e.preventDefault();
       var kv = String(el.getAttribute('data-v') || '').split(':'); S.dueAns = S.dueAns || {}; S.dueAns[kv[0]] = kv[1] || '';
