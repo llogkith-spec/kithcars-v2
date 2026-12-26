@@ -2159,6 +2159,218 @@
       "type": "fixed",
       "price": 168,
       "label": "£168 (£140 + VAT)"
+    },
+    {
+      "id": "coolant-hose",
+      "cat": "mechanical",
+      "group": "Leak only",
+      "name": "Coolant hose",
+      "type": "labour",
+      "tier": "LOW",
+      "ai": true,
+      "hours": {
+        "small": [
+          0.8,
+          1.7
+        ],
+        "medium": [
+          1.0,
+          2.0
+        ],
+        "large": [
+          1.2,
+          2.3
+        ],
+        "prestige": [
+          1.3,
+          2.6
+        ],
+        "van": [
+          1.2,
+          2.3
+        ]
+      },
+      "parts": {
+        "small": [
+          20,
+          70
+        ],
+        "medium": [
+          20,
+          80
+        ],
+        "large": [
+          20,
+          100
+        ],
+        "prestige": [
+          30,
+          130
+        ],
+        "van": [
+          20,
+          100
+        ]
+      }
+    },
+    {
+      "id": "sump-gasket",
+      "cat": "mechanical",
+      "group": "Leak only",
+      "name": "Sump gasket",
+      "type": "labour",
+      "tier": "LOW",
+      "ai": true,
+      "hours": {
+        "small": [
+          1.3,
+          2.6
+        ],
+        "medium": [
+          1.5,
+          3.0
+        ],
+        "large": [
+          1.7,
+          3.4
+        ],
+        "prestige": [
+          2.0,
+          3.9
+        ],
+        "van": [
+          1.7,
+          3.4
+        ]
+      },
+      "parts": {
+        "small": [
+          20,
+          50
+        ],
+        "medium": [
+          20,
+          60
+        ],
+        "large": [
+          20,
+          70
+        ],
+        "prestige": [
+          30,
+          100
+        ],
+        "van": [
+          20,
+          70
+        ]
+      }
+    },
+    {
+      "id": "oil-filter-housing",
+      "cat": "mechanical",
+      "group": "Leak only",
+      "name": "Oil filter housing / cooler seal",
+      "type": "labour",
+      "tier": "LOW",
+      "ai": true,
+      "hours": {
+        "small": [
+          1.3,
+          3.0
+        ],
+        "medium": [
+          1.5,
+          3.5
+        ],
+        "large": [
+          1.7,
+          4.0
+        ],
+        "prestige": [
+          2.0,
+          4.6
+        ],
+        "van": [
+          1.7,
+          4.0
+        ]
+      },
+      "parts": {
+        "small": [
+          30,
+          130
+        ],
+        "medium": [
+          40,
+          150
+        ],
+        "large": [
+          50,
+          180
+        ],
+        "prestige": [
+          60,
+          240
+        ],
+        "van": [
+          50,
+          180
+        ]
+      }
+    },
+    {
+      "id": "rear-main-seal",
+      "cat": "mechanical",
+      "group": "Leak only",
+      "name": "Rear main oil seal",
+      "type": "labour",
+      "tier": "LOW",
+      "ai": true,
+      "hours": {
+        "small": [
+          4.2,
+          6.8
+        ],
+        "medium": [
+          5.0,
+          8.0
+        ],
+        "large": [
+          5.8,
+          9.2
+        ],
+        "prestige": [
+          6.5,
+          10.4
+        ],
+        "van": [
+          5.8,
+          9.2
+        ]
+      },
+      "parts": {
+        "small": [
+          30,
+          70
+        ],
+        "medium": [
+          30,
+          80
+        ],
+        "large": [
+          40,
+          100
+        ],
+        "prestige": [
+          50,
+          130
+        ],
+        "van": [
+          40,
+          100
+        ]
+      }
     }
   ],
   "draft": false,

@@ -1464,18 +1464,32 @@
      for £140 + VAT?" Then parts, details, price. */
   function repairsPage() { return S.flow === 'mechanical' && root.dataset.repairs === '1'; }
   var REPAIR_GROUPS = ['Belts, chains & clutch', 'Brakes', 'Steering & suspension', 'Engine & cooling', 'Starting & charging', 'Exhaust'];
+  /* 26 Dec 2026 (Logan): "coolant leak — ask where it's leaking from: water pump, thermostat, radiator, hoses — let them
+     click, then: is this what you want booked in, or a coolant leak diagnostic?" Same for oil leaks. */
+  var LEAKS = { coolant: { label: 'Coolant leak', diag: 'coolant leak diagnostic (pressure test)', from: [['water-pump', 'Water pump'], ['thermostat', 'Thermostat / housing'], ['radiator', 'Radiator'], ['coolant-hose', 'A hose']] },
+    oil: { label: 'Oil leak', diag: 'oil leak diagnostic (UV dye trace)', from: [['rocker-gasket', 'Top of the engine (rocker cover)'], ['sump-gasket', 'Bottom of the engine (sump)'], ['oil-filter-housing', 'Oil filter housing / cooler'], ['rear-main-seal', 'Between engine and gearbox (rear main seal)']] } };
   function viewRepairs() {
     var picked = S.mech.filter(function (id) { return id !== 'diagnostic'; });
-    if (S.repairStep === 'diag' && picked.length) {
+    if (S.leak && S.repairStep !== 'diag') {
+      var L = LEAKS[S.leak];
+      return '<h2 class="kq-h">' + esc(L.label) + ' \u2014 where\u2019s it leaking from?</h2><p class="kq-help">Pick the closest. Prices are for ' + esc(vehicleName()) + '.</p><div class="kq-svcs">' +
+        L.from.map(function (x) { var p = E.priceJob(C, x[0], S.band, { ai: S.ai[x[0]] });
+          return '<button type="button" class="kq-btn kq-btn-ghost" style="text-align:left;justify-content:space-between;width:100%;white-space:normal" data-act="leak-from" data-v="' + x[0] + '"><span>' + esc(x[1]) + '</span><em style="font-style:normal;opacity:.8">' + (typeof p.low === 'number' ? esc(range(p.low, p.high)) : '') + '</em></button>'; }).join('') +
+        '<button type="button" class="kq-btn kq-btn-ghost" style="text-align:left;width:100%" data-act="leak-from" data-v="unsure">Not sure where it\u2019s coming from</button></div>' +
+        '<style>.kq-svcs{display:grid;gap:10px}</style><div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="leak" data-v="">Back</button></div>';
+    }
+    if (S.repairStep === 'diag' && (picked.length || S.leak)) {
       var d = E.findJob(C, 'diagnostic'), sure = S.selfDiag === 'sure', dg = S.selfDiag === 'diagnose';
-      return '<h2 class="kq-h">Is that definitely the fault?</h2><p class="kq-help">You\u2019ve picked <b>' + esc(listNames(picked)) + '</b>. That\u2019s self-diagnosed \u2014 if the fault is something else, the price changes.</p>' +
+      var LK = S.leak ? LEAKS[S.leak] : null;
+      return '<h2 class="kq-h">' + (LK ? 'Is this what you want booked in?' : 'Is that definitely the fault?') + '</h2><p class="kq-help">' + (picked.length ? 'You\u2019ve picked <b>' + esc(listNames(picked)) + '</b>. ' : 'You\u2019re not sure where the ' + (LK ? esc(LK.label.toLowerCase()) : 'fault') + ' is coming from. ') + 'That\u2019s self-diagnosed \u2014 if the fault is something else, the price changes.</p>' +
         '<div class="kq-svcs"><button type="button" class="kq-btn ' + (sure ? 'kq-btn-main' : 'kq-btn-ghost') + '" style="text-align:left;justify-content:flex-start;width:100%;white-space:normal" data-act="self-diag" data-v="sure">' + (sure ? '\u2713 ' : '') + 'Yes \u2014 I know it\u2019s this (a garage told me, or it\u2019s worn / failed an MOT)</button>' +
-        '<button type="button" class="kq-btn ' + (dg ? 'kq-btn-main' : 'kq-btn-ghost') + '" style="text-align:left;justify-content:flex-start;width:100%;white-space:normal" data-act="self-diag" data-v="diagnose">' + (dg ? '\u2713 ' : '') + 'Not sure \u2014 diagnose it first for ' + esc(d ? d.label : '£140 + VAT') + '</button></div>' +
+        '<button type="button" class="kq-btn ' + (dg ? 'kq-btn-main' : 'kq-btn-ghost') + '" style="text-align:left;justify-content:flex-start;width:100%;white-space:normal" data-act="self-diag" data-v="diagnose">' + (dg ? '\u2713 ' : '') + 'Not sure \u2014 ' + (LK ? esc(LK.diag) : 'diagnose it first') + ' for ' + esc(d ? d.label : '£140 + VAT') + '</button></div>' +
         '<p class="kq-help" style="margin-top:8px">With a diagnostic we find the real fault first, then give you the exact price before any repair.</p><style>.kq-svcs{display:grid;gap:10px}</style>' +
         '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="repair-back">Back</button>' +
         '<button type="button" class="kq-btn kq-btn-main' + (S.selfDiag ? '' : ' kq-btn-off') + '" data-act="' + (S.selfDiag ? 'to-estimate' : 'repair-need') + '">Next</button></div>';
     }
-    var h = '<h2 class="kq-h">What needs doing?</h2><p class="kq-help">Tick everything you need. Price ranges are for ' + esc(vehicleName()) + ' \u2014 parts and labour included.</p>';
+    var h = '<h2 class="kq-h">What needs doing?</h2><p class="kq-help">Tick everything you need. Price ranges are for ' + esc(vehicleName()) + ' \u2014 parts and labour included.</p>' +
+      '<h3 class="kq-sub">Got a leak?</h3><div style="display:flex;gap:8px;margin-bottom:6px"><button type="button" class="kq-btn kq-btn-ghost" style="flex:1" data-act="leak" data-v="coolant">\ud83d\udca7 Coolant leak</button><button type="button" class="kq-btn kq-btn-ghost" style="flex:1" data-act="leak" data-v="oil">\ud83d\udee2 Oil leak</button></div>';
     REPAIR_GROUPS.forEach(function (g) {
       var jobs = C.jobs.filter(function (j) { return j.cat === 'mechanical' && j.group === g; });
       if (!jobs.length) return;
@@ -3926,6 +3940,7 @@
       lastService: (LAST_SVC.filter(function (x) { return x[0] === S.lastService; })[0] || [])[1] || '',
       mileage: S.miles || '', lastServiceMileage: S.lastMiles || '', lastDone: (S.lastDone || []).map(function (k) { return (LAST_DONE.filter(function (x) { return x[0] === k; })[0] || [k, k])[1]; }).join(', '),
       dueSuggested: S.flow === 'mechanical' && S.svcQDone ? Object.keys(svcDue()).concat(Object.keys(dueExtras())).join(', ') : '',
+      leak: S.leak ? (LEAKS[S.leak] || {}).label || S.leak : '',
       selfDiagnosed: S.selfDiag === 'sure' ? 'Customer is sure of the fault' : S.selfDiag === 'diagnose' ? 'Wants a diagnostic first (£140 + VAT)' : '',
       wantsChecked: (S.dueAdds || []).map(function (k) { return DUE_EXTRAS[k] || k; }).join(', '),
       saidAlreadyDone: Object.keys(S.dueAns || {}).filter(function (k) { return S.dueAns[k] === 'yes'; }).map(function (k) { return DUE_EXTRAS[k] || k; }).join(', '),
@@ -5258,9 +5273,18 @@
     }
     else if (a === 'last-svc-reset') { if (e && e.preventDefault) e.preventDefault(); S.svcQDone = false; save(); render(); }
     else if (a === 'repair-next') { S.repairStep = 'diag'; save(); render(); }
+    else if (a === 'repair-back' && S.leak) { S.repairStep = ''; S.mech = S.mech.filter(function (id) { return !LEAKS[S.leak].from.some(function (x) { return x[0] === id; }); }); save(); render(); }
     else if (a === 'repair-back') { S.repairStep = ''; save(); render(); }
+    else if (a === 'leak') { S.leak = el.getAttribute('data-v') || ''; S.repairStep = ''; save(); render(); }
+    else if (a === 'leak-from') {
+      var lf = el.getAttribute('data-v');
+      if (lf === 'unsure') { S.selfDiag = 'diagnose'; if (S.mech.indexOf('diagnostic') === -1) S.mech.push('diagnostic'); }
+      else { if (S.mech.indexOf(lf) === -1) S.mech.push(lf); S.selfDiag = ''; }
+      S.repairStep = 'diag'; track('quote_leak', { leak: S.leak, from: lf, flow: S.flow }); save(); render();
+    }
     else if (a === 'repair-need') { /* nothing picked / answered yet */ }
     else if (a === 'self-diag') {
+      if (el.getAttribute('data-v') === 'sure' && !S.mech.filter(function (id) { return id !== 'diagnostic'; }).length) return;   // nothing picked to be sure of
       S.selfDiag = el.getAttribute('data-v'); var di = S.mech.indexOf('diagnostic');
       if (S.selfDiag === 'diagnose' && di === -1) S.mech.push('diagnostic');
       if (S.selfDiag === 'sure' && di !== -1) S.mech.splice(di, 1);
