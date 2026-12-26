@@ -5185,6 +5185,19 @@
   getCatalogue(root.dataset.catalogue || '/quote-catalogue.json').then(withSop).then(function (c) {
     C = c; load();
     var pf = root.dataset.flow, pj = root.dataset.job;
+    /* 26 Dec 2026 (Logan): every job goes through the website funnel for its service. The link we send
+       (kithcars.com/price-<service>?reg=…&name=…&phone=…) fills in what we already know, so the customer
+       only answers the questions and sees their price. */
+    try {
+      var qp = new URLSearchParams(location.search), qreg = (qp.get('reg') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (!S.sent) {
+        S.lead = S.lead || {};
+        if (qp.get('name') && !S.lead.name) S.lead.name = qp.get('name').slice(0, 80);
+        if (qp.get('phone') && !S.lead.phone) S.lead.phone = qp.get('phone').replace(/[^0-9+ ]/g, '').slice(0, 20);
+        if (qp.get('email') && !S.lead.email) S.lead.email = qp.get('email').slice(0, 120);
+        if (qreg && !S.vehicle && !PENDING) PENDING = { reg: qreg };
+      }
+    } catch (e) { /* an odd link just means they type it in themselves */ }
     /* A page that declares a flow starts that flow.
        --------------------------------------------------------------------------------------
        This used to only pre-select the flow on the generic "What does it need?" chooser, so
