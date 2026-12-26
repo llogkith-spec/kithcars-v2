@@ -1315,7 +1315,46 @@
       money(bundle.was) + '.</span></div>';
   }
 
+  /* 26 Dec 2026 (Logan: "the servicing funnel must be better — one question at a time, what service do you want,
+     and at the bottom a drop-down of what's included"; "exactly like the bodywork one, tailored, a 5-step process").
+     On the servicing / MOT pages the work step is ONE question: which service. Three cards with the fixed price for
+     this car (the rate-card figure — the low end of the range), how often, how many checks, and "What's included"
+     opening underneath. Repairs are not on this page; extras and the £21 MOT sit under the cards. */
+  function svcPage() { return S.flow === 'mechanical' && /^service-/.test(root.dataset.job || ''); }
+  var SVC_COL = { 'service-interim': 'i', 'service-full': 'f', 'service-major': 'm' };
+  function svcIncluded(col) {
+    var M = C.service_matrix; if (!M || !col) return '';
+    return M.groups.map(function (g) {
+      var rows = g.rows.filter(function (r) { return r.in.indexOf(col) !== -1; });
+      return rows.length ? '<div class="kq-inc-g"><b>' + esc(g.label) + '</b><ul>' + rows.map(function (r) { return '<li>' + esc(r.label) + '</li>'; }).join('') + '</ul></div>' : '';
+    }).join('');
+  }
+  function viewService() {
+    var M = C.service_matrix || {}, cols = {}; (M.columns || []).forEach(function (c) { cols[c.id] = c; });
+    var band = svcBandId();
+    var h = '<h2 class="kq-h">Which service does your car need?</h2><p class="kq-help">Fixed prices for ' + esc(vehicleName()) +
+      '. Not sure? Open <b>What\u2019s included</b> to compare \u2014 most cars due a yearly service need the full service.</p><div class="kq-svcs">';
+    h += ['service-interim', 'service-full', 'service-major'].map(function (id) {
+      var j = E.findJob(C, id); if (!j) return '';
+      var on = S.mech.indexOf(id) !== -1, col = cols[SVC_COL[id]] || {};
+      var price = 'tell us your engine size';
+      if (band) { var p = E.priceJob(C, id, band, { oil: S.oil || 'standard', parts: S.parts }); if (typeof p.low === 'number') price = money(p.low); }
+      return '<div class="kq-svc' + (on ? ' on' : '') + '">' +
+        '<label class="kq-job' + (on ? ' on' : '') + '" style="margin:0"><input type="checkbox" value="' + id + '"' + (on ? ' checked' : '') + '/>' +
+        '<span><b>' + esc(j.name) + '</b>' + (id === 'service-full' ? ' <i class="kq-pop">Most popular</i>' : '') +
+        '<small style="display:block;font-weight:400;opacity:.75">' + esc([col.interval, col.checks ? col.checks + ' check' : ''].filter(Boolean).join(' \u00b7 ')) + '</small></span>' +
+        '<em style="font-size:1.1em;font-weight:800">' + esc(price) + '</em></label>' +
+        '<details class="kq-inc"><summary>What\u2019s included</summary>' + svcIncluded(SVC_COL[id]) + '</details></div>';
+    }).join('') + '</div>';
+    if (hasService()) h += '<h3 class="kq-sub">Add to it</h3>' + motBundleUI() + addonUI();
+    var label = hasService() ? 'Next' : 'Pick a service';
+    return h + '<style>.kq-svcs{display:grid;gap:10px}.kq-svc{border:1px solid #e5e7eb;border-radius:12px;padding:4px 6px 6px;background:#fff}.kq-svc.on{border-color:#d0362b;box-shadow:0 0 0 2px rgba(208,54,43,.12)}' +
+      '.kq-inc summary{cursor:pointer;font-weight:700;font-size:.9rem;padding:4px 10px;color:#d0362b}.kq-inc-g{padding:2px 12px}.kq-inc-g ul{margin:4px 0 8px 18px;padding:0;font-size:.88rem}.kq-pop{font-style:normal;font-size:.7rem;background:#111;color:#fff;border-radius:999px;padding:1px 7px;vertical-align:middle}</style>' +
+      nav('flow', 'to-estimate', label, !hasService());
+  }
+
   function viewMech() {
+    if (svcPage()) return viewService();
     var groups = [{ id: 'servicing', label: 'Servicing & MOT' }, { id: 'mechanical', label: 'Repairs' }];
     var h = '<h2 class="kq-h">Build your job card</h2><p class="kq-help">Tick everything you need. Prices are for ' + esc(vehicleName()) + '.</p>';
     groups.forEach(function (g) {
@@ -4690,6 +4729,8 @@
         readBuild();
         var list = c.hasAttribute('data-addon') ? S.tune.addons : S.mech, i = list.indexOf(c.value);
         if (c.checked && i === -1) list.push(c.value);
+        // 26 Dec 2026: one service at a time — picking full drops interim, and so on
+        if (c.checked && list === S.mech && SERVICE_IDS.indexOf(c.value) !== -1) for (var k = list.length - 1; k >= 0; k--) if (list[k] !== c.value && SERVICE_IDS.indexOf(list[k]) !== -1) list.splice(k, 1);
         if (!c.checked && i !== -1) list.splice(i, 1);
         save(); render();
       });
