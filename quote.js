@@ -1202,7 +1202,7 @@
       var price = l.kind === 'enquiry' ? 'we price it' : l.label;
       return '<label class="kq-addon' + (on ? ' on' : '') + '">' +
         '<input type="checkbox" class="kq-svcaddon" data-svcaddon="' + id + '"' + (on ? ' checked' : '') + '/>' +
-        '<span><b>' + esc(l.name) + '</b><small>' + esc(l.note || '') + '</small></span>' +
+        '<span><b>' + esc(l.name) + '</b>' + (function () { var d = svcPage() ? svcDue()[id] : ''; return d ? ' <i class="kq-pop" style="background:#b7661a">We think this is due</i><small style="display:block;color:#b7661a">' + esc(d) + '</small>' : ''; })() + '<small>' + esc(l.note || '') + '</small></span>' +
         '<em>' + esc(price) + '</em></label>';
     }).join('') + '</div></div>';
     return h;
@@ -1333,13 +1333,35 @@
   // Logan 26 Dec: within 2 months = oil & filter; about 3 months = interim; about 6 months = full; a year or more = major.
   var LAST_SVC = [['2m', 'Less than 2 months ago', 'oil-filter-change'], ['3m', '2 to 4 months ago', 'service-interim'],
     ['6m', '4 to 12 months ago', 'service-full'], ['12m', 'Over a year ago / not sure', 'service-major']];
+  var LAST_DONE = [['oil', 'Oil and oil filter'], ['air', 'Air filter'], ['cabin', 'Cabin / pollen filter'], ['plugs', 'Spark plugs'], ['brakefluid', 'Brake fluid'], ['unsure', 'Not sure']];
+  // What we think is due, from what they told us (shown as "We think this is due" on the extras)
+  function svcDue() {
+    var done = S.lastDone || [], miles = Number(String(S.miles || '').replace(/[^0-9]/g, '')) || 0, rec = lastSvcRec(), fuel = String((S.vehicle || {}).fuelType || '').toLowerCase(), out = {};
+    var older = S.lastService === '12m' || done.indexOf('unsure') !== -1;
+    if (!/diesel|electric/.test(fuel) && done.indexOf('plugs') === -1 && (miles >= 40000 || older)) out['spark-plugs'] = miles >= 40000 ? 'Over 40,000 miles and not done last time' : 'Not done last time';
+    if (done.indexOf('cabin') === -1 && rec !== 'service-major') out['cabin-filter'] = 'Not changed last time';
+    if (/diesel/.test(fuel) && miles >= 40000) out['fuel-filter'] = 'Diesel over 40,000 miles';
+    return out;
+  }
   function lastSvcRec() { var r = LAST_SVC.filter(function (x) { return x[0] === S.lastService; })[0]; return r ? r[2] : ''; }
   function viewService() {
-    if (!S.lastService) {
-      return '<h2 class="kq-h">When was it last serviced?</h2><p class="kq-help">So we can point you to the right service for ' + esc(vehicleName()) + '.</p>' +
-        '<div class="kq-svcs">' + LAST_SVC.map(function (x) {
-          return '<button type="button" class="kq-btn kq-btn-ghost" style="text-align:left;justify-content:flex-start;width:100%" data-act="last-svc" data-v="' + x[0] + '">' + esc(x[1]) + '</button>';
-        }).join('') + '</div><style>.kq-svcs{display:grid;gap:10px}</style><div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="car">Back</button></div>';
+    if (!S.svcQDone) {
+      /* 26 Dec 2026 (Logan): "when was it last done, the mileage, what was done — tick some things off — then we can
+         upsell: we think it's time for spark plugs as well". One screen, three quick answers. */
+      var done = S.lastDone || [];
+      return '<h2 class="kq-h">Tell us about the last service</h2><p class="kq-help">Three quick answers and we\u2019ll recommend the right service for ' + esc(vehicleName()) + '.</p>' +
+        '<label class="kq-label">When was it last serviced?</label><div class="kq-svcs">' + LAST_SVC.map(function (x) {
+          var on = S.lastService === x[0];
+          return '<button type="button" class="kq-btn ' + (on ? 'kq-btn-main' : 'kq-btn-ghost') + '" style="text-align:left;justify-content:flex-start;width:100%" data-act="last-svc" data-v="' + x[0] + '">' + (on ? '\u2713 ' : '') + esc(x[1]) + '</button>';
+        }).join('') + '</div>' +
+        '<label class="kq-label" for="kq-miles" style="margin-top:14px;display:block">Mileage now <small style="font-weight:400">(roughly is fine)</small></label>' +
+        '<input id="kq-miles" class="kq-input" inputmode="numeric" placeholder="e.g. 64,000" value="' + esc(S.miles || '') + '" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;font:inherit">' +
+        '<label class="kq-label" style="margin-top:14px;display:block">What was done last time? <small style="font-weight:400">(tick any you know)</small></label><div class="kq-svcs">' +
+        LAST_DONE.map(function (x) { var on = done.indexOf(x[0]) !== -1;
+          return '<label class="kq-addon' + (on ? ' on' : '') + '" style="margin:0"><input type="checkbox" class="kq-lastdone" value="' + x[0] + '"' + (on ? ' checked' : '') + '/><span>' + esc(x[1]) + '</span></label>'; }).join('') + '</div>' +
+        '<style>.kq-svcs{display:grid;gap:8px}</style><p id="kq-svcq-need" style="color:#d0362b;font-weight:600;min-height:1em"></p>' +
+        '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="car">Back</button>' +
+        '<button type="button" class="kq-btn kq-btn-main" data-act="svc-q-next">See my recommended service</button></div>';
     }
     var REC = lastSvcRec();
     var M = C.service_matrix || {}, cols = {}; (M.columns || []).forEach(function (c) { cols[c.id] = c; });
@@ -3798,6 +3820,8 @@
       priority: (S.flow === 'recovery' && S.rec.when === 'now') ? 'urgent' : (S.flow === 'accident' ? 'hot' : (S.day && S.time ? 'hot' : 'warm')),
       source: 'Website instant quote',
       lastService: (LAST_SVC.filter(function (x) { return x[0] === S.lastService; })[0] || [])[1] || '',
+      mileage: S.miles || '', lastDone: (S.lastDone || []).map(function (k) { return (LAST_DONE.filter(function (x) { return x[0] === k; })[0] || [k, k])[1]; }).join(', '),
+      dueSuggested: S.flow === 'mechanical' && S.svcQDone ? Object.keys(svcDue()).join(', ') : '',
       stage: 'intake',
       name: lead().name, phone: lead().phone, email: lead().email || '',
       reg: lead().reg || v.registrationNumber || '',
@@ -5117,11 +5141,17 @@
        and their panel instead of a generic one. Their answers stay in sessionStorage under the
        same key, so Back returns them to this exact estimate rather than an empty funnel. */
     else if (a === 'last-svc') {
-      S.lastService = el.getAttribute('data-v'); var rec = lastSvcRec();
-      if (rec) { for (var q = S.mech.length - 1; q >= 0; q--) if (SERVICE_IDS.indexOf(S.mech[q]) !== -1) S.mech.splice(q, 1); S.mech.push(rec); }
-      track('quote_last_service', { answer: S.lastService, flow: S.flow }); save(); render();
+      var mi = $('#kq-miles'); if (mi) S.miles = mi.value; S.lastDone = $$('.kq-lastdone').filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+      S.lastService = el.getAttribute('data-v'); save(); render();
     }
-    else if (a === 'last-svc-reset') { if (e && e.preventDefault) e.preventDefault(); S.lastService = ''; save(); render(); }
+    else if (a === 'last-svc-reset') { if (e && e.preventDefault) e.preventDefault(); S.svcQDone = false; save(); render(); }
+    else if (a === 'svc-q-next') {
+      var mi2 = $('#kq-miles'); if (mi2) S.miles = mi2.value; S.lastDone = $$('.kq-lastdone').filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+      if (!S.lastService) { var nd = $('#kq-svcq-need'); if (nd) nd.textContent = 'Pick when it was last serviced first.'; save(); return; }
+      var rec2 = lastSvcRec();
+      if (rec2) { for (var q = S.mech.length - 1; q >= 0; q--) if (SERVICE_IDS.indexOf(S.mech[q]) !== -1) S.mech.splice(q, 1); S.mech.push(rec2); }
+      S.svcQDone = true; track('quote_last_service', { answer: S.lastService, miles: S.miles || '', done: (S.lastDone || []).join(','), flow: S.flow }); save(); render();
+    }
     else if (a === 'too-much') { S.objected = true; save(); crmPush(); toFilm('objection'); }
     /* Picking a package prices it there and then, so the figure on the card and the figure on
        the next screen are the same number arrived at the same way. */
