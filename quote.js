@@ -1330,8 +1330,9 @@
     }).join('');
   }
   /* 26 Dec 2026 (Logan): question 2 is "When was it last serviced?" — the answer picks the service we recommend. */
-  var LAST_SVC = [['6m', 'Less than 6 months ago', 'service-interim'], ['12m', '6 to 12 months ago', 'service-full'],
-    ['24m', '1 to 2 years ago', 'service-full'], ['old', 'Over 2 years ago', 'service-major'], ['unsure', 'Not sure / no history', 'service-major']];
+  // Logan 26 Dec: within 2 months = oil & filter; about 3 months = interim; about 6 months = full; a year or more = major.
+  var LAST_SVC = [['2m', 'Less than 2 months ago', 'oil-filter-change'], ['3m', '2 to 4 months ago', 'service-interim'],
+    ['6m', '4 to 12 months ago', 'service-full'], ['12m', 'Over a year ago / not sure', 'service-major']];
   function lastSvcRec() { var r = LAST_SVC.filter(function (x) { return x[0] === S.lastService; })[0]; return r ? r[2] : ''; }
   function viewService() {
     if (!S.lastService) {
@@ -1345,7 +1346,7 @@
     var band = svcBandId();
     var h = '<h2 class="kq-h">Which service does your car need?</h2><p class="kq-help">Fixed prices for ' + esc(vehicleName()) +
       '. Last serviced: <b>' + esc((LAST_SVC.filter(function (x) { return x[0] === S.lastService; })[0] || [])[1] || '') + '</b> <a href="#" data-act="last-svc-reset">change</a>. Open <b>What\u2019s included</b> to compare.</p><div class="kq-svcs">';
-    h += ['service-interim', 'service-full', 'service-major'].map(function (id) {
+    h += ['oil-filter-change', 'service-interim', 'service-full', 'service-major'].map(function (id) {
       var j = E.findJob(C, id); if (!j) return '';
       var on = S.mech.indexOf(id) !== -1, col = cols[SVC_COL[id]] || {};
       var price = 'tell us your engine size';
@@ -1355,7 +1356,7 @@
         '<span><b>' + esc(j.name) + '</b>' + (id === REC ? ' <i class="kq-pop" style="background:#1f8a4c">We recommend</i>' : id === 'service-full' && !REC ? ' <i class="kq-pop">Most popular</i>' : '') +
         '<small style="display:block;font-weight:400;opacity:.75">' + esc([col.interval, col.checks ? col.checks + ' check' : ''].filter(Boolean).join(' \u00b7 ')) + '</small></span>' +
         '<em style="font-size:1.1em;font-weight:800">' + esc(price) + '</em></label>' +
-        '<details class="kq-inc"><summary>What\u2019s included</summary>' + svcIncluded(SVC_COL[id]) + '</details></div>';
+        '<details class="kq-inc"><summary>What\u2019s included</summary>' + (id === 'oil-filter-change' ? '<div class="kq-inc-g"><ul><li>Engine oil to your car\u2019s own specification</li><li>Oil filter</li><li>Sump plug washer</li><li>Fluid levels topped up</li></ul></div>' : svcIncluded(SVC_COL[id])) + '</details></div>';
     }).join('') + '</div>';
     if (hasService()) h += '<h3 class="kq-sub">Add to it</h3>' + motBundleUI() + addonUI();
     var label = hasService() ? 'Next' : 'Pick a service';
