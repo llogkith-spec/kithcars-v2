@@ -1329,11 +1329,22 @@
       return rows.length ? '<div class="kq-inc-g"><b>' + esc(g.label) + '</b><ul>' + rows.map(function (r) { return '<li>' + esc(r.label) + '</li>'; }).join('') + '</ul></div>' : '';
     }).join('');
   }
+  /* 26 Dec 2026 (Logan): question 2 is "When was it last serviced?" — the answer picks the service we recommend. */
+  var LAST_SVC = [['6m', 'Less than 6 months ago', 'service-interim'], ['12m', '6 to 12 months ago', 'service-full'],
+    ['24m', '1 to 2 years ago', 'service-full'], ['old', 'Over 2 years ago', 'service-major'], ['unsure', 'Not sure / no history', 'service-major']];
+  function lastSvcRec() { var r = LAST_SVC.filter(function (x) { return x[0] === S.lastService; })[0]; return r ? r[2] : ''; }
   function viewService() {
+    if (!S.lastService) {
+      return '<h2 class="kq-h">When was it last serviced?</h2><p class="kq-help">So we can point you to the right service for ' + esc(vehicleName()) + '.</p>' +
+        '<div class="kq-svcs">' + LAST_SVC.map(function (x) {
+          return '<button type="button" class="kq-btn kq-btn-ghost" style="text-align:left;justify-content:flex-start;width:100%" data-act="last-svc" data-v="' + x[0] + '">' + esc(x[1]) + '</button>';
+        }).join('') + '</div><style>.kq-svcs{display:grid;gap:10px}</style><div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="car">Back</button></div>';
+    }
+    var REC = lastSvcRec();
     var M = C.service_matrix || {}, cols = {}; (M.columns || []).forEach(function (c) { cols[c.id] = c; });
     var band = svcBandId();
     var h = '<h2 class="kq-h">Which service does your car need?</h2><p class="kq-help">Fixed prices for ' + esc(vehicleName()) +
-      '. Not sure? Open <b>What\u2019s included</b> to compare \u2014 most cars due a yearly service need the full service.</p><div class="kq-svcs">';
+      '. Last serviced: <b>' + esc((LAST_SVC.filter(function (x) { return x[0] === S.lastService; })[0] || [])[1] || '') + '</b> <a href="#" data-act="last-svc-reset">change</a>. Open <b>What\u2019s included</b> to compare.</p><div class="kq-svcs">';
     h += ['service-interim', 'service-full', 'service-major'].map(function (id) {
       var j = E.findJob(C, id); if (!j) return '';
       var on = S.mech.indexOf(id) !== -1, col = cols[SVC_COL[id]] || {};
@@ -1341,7 +1352,7 @@
       if (band) { var p = E.priceJob(C, id, band, { oil: S.oil || 'standard', parts: S.parts }); if (typeof p.low === 'number') price = money(p.low); }
       return '<div class="kq-svc' + (on ? ' on' : '') + '">' +
         '<label class="kq-job' + (on ? ' on' : '') + '" style="margin:0"><input type="checkbox" value="' + id + '"' + (on ? ' checked' : '') + '/>' +
-        '<span><b>' + esc(j.name) + '</b>' + (id === 'service-full' ? ' <i class="kq-pop">Most popular</i>' : '') +
+        '<span><b>' + esc(j.name) + '</b>' + (id === REC ? ' <i class="kq-pop" style="background:#1f8a4c">We recommend</i>' : id === 'service-full' && !REC ? ' <i class="kq-pop">Most popular</i>' : '') +
         '<small style="display:block;font-weight:400;opacity:.75">' + esc([col.interval, col.checks ? col.checks + ' check' : ''].filter(Boolean).join(' \u00b7 ')) + '</small></span>' +
         '<em style="font-size:1.1em;font-weight:800">' + esc(price) + '</em></label>' +
         '<details class="kq-inc"><summary>What\u2019s included</summary>' + svcIncluded(SVC_COL[id]) + '</details></div>';
@@ -3785,6 +3796,7 @@
     return {
       priority: (S.flow === 'recovery' && S.rec.when === 'now') ? 'urgent' : (S.flow === 'accident' ? 'hot' : (S.day && S.time ? 'hot' : 'warm')),
       source: 'Website instant quote',
+      lastService: (LAST_SVC.filter(function (x) { return x[0] === S.lastService; })[0] || [])[1] || '',
       stage: 'intake',
       name: lead().name, phone: lead().phone, email: lead().email || '',
       reg: lead().reg || v.registrationNumber || '',
@@ -5103,6 +5115,12 @@
        the figure and the job go with them in the URL so that page can talk about their number
        and their panel instead of a generic one. Their answers stay in sessionStorage under the
        same key, so Back returns them to this exact estimate rather than an empty funnel. */
+    else if (a === 'last-svc') {
+      S.lastService = el.getAttribute('data-v'); var rec = lastSvcRec();
+      if (rec) { for (var q = S.mech.length - 1; q >= 0; q--) if (SERVICE_IDS.indexOf(S.mech[q]) !== -1) S.mech.splice(q, 1); S.mech.push(rec); }
+      track('quote_last_service', { answer: S.lastService, flow: S.flow }); save(); render();
+    }
+    else if (a === 'last-svc-reset') { if (e && e.preventDefault) e.preventDefault(); S.lastService = ''; save(); render(); }
     else if (a === 'too-much') { S.objected = true; save(); crmPush(); toFilm('objection'); }
     /* Picking a package prices it there and then, so the figure on the card and the figure on
        the next screen are the same number arrived at the same way. */
