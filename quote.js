@@ -1466,22 +1466,40 @@
   var REPAIR_GROUPS = ['Belts, chains & clutch', 'Brakes', 'Steering & suspension', 'Engine & cooling', 'Starting & charging', 'Exhaust'];
   /* 26 Dec 2026 (Logan): "coolant leak — ask where it's leaking from: water pump, thermostat, radiator, hoses — let them
      click, then: is this what you want booked in, or a coolant leak diagnostic?" Same for oil leaks. */
-  var LEAKS = { coolant: { label: 'Coolant leak', diag: 'coolant leak diagnostic (pressure test)', from: [['water-pump', 'Water pump'], ['thermostat', 'Thermostat / housing'], ['radiator', 'Radiator'], ['coolant-hose', 'A hose']] },
-    oil: { label: 'Oil leak', diag: 'oil leak diagnostic (UV dye trace)', from: [['rocker-gasket', 'Top of the engine (rocker cover)'], ['sump-gasket', 'Bottom of the engine (sump)'], ['oil-filter-housing', 'Oil filter housing / cooler'], ['rear-main-seal', 'Between engine and gearbox (rear main seal)']] } };
+  var LEAKS = { coolant: { label: 'Coolant leak', diag: 'coolant leak diagnostic (pressure test)', from: [
+      ['water-pump', 'Water pump', 'front of the engine, behind the belts'], ['thermostat', 'Thermostat / housing', 'where the top hose meets the engine'],
+      ['radiator', 'Radiator', 'behind the front grille'], ['coolant-hose', 'Radiator hose (top or bottom)', 'the big rubber pipes to the radiator'],
+      ['heater-hose', 'Heater hose', 'pipes going back towards the bulkhead'], ['expansion-tank', 'Expansion tank', 'the plastic coolant bottle \u2014 cracked or weeping'],
+      ['heater-matrix', 'Heater matrix', 'wet carpet in the front footwell, misty windows, sweet smell inside'],
+      ['head-gasket', 'Head gasket', 'white smoke, coolant going down with no drips, overheating']] },
+    oil: { label: 'Oil leak', diag: 'oil leak diagnostic (UV dye trace)', from: [
+      ['rocker-gasket', 'Rocker cover gasket', 'oil on top of the engine'], ['sump-gasket', 'Sump gasket', 'drips under the middle of the car'],
+      ['sump-plug', 'Sump plug / washer', 'a drip from the very bottom of the sump'], ['oil-filter-housing', 'Oil filter housing / cooler', 'oil round the filter, side of the engine'],
+      ['front-crank-seal', 'Front crankshaft seal', 'oil behind the bottom pulley'], ['cam-seal', 'Camshaft seal', 'oil behind the top of the timing belt'],
+      ['timing-cover-gasket', 'Timing cover gasket', 'oil down the side of the engine where the timing cover is'],
+      ['turbo-oil-lines', 'Turbo oil pipes', 'oil round the turbo, smoke from the exhaust'],
+      ['rear-main-seal', 'Rear main seal', 'drips between the engine and gearbox']] } };
   function viewRepairs() {
     var picked = S.mech.filter(function (id) { return id !== 'diagnostic'; });
     if (S.leak && S.repairStep !== 'diag') {
       var L = LEAKS[S.leak];
       return '<h2 class="kq-h">' + esc(L.label) + ' \u2014 where\u2019s it leaking from?</h2><p class="kq-help">Pick the closest. Prices are for ' + esc(vehicleName()) + '.</p><div class="kq-svcs">' +
         L.from.map(function (x) { var p = E.priceJob(C, x[0], S.band, { ai: S.ai[x[0]] });
-          return '<button type="button" class="kq-btn kq-btn-ghost" style="text-align:left;justify-content:space-between;width:100%;white-space:normal" data-act="leak-from" data-v="' + x[0] + '"><span>' + esc(x[1]) + '</span><em style="font-style:normal;opacity:.8">' + (typeof p.low === 'number' ? esc(range(p.low, p.high)) : '') + '</em></button>'; }).join('') +
+          return '<button type="button" class="kq-btn kq-btn-ghost" style="text-align:left;justify-content:space-between;width:100%;white-space:normal" data-act="leak-from" data-v="' + x[0] + '"><span>' + esc(x[1]) + (x[2] ? '<small style="display:block;font-weight:400;opacity:.7">' + esc(x[2]) + '</small>' : '') + '</span><em style="font-style:normal;opacity:.8">' + (typeof p.low === 'number' ? esc(range(p.low, p.high)) : '') + '</em></button>'; }).join('') +
         '<button type="button" class="kq-btn kq-btn-ghost" style="text-align:left;width:100%" data-act="leak-from" data-v="unsure">Not sure where it\u2019s coming from</button></div>' +
         '<style>.kq-svcs{display:grid;gap:10px}</style><div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="leak" data-v="">Back</button></div>';
+    }
+    if (S.leak && S.repairStep === 'leak-sure') {
+      var LS = LEAKS[S.leak], nm = (LS.from.filter(function (x) { return S.mech.indexOf(x[0]) !== -1; })[0] || [])[1] || '';
+      return '<h2 class="kq-h">Are you sure this is where it\u2019s leaking from?</h2><p class="kq-help">You\u2019ve picked <b>' + esc(nm) + '</b>. Leaks often run down the engine and drip somewhere else, so the place you see it isn\u2019t always where it starts.</p>' +
+        '<div class="kq-svcs"><button type="button" class="kq-btn kq-btn-ghost" style="text-align:left;width:100%" data-act="leak-sure" data-v="yes">Yes, I\u2019m sure it\u2019s there</button>' +
+        '<button type="button" class="kq-btn kq-btn-ghost" style="text-align:left;width:100%" data-act="leak-sure" data-v="no">Not sure \u2014 find it for me (' + esc(LS.diag) + ')</button></div>' +
+        '<style>.kq-svcs{display:grid;gap:10px}</style><div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="repair-back">Back</button></div>';
     }
     if (S.repairStep === 'diag' && (picked.length || S.leak)) {
       var d = E.findJob(C, 'diagnostic'), sure = S.selfDiag === 'sure', dg = S.selfDiag === 'diagnose';
       var LK = S.leak ? LEAKS[S.leak] : null;
-      return '<h2 class="kq-h">' + (LK ? 'Is this what you want booked in?' : 'Is that definitely the fault?') + '</h2><p class="kq-help">' + (picked.length ? 'You\u2019ve picked <b>' + esc(listNames(picked)) + '</b>. ' : 'You\u2019re not sure where the ' + (LK ? esc(LK.label.toLowerCase()) : 'fault') + ' is coming from. ') + 'That\u2019s self-diagnosed \u2014 if the fault is something else, the price changes.</p>' +
+      return '<h2 class="kq-h">' + (LK ? (picked.length ? 'Are you sure you don\u2019t want a diagnostic done?' : 'Let\u2019s find the leak first') : 'Is that definitely the fault?') + '</h2><p class="kq-help">' + (picked.length ? 'You\u2019ve picked <b>' + esc(listNames(picked)) + '</b>. ' : 'You\u2019re not sure where the ' + (LK ? esc(LK.label.toLowerCase()) : 'fault') + ' is coming from. ') + 'That\u2019s self-diagnosed \u2014 if the fault is something else, the price changes.</p>' +
         '<div class="kq-svcs"><button type="button" class="kq-btn ' + (sure ? 'kq-btn-main' : 'kq-btn-ghost') + '" style="text-align:left;justify-content:flex-start;width:100%;white-space:normal" data-act="self-diag" data-v="sure">' + (sure ? '\u2713 ' : '') + 'Yes \u2014 I know it\u2019s this (a garage told me, or it\u2019s worn / failed an MOT)</button>' +
         '<button type="button" class="kq-btn ' + (dg ? 'kq-btn-main' : 'kq-btn-ghost') + '" style="text-align:left;justify-content:flex-start;width:100%;white-space:normal" data-act="self-diag" data-v="diagnose">' + (dg ? '\u2713 ' : '') + 'Not sure \u2014 ' + (LK ? esc(LK.diag) : 'diagnose it first') + ' for ' + esc(d ? d.label : '£140 + VAT') + '</button></div>' +
         '<p class="kq-help" style="margin-top:8px">With a diagnostic we find the real fault first, then give you the exact price before any repair.</p><style>.kq-svcs{display:grid;gap:10px}</style>' +
@@ -5275,12 +5293,16 @@
     else if (a === 'repair-next') { S.repairStep = 'diag'; save(); render(); }
     else if (a === 'repair-back' && S.leak) { S.repairStep = ''; S.mech = S.mech.filter(function (id) { return !LEAKS[S.leak].from.some(function (x) { return x[0] === id; }); }); save(); render(); }
     else if (a === 'repair-back') { S.repairStep = ''; save(); render(); }
+    else if (a === 'leak-sure') {
+      if (el.getAttribute('data-v') === 'no') { S.selfDiag = 'diagnose'; if (S.mech.indexOf('diagnostic') === -1) S.mech.push('diagnostic'); }
+      S.repairStep = 'diag'; save(); render();
+    }
     else if (a === 'leak') { S.leak = el.getAttribute('data-v') || ''; S.repairStep = ''; save(); render(); }
     else if (a === 'leak-from') {
       var lf = el.getAttribute('data-v');
       if (lf === 'unsure') { S.selfDiag = 'diagnose'; if (S.mech.indexOf('diagnostic') === -1) S.mech.push('diagnostic'); }
       else { if (S.mech.indexOf(lf) === -1) S.mech.push(lf); S.selfDiag = ''; }
-      S.repairStep = 'diag'; track('quote_leak', { leak: S.leak, from: lf, flow: S.flow }); save(); render();
+      S.repairStep = lf === 'unsure' ? 'diag' : 'leak-sure'; track('quote_leak', { leak: S.leak, from: lf, flow: S.flow }); save(); render();
     }
     else if (a === 'repair-need') { /* nothing picked / answered yet */ }
     else if (a === 'self-diag') {

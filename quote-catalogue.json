@@ -2371,6 +2371,430 @@
           100
         ]
       }
+    },
+    {
+      "id": "heater-hose",
+      "cat": "mechanical",
+      "group": "Leak only",
+      "name": "Heater hose",
+      "type": "labour",
+      "tier": "LOW",
+      "ai": true,
+      "hours": {
+        "small": [
+          0.8,
+          2.1
+        ],
+        "medium": [
+          1.0,
+          2.5
+        ],
+        "large": [
+          1.2,
+          2.9
+        ],
+        "prestige": [
+          1.3,
+          3.2
+        ],
+        "van": [
+          1.2,
+          2.9
+        ]
+      },
+      "parts": {
+        "small": [
+          20,
+          60
+        ],
+        "medium": [
+          20,
+          70
+        ],
+        "large": [
+          20,
+          80
+        ],
+        "prestige": [
+          30,
+          110
+        ],
+        "van": [
+          20,
+          80
+        ]
+      }
+    },
+    {
+      "id": "expansion-tank",
+      "cat": "mechanical",
+      "group": "Leak only",
+      "name": "Coolant expansion tank",
+      "type": "labour",
+      "tier": "LOW",
+      "ai": true,
+      "hours": {
+        "small": [
+          0.7,
+          1.3
+        ],
+        "medium": [
+          0.8,
+          1.5
+        ],
+        "large": [
+          0.9,
+          1.7
+        ],
+        "prestige": [
+          1.0,
+          2.0
+        ],
+        "van": [
+          0.9,
+          1.7
+        ]
+      },
+      "parts": {
+        "small": [
+          30,
+          90
+        ],
+        "medium": [
+          40,
+          110
+        ],
+        "large": [
+          50,
+          130
+        ],
+        "prestige": [
+          60,
+          180
+        ],
+        "van": [
+          50,
+          130
+        ]
+      }
+    },
+    {
+      "id": "head-gasket",
+      "cat": "mechanical",
+      "group": "Leak only",
+      "name": "Head gasket",
+      "type": "labour",
+      "tier": "LOW",
+      "ai": true,
+      "hours": {
+        "small": [
+          6.8,
+          11.9
+        ],
+        "medium": [
+          8.0,
+          14.0
+        ],
+        "large": [
+          9.2,
+          16.1
+        ],
+        "prestige": [
+          10.4,
+          18.2
+        ],
+        "van": [
+          9.2,
+          16.1
+        ]
+      },
+      "parts": {
+        "small": [
+          130,
+          340
+        ],
+        "medium": [
+          150,
+          400
+        ],
+        "large": [
+          180,
+          480
+        ],
+        "prestige": [
+          240,
+          640
+        ],
+        "van": [
+          180,
+          480
+        ]
+      }
+    },
+    {
+      "id": "front-crank-seal",
+      "cat": "mechanical",
+      "group": "Leak only",
+      "name": "Front crankshaft oil seal",
+      "type": "labour",
+      "tier": "LOW",
+      "ai": true,
+      "hours": {
+        "small": [
+          1.7,
+          3.4
+        ],
+        "medium": [
+          2.0,
+          4.0
+        ],
+        "large": [
+          2.3,
+          4.6
+        ],
+        "prestige": [
+          2.6,
+          5.2
+        ],
+        "van": [
+          2.3,
+          4.6
+        ]
+      },
+      "parts": {
+        "small": [
+          20,
+          50
+        ],
+        "medium": [
+          20,
+          60
+        ],
+        "large": [
+          20,
+          70
+        ],
+        "prestige": [
+          30,
+          100
+        ],
+        "van": [
+          20,
+          70
+        ]
+      }
+    },
+    {
+      "id": "cam-seal",
+      "cat": "mechanical",
+      "group": "Leak only",
+      "name": "Camshaft oil seal",
+      "type": "labour",
+      "tier": "LOW",
+      "ai": true,
+      "hours": {
+        "small": [
+          1.7,
+          3.4
+        ],
+        "medium": [
+          2.0,
+          4.0
+        ],
+        "large": [
+          2.3,
+          4.6
+        ],
+        "prestige": [
+          2.6,
+          5.2
+        ],
+        "van": [
+          2.3,
+          4.6
+        ]
+      },
+      "parts": {
+        "small": [
+          20,
+          50
+        ],
+        "medium": [
+          20,
+          60
+        ],
+        "large": [
+          20,
+          70
+        ],
+        "prestige": [
+          30,
+          100
+        ],
+        "van": [
+          20,
+          70
+        ]
+      }
+    },
+    {
+      "id": "turbo-oil-lines",
+      "cat": "mechanical",
+      "group": "Leak only",
+      "name": "Turbo oil feed / return pipes",
+      "type": "labour",
+      "tier": "LOW",
+      "ai": true,
+      "hours": {
+        "small": [
+          1.3,
+          2.6
+        ],
+        "medium": [
+          1.5,
+          3.0
+        ],
+        "large": [
+          1.7,
+          3.4
+        ],
+        "prestige": [
+          2.0,
+          3.9
+        ],
+        "van": [
+          1.7,
+          3.4
+        ]
+      },
+      "parts": {
+        "small": [
+          30,
+          100
+        ],
+        "medium": [
+          40,
+          120
+        ],
+        "large": [
+          50,
+          140
+        ],
+        "prestige": [
+          60,
+          190
+        ],
+        "van": [
+          50,
+          140
+        ]
+      }
+    },
+    {
+      "id": "timing-cover-gasket",
+      "cat": "mechanical",
+      "group": "Leak only",
+      "name": "Timing cover gasket",
+      "type": "labour",
+      "tier": "LOW",
+      "ai": true,
+      "hours": {
+        "small": [
+          3.4,
+          6.0
+        ],
+        "medium": [
+          4.0,
+          7.0
+        ],
+        "large": [
+          4.6,
+          8.0
+        ],
+        "prestige": [
+          5.2,
+          9.1
+        ],
+        "van": [
+          4.6,
+          8.0
+        ]
+      },
+      "parts": {
+        "small": [
+          30,
+          80
+        ],
+        "medium": [
+          30,
+          90
+        ],
+        "large": [
+          40,
+          110
+        ],
+        "prestige": [
+          50,
+          140
+        ],
+        "van": [
+          40,
+          110
+        ]
+      }
+    },
+    {
+      "id": "sump-plug",
+      "cat": "mechanical",
+      "group": "Leak only",
+      "name": "Sump plug and washer",
+      "type": "labour",
+      "tier": "LOW",
+      "ai": true,
+      "hours": {
+        "small": [
+          0.3,
+          0.4
+        ],
+        "medium": [
+          0.3,
+          0.5
+        ],
+        "large": [
+          0.3,
+          0.6
+        ],
+        "prestige": [
+          0.4,
+          0.6
+        ],
+        "van": [
+          0.3,
+          0.6
+        ]
+      },
+      "parts": {
+        "small": [
+          10,
+          20
+        ],
+        "medium": [
+          10,
+          20
+        ],
+        "large": [
+          10,
+          20
+        ],
+        "prestige": [
+          20,
+          30
+        ],
+        "van": [
+          10,
+          20
+        ]
+      }
     }
   ],
   "draft": false,
