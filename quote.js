@@ -232,6 +232,8 @@
     accepted: false,  // they pressed "I like this range" on a funnel with no slot step
     qual: { when: '', budget: '', care: '' }, netSent: false, qualSent: false, photoTried: false,
     doneFired: false,
+    ref: '', crmId: '',   // the CRM job this link came from / the job this form is filling in
+    more: { pay: '', company: '', miles: '', kind: '', ins: '', signs: [], day: '', notes: '', code: '' }, moreSent: false,
     /* Set when every route out failed. It no longer stops the customer - it only tells the
        estimate screen to show the "ring us if you hear nothing" line, and arms the retry. */
     sendFailed: false,
@@ -2778,7 +2780,7 @@
      customer it is, with the car, the price and the reference, or he cannot act on it. */
   function qualNetBeacon() {
     if (!navigator.sendBeacon) return false;
-    try { return navigator.sendBeacon('https://api.web3forms.com/submit', buildLeadForm().fd); }
+    try { var b = buildLeadForm(), ok = navigator.sendBeacon('https://api.web3forms.com/submit', b.fd); if (ok) inboxSend(b.d); return ok; }
     catch (e) { return false; }
   }
   function qualNetFire(leaving) {
@@ -2816,7 +2818,9 @@
     HOLD_SENT = true;
     if (leaving && navigator.sendBeacon) {
       try {
-        if (navigator.sendBeacon('https://api.web3forms.com/submit', buildLeadForm().fd)) {
+        var out = buildLeadForm();
+        if (navigator.sendBeacon('https://api.web3forms.com/submit', out.fd)) {
+          inboxSend(out.d);
           S.sent = true; save(); return;
         }
       } catch (e) {}
@@ -3367,6 +3371,36 @@
     '<path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h2.2a1.5 1.5 0 0 0 1.25-.67l.6-.9A1.5 1.5 0 0 1 9.8 4.8h4.4a1.5 1.5 0 0 1 1.25.67l.6.9A1.5 1.5 0 0 0 17.3 7h2.2A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/>' +
     '<circle cx="12" cy="13" r="3.4"/></svg>';
 
+  /* ---------- step: the last few details ----------
+     The rest of what our own intake form asks, put to the customer once they have said yes to the price - never before
+     it, so it costs no leads: the job is already on the pipeline by now and every answer here is optional. */
+  var MORE_SIGNS = ['Warning light on the dash', 'Grinding, knocking or clunking', 'Smoke', 'Won\u2019t start or cuts out', 'Steering pulls or wobbles', 'Burning, fuel or coolant smell', 'Overheating', 'Brakes feel soft', 'Tyres worn to the cords'];
+  function viewMore() {
+    var m = S.more || {}, mech = S.flow === 'mechanical' || S.flow === 'tyres' || S.flow === 'tuning';
+    var pick = function (k, items) { return '<div class="kq-qual-set">' + items.map(function (i) {
+      return '<button type="button" class="kq-qual' + (m[k] === i[0] ? ' on' : '') + '" data-act="more-pick" data-v="' + k + ':' + esc(i[0]) + '" aria-pressed="' + (m[k] === i[0]) + '"><b>' + esc(i[1]) + '</b></button>'; }).join('') + '</div>'; };
+    var q = function (label, body) { return '<fieldset class="kq-qual-q kq-qual-flat"><legend class="kq-label">' + label + '</legend>' + body + '</fieldset>'; };
+    var box = function (id, label, val, extra) { return '<div><label class="kq-label" for="kq-m-' + id + '">' + label + '</label><input class="kq-input" id="kq-m-' + id + '" value="' + esc(val || '') + '" ' + (extra || '') + '/></div>'; };
+    return '<h2 class="kq-h">We&rsquo;ve got it. A few quick extras?</h2>' +
+      '<p class="kq-help">Your enquiry is already with us. Fill in what you can and we can have your final price ready when we ring.</p>' +
+      q('Who is paying?', pick('pay', [['own', 'Me'], ['business', 'My company'], ['warranty', 'Warranty company']])) +
+      (m.pay === 'business' || m.pay === 'warranty' ? '<div class="kq-row">' + box('company', 'Company name', m.company, 'maxlength="80" autocomplete="organization"') + '</div>' : '') +
+      (S.flow === 'bodywork' ? q('Going through insurance?', pick('ins', [['Yes', 'Yes'], ['No', 'No'], ['Not sure', 'Not sure']])) : '') +
+      (S.mech.indexOf('mot') !== -1 || S.wantMot ? q('What is it?', pick('kind', [['Car', 'Car'], ['Small van', 'Small van'], ['Large van (MOT class 7)', 'Large van, over 3,000kg'], ['Minibus or camper', 'Minibus or camper']])) : '') +
+      (mech ? '<fieldset class="kq-qual-q"><legend class="kq-label">Noticed any of these?</legend>' + MORE_SIGNS.map(function (s, i) {
+        return '<label class="kq-check"><input type="checkbox" name="kq-sign" value="' + esc(s) + '"' + ((m.signs || []).indexOf(s) >= 0 ? ' checked' : '') + '/> ' + esc(s) + '</label>'; }).join('') + '</fieldset>' : '') +
+      '<div class="kq-row">' + box('miles', 'Mileage (roughly)', m.miles, 'inputmode="numeric" maxlength="7"') +
+      (S.day ? '' : box('day', 'Day that suits you', m.day, 'type="date" min="' + new Date().toISOString().slice(0, 10) + '"')) + '</div>' +
+      '<div>' + box('notes', 'Anything else we should know?', m.notes, 'maxlength="300"') + '</div><div class="kq-row" style="margin-top:12px">' + box('code', 'Discount or referral code', m.code, 'maxlength="30" autocapitalize="characters"') + '</div>' +
+      '<button type="button" class="kq-btn kq-btn-main" data-act="more-go">Send</button>' +
+      '<p class="kq-small kq-change"><button type="button" class="kq-link-btn" data-act="more-skip">Skip &mdash; just ring me</button></p>';
+  }
+  function readMore() {
+    var m = S.more; ['company', 'miles', 'day', 'notes', 'code'].forEach(function (k) { var el = $('#kq-m-' + k); if (el) m[k] = el.value.trim(); });
+    m.miles = String(m.miles || '').replace(/[^0-9]/g, '');
+    var c = $$('input[name="kq-sign"]'); if (c.length) m.signs = c.filter(function (x) { return x.checked; }).map(function (x) { return x.value; });
+  }
+
   /* ---------- step: done ---------- */
   /* Hand what the funnel already knows to accident-claim.html, so a customer who has just
      given us their name, number and registration is not asked for all three again on the very
@@ -3577,6 +3611,136 @@
   }
 
   /* ---------- lead out: email + unified inbox always, CRM board when configured ---------- */
+  /* 26 Dec 2026 (Logan: "the lead should be able to fill out the exact form using the website so it comes into the
+     sales funnel straight away"). The CRM reads `work`, `make`, `intakeAnswers`… - the names kith-intake.html saves - and
+     this payload carried none of them, so every website lead sat in Mechanical repairs with no description. These are
+     those fields, from what the customer answered here, so nobody types them in again. */
+  var CRM_LINE = { bodywork: 'bodywork', starlight: 'bodywork', tyres: 'tyres', tuning: 'tuning' };
+  function formFinished() { return !!(S.accepted || S.objected || S.qualSent || callbackFlow() || S.flow === 'recovery' || (S.day && S.time)); }
+  function workLine() {
+    var names = S.lines.map(function (l) { return l && l.name; }).filter(Boolean).join(' + ');
+    if (S.flow === 'accident') return 'Accident claim - ' + ({ theirs: 'not their fault', mine: 'their fault', unsure: 'fault not settled' }[S.acc.fault] || 'fault not said');
+    return (S.flow === 'mechanical' && names ? '' : FLOWS[S.flow].label + (names ? ': ' : '')) + names;
+  }
+  function crmFields(p) {
+    var m = S.more || {}, v = p.vehicle, ans = [], now = new Date(), add = function (q, a) { a = String(a == null ? '' : a).trim(); if (a) ans.push({ q: q, a: a }); };
+    var seen = p.webEstimate ? range(p.webEstimate.lo, p.webEstimate.hi) + ' inc VAT' : '';
+    var happy = S.accepted || p.requestedSlot ? 'yes' : S.objected ? 'no' : '';
+    add('What they want', workLine());
+    add('Price they saw on the website', seen);
+    add('Happy with the price?', happy);
+    if (p.qual) { add('How soon', p.qual.whenSaid); add('Budget', p.qual.budgetSaid); add('Cares more about', p.qual.careSaid); }
+    if (p.requestedSlot) add('Slot picked', p.requestedSlot.date + ' ' + p.requestedSlot.time);
+    if (S.flow === 'bodywork') add('How it happened', { hit: S.bfault === 'theirs' ? 'Another driver hit them' : 'An accident, their fault' }[S.cause] || S.cause);
+    add('Collect and return the car', p.collection ? 'Yes' : '');
+    add('Wants the MOT done too', p.wantMot ? 'Yes' : '');
+    add('MOT runs out', v.motExpiry);
+    add('Photos', p.photos.length ? '' : S.photoFailed ? 'Upload failed - ask for them' : S.photosLater ? 'Will send them later' : '');
+    add('Who is paying', { own: 'Customer', business: 'A business', warranty: 'A warranty company' }[m.pay]);
+    add('Company', m.company); add('Going through insurance?', m.ins);
+    add('Mileage', m.miles); add('Type of vehicle', m.kind);
+    add('Warning signs they ticked', (m.signs || []).join(', '));
+    add('Day that suits', m.day); add('Discount / referral code', m.code); add('Notes', m.notes);
+    var said = S.accepted ? 'Happy with the price' + (seen ? ' (' + seen + ')' : '') + ' - call to book in'
+      : p.requestedSlot ? 'Booked a slot: ' + p.requestedSlot.date + ' ' + p.requestedSlot.time
+      : S.objected ? 'Not happy with the price' + (seen ? ' (' + seen + ')' : '')
+      : p.log[0].text && callbackFlow() ? p.log[0].text
+      : formFinished() ? 'Form filled in' + (seen ? ', saw ' + seen : '') : 'Started the form - details in, still answering';
+    var out = {
+      work: workLine(), make: v.make, model: v.model, year: v.year, fuel: v.fuel, engineSize: v.engine_cc,
+      serviceType: S.flow === 'mechanical' ? '' : S.flow, stageAt: now.getTime(), createdAt: now.toISOString(),
+      wa: /^07/.test(p.phone), parts: [], payments: [], fromWebsite: true, intakeAnswers: ans, photoLinks: p.photos,
+      log: [{ t: now.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }), at: now.toISOString(), by: 'Website', s: 'Website form: ' + said }]
+    };
+    if (CRM_LINE[S.flow]) out.line = CRM_LINE[S.flow];
+    if (S.flow !== 'accident') {
+      /* Same as the staff form: a business is left for a person to set Retail or Trade - ticking it here never earns trade rates by itself. */
+      out.custType = m.pay === 'warranty' ? 'Warranty' : m.pay === 'business' ? '' : 'Retail'; out.custTypeBy = 'Website';
+      if (m.pay === 'business') { out.isB2B = true; out.company = m.company; }
+    }
+    if (m.miles) out.mileage = m.miles;
+    if (m.notes) out.notes = m.notes;
+    if (m.code) out.discountCode = m.code.toUpperCase();
+    if (/7/.test(m.kind)) out.judgement = { mot_class: '7' };
+    if ((m.signs || []).length) out.judgement = Object.assign(out.judgement || {}, { safety_flags: m.signs });
+    if (happy) out.happy = happy;
+    if (S.objected && !S.accepted) out.happyReason = 'Didn\u2019t like the price \u2014 sent to the video';
+    if (formFinished()) out.formDoneAt = now.toISOString();
+    return Object.assign({}, p, out);
+  }
+
+  /* ---------- the CRM job ----------
+     Written the moment the details are in and again at each answer, not once at the end: before this, somebody who closed
+     the page on the price only ever reached us as an email. One job per form. If the link came from a job (`ref`), that
+     job is filled in rather than a second one made. Staff always win: their stage, and anything they have typed, is kept,
+     and once a job has moved past Intake / Range the work and price are left alone. */
+  var CRM_ROW = null, CRM_Q = Promise.resolve();
+  function crmMerge(old, neu) {
+    var out = Object.assign({}, old), open = !old.stage || old.stage === 'intake' || old.stage === 'range', web = !!old.fromWebsite;
+    var adding = !!S.addTo && old.work && String(old.work).indexOf(neu.work) < 0;
+    var keep = { stage: 1, stageAt: 1, createdAt: 1, source: 1, log: 1, intakeAnswers: 1, photoLinks: 1, photos: 1, parts: 1, payments: 1, custType: 1, custTypeBy: 1, isB2B: 1 };
+    var job = { work: 1, jobs: 1, webEstimate: 1, webWas: 1, line: 1, serviceType: 1, service: 1, vehicle: 1, judgement: 1 };
+    Object.keys(neu).forEach(function (k) {
+      var v = neu[k]; if (keep[k] || v === '' || v == null) return;
+      if (job[k]) { if (open && !(S.addTo && old[k])) out[k] = v; return; }
+      if (/^(happy|happyReason|formDoneAt|qual|priority|requestedSlot|collection|wantMot)$/.test(k) || !old[k] || (web && !old.updatedAt)) out[k] = v;
+    });
+    if (neu.happy === 'yes') delete out.happyReason;
+    if (open && adding) { out.work = old.work + ' + ' + neu.work; out.jobs = (old.jobs || []).concat(neu.jobs || []); }
+    if (!old.custType || old.custTypeBy === 'Website') { if ('custType' in neu) { out.custType = neu.custType; out.custTypeBy = neu.custTypeBy; if (neu.isB2B) out.isB2B = true; else if (old.custTypeBy === 'Website') delete out.isB2B; } }
+    var qs = {}, first = old.work && !web && old.work !== neu.work ? [{ q: 'What they first asked for', a: old.work }] : [];
+    (neu.intakeAnswers || []).forEach(function (x) { qs[x.q] = 1; });
+    var was = Array.isArray(old.intakeAnswers) ? old.intakeAnswers : [];
+    out.intakeAnswers = first.concat(was.filter(function (x) { return x && (S.addTo || !qs[x.q]); }), neu.intakeAnswers || []);
+    out.photoLinks = (old.photoLinks || []).concat((neu.photoLinks || []).filter(function (u) { return (old.photoLinks || []).indexOf(u) < 0; }));
+    if (Array.isArray(neu.photos)) out.photos = Array.isArray(old.photos) ? out.photoLinks : (old.photos || neu.photos);
+    var has = {}; (old.log || []).forEach(function (l) { if (l) has[l.s || l.text] = 1; });
+    out.log = (old.log || []).concat((neu.log || []).filter(function (l) { return !has[l.s]; }));
+    return out;
+  }
+  function crmCall(method, q, body, ret) {
+    var k = C.crm.anon_key, h = { apikey: k, Authorization: 'Bearer ' + k, 'Content-Type': 'application/json' };
+    if (body) h.Prefer = (method === 'POST' ? 'resolution=ignore-duplicates,' : '') + 'return=representation';
+    /* keepalive: the write still lands if the page is closing (the film, a shut tab) */
+    return fetch(C.crm.supabase_url.replace(/\/$/, '') + '/rest/v1/' + (C.crm.table || 'jobs') + '?' + q + (ret === false ? '' : '&select=id,data,updated_at'),
+      { method: method, headers: h, body: body ? JSON.stringify(body) : undefined, keepalive: !!body })
+      .then(function (r) { if (!r.ok) throw new Error('crm ' + r.status); return r.json(); }).then(function (a) { return (a && a[0]) || null; });
+  }
+  function crmLast9(p) { return String(p || '').replace(/\D/g, '').slice(-9); }
+  function crmFind(phone) {
+    var id = S.crmId || (S.addTo && S.addTo !== 'earlier' ? S.addTo : '');
+    if (id) return crmCall('GET', 'id=eq.' + encodeURIComponent(id));
+    var ref = String(S.ref || '').replace(/[^A-Za-z0-9_-]/g, ''); if (!ref || ref.charAt(0) === '_') return Promise.resolve(null);
+    return crmCall('GET', 'or=(id.eq.' + ref + ',data-%3E%3EleadId.eq.' + ref + ')&limit=1').then(function (row) {
+      var d = row && row.data;
+      /* Only the same customer's own open job: a forwarded link starts a job of its own. */
+      return d && !d.mergedInto && !d.deleted && (d.stage === 'intake' || d.stage === 'range') && crmLast9(d.phone) === crmLast9(phone) && crmLast9(phone).length === 9 ? row : null;
+    }).catch(function () { return null; });
+  }
+  function crmWrite(id, job, tries) {
+    return (CRM_ROW ? Promise.resolve(CRM_ROW) : crmFind(job.phone)).then(function (row) {
+      if (!row) return crmCall('POST', 'on_conflict=id', { id: id, data: job, updated_at: new Date().toISOString() }).then(function (r) {
+        S.crmId = id; save(); if (r) { CRM_ROW = r; return 'sent'; }
+        return tries > 0 ? crmWrite(id, job, tries - 1) : 'failed';   // already there (a retry): read it and add to it
+      });
+      S.crmId = row.id; save();
+      if (row.data.mergedInto) return 'sent';
+      return crmCall('PATCH', 'id=eq.' + encodeURIComponent(row.id) + '&updated_at=eq.' + encodeURIComponent(row.updated_at), { data: crmMerge(row.data, job), updated_at: new Date().toISOString() }).then(function (r) {
+        if (r) { CRM_ROW = r; return 'sent'; }
+        CRM_ROW = null;                                                  // somebody saved it in between: read again, keep theirs
+        return tries > 0 ? crmWrite(id, job, tries - 1) : 'failed';
+      });
+    });
+  }
+  function crmPush() {
+    if (!(C.crm && C.crm.supabase_url && C.crm.anon_key)) return Promise.resolve('not connected');
+    if (!lead().phone) return Promise.resolve('no details yet');
+    if (!S.lead.id) { S.lead.id = 'web-' + Date.now().toString(36); save(); }
+    var id = S.lead.id, job = crmFields(leadPayload());
+    CRM_Q = CRM_Q.then(function () { return crmWrite(id, job, 3); }).catch(function () { return 'failed'; });
+    return CRM_Q;
+  }
+
   function leadPayload() {
     var v = S.vehicle || {}, t = S.totals;
     return {
@@ -3940,24 +4104,7 @@
     return { fd: fd, d: d, id: id };
   }
 
-  function sendLead() {
-    var built = buildLeadForm(), fd = built.fd, d = built.d, id = built.id;
-    var email = capped(function (ctrl) {
-      return fetch('https://api.web3forms.com/submit', { method: 'POST', body: fd, signal: ctrl && ctrl.signal })
-        .then(function (r) { return r.json(); })
-        .then(function (j) { return (j && j.success) ? 'sent' : 'failed'; });
-    });
-    var crm = Promise.resolve('not connected');
-    if (C.crm && C.crm.supabase_url && C.crm.anon_key) {
-      crm = capped(function (ctrl) {
-        return fetch(C.crm.supabase_url.replace(/\/$/, '') + '/rest/v1/' + (C.crm.table || 'jobs') + '?on_conflict=id', {
-          method: 'POST',
-          headers: { apikey: C.crm.anon_key, Authorization: 'Bearer ' + C.crm.anon_key, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
-          body: JSON.stringify({ id: id, data: d, updated_at: new Date().toISOString() }),
-          signal: ctrl && ctrl.signal
-        }).then(function (r) { return r.ok ? 'sent' : 'failed ' + r.status; });
-      });
-    }
+  function inboxSend(d) {
     // ── Parallel POST to KITH's unified inbox (triage AI picks it up and
     // fires the rapid-fire SRT-informed range on WhatsApp within seconds).
     // The page-side range above is still shown instantly from the client
@@ -3988,7 +4135,7 @@
         (d.qual.care === 'price' ? ' Price is what they care about: lead with the figure and what it includes.' : '') +
         (d.qual.budgetSaid ? ' Their stated budget is ' + d.qual.budgetSaid + ' - if the estimate is above it, say so plainly and explain what drives it rather than quietly sending the figure.' : '') +
         (d.qual.care === 'quality' ? ' Quality is what they care about: lead with how the panel is straightened and baked, and the 12-month workmanship warranty, not the figure.' : '');
-    var inbox = capped(function (ctrl) {
+    return capped(function (ctrl) {
     return fetch('https://mxyrxyhvjndgjqupgstu.supabase.co/functions/v1/inbox-ingest', {
       method: 'POST',
       headers: {
@@ -4015,7 +4162,8 @@
         /* 26 Dec 2026 (Logan, FLOWS.md): "Happy with this price?" — "I like this range" = yes, "I don't like this"
            (sent to the video) = no. Carried onto the CRM job so the Service CRMs show who wasn't happy. */
         context: { happy: S.accepted ? 'yes' : (S.objected ? 'no' : ''), happyReason: S.objected ? 'Didn\u2019t like the price \u2014 sent to the video' : '',
-          formDoneAt: new Date().toISOString(), flow: S.flow || '' },
+          formDoneAt: formFinished() ? new Date().toISOString() : '', flow: S.flow || '' },
+        job_id: S.crmId || '',
         intent: d.requestedSlot ? 'booking_confirmation' : 'estimate_follow_up',
         confirmation_text: d.requestedSlot ? confirmationText() : '',
         context_hints: d.requestedSlot
@@ -4028,10 +4176,21 @@
             + (d.webEstimate ? range(d.webEstimate.lo, d.webEstimate.hi) : '(not yet calculated)')
             + '. Rapid-fire a brain-based range on WhatsApp to confirm.' + qualHint + photoHint
       }),
-      signal: ctrl && ctrl.signal
+      keepalive: true, signal: ctrl && ctrl.signal
     }).then(function (r) { return r.ok ? 'sent' : 'failed ' + r.status; });
     });
 
+  }
+
+  function sendLead() {
+    var built = buildLeadForm(), fd = built.fd, d = built.d, id = built.id;
+    var email = capped(function (ctrl) {
+      return fetch('https://api.web3forms.com/submit', { method: 'POST', body: fd, signal: ctrl && ctrl.signal })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { return (j && j.success) ? 'sent' : 'failed'; });
+    });
+    var crm = capped(function () { return crmPush(); });
+    var inbox = crm.then(function () { return inboxSend(d); });   // after the job, so the inbox links to it
     return Promise.all([email, crm, inbox]).then(function (r) { return { emailed: r[0], crm: r[1], inbox: r[2] }; });
   }
 
@@ -4088,6 +4247,7 @@
       S.step === 'options' ? viewOptions() :
       S.step === 'photos' ? viewPhotos() :
       S.step === 'qualify' ? viewQualify() :
+      S.step === 'more' ? viewMore() :
       S.step === 'estimate' ? viewEstimate() : S.step === 'details' ? viewDetails() : S.step === 'calendar' ? viewCalendar() : viewDone();
     /* Which step we are on, readable from CSS. The scuff landing page sits the funnel in a
        two-column hero beside the before-and-after photos, which is right for a reg box and
@@ -4360,6 +4520,7 @@
     S.addons = []; S.collectBand = ''; S.oil = null; S.parts = null;
     S.power = null; S.expires = 0; S.offerGone = false;
     S.day = null; S.time = null; S.sent = false;
+    S.accepted = false; S.objected = false; S.moreSent = false;
   }
 
   /* The shapes the DVLA has actually issued. Every real plate - including every personalised
@@ -4605,6 +4766,7 @@
            sendBeacon now, so arming is reliable and the customer who finishes costs Logan one
            email instead of two. See qualNetFire above. */
         qualNetArm();
+        crmPush();   // on the pipeline now, not when they finish
         return;
       }
       var urgent = callbackFlow();
@@ -4747,6 +4909,7 @@
          beacon out a half lead for somebody who has in fact just finished. */
       qualNetClear();
       save();
+      crmPush();
       /* Logan, 15 Dec 2026: "working out price takes ages - let's get it quicker."
          It was not working anything out. The price comes off the catalogue on this page and is
          ready instantly; what they were watching was the lead email leaving, because the route
@@ -4893,13 +5056,13 @@
       holdFlush(false);
       S.sent = true; save();
       try { sessionStorage.removeItem('kq2'); } catch (x) {}
-      go('done');
+      go('more');
     }
     /* The price objection, handled rather than lost. They go to a page that answers it, and
        the figure and the job go with them in the URL so that page can talk about their number
        and their panel instead of a generic one. Their answers stay in sessionStorage under the
        same key, so Back returns them to this exact estimate rather than an empty funnel. */
-    else if (a === 'too-much') { S.objected = true; save(); toFilm('objection'); }
+    else if (a === 'too-much') { S.objected = true; save(); crmPush(); toFilm('objection'); }
     /* Picking a package prices it there and then, so the figure on the card and the figure on
        the next screen are the same number arrived at the same way. */
     else if (a === 'star') {
@@ -4950,8 +5113,13 @@
         S.sent = true;
         track('quote_booked', { value: S.totals ? S.totals.low : 0, currency: 'GBP', flow: S.flow });
         try { sessionStorage.removeItem('kq2'); } catch (x) {}
-        go('done');
+        go('more');
       });
+    }
+    else if (a === 'more-pick') { var mp = v.split(':'); readMore(); S.more[mp[0]] = S.more[mp[0]] === mp[1] ? '' : mp[1]; save(); render(); }
+    else if (a === 'more-go' || a === 'more-skip') {
+      if (a === 'more-go') { readMore(); S.moreSent = true; track('quote_more_done', { flow: S.flow }); crmPush(); }
+      go('done');
     }
     else if (a === 'panel') { if (S.body[v]) delete S.body[v]; else S.body[v] = C.bodywork_damage[0].id; delete S.carry[v]; S.adjOk = false; pruneCarry(); save(); render(); }
     else if (a === 'unpanel') { delete S.body[v]; delete S.mark[v]; S.adjOk = false; pruneCarry(); save(); render(); }
@@ -5196,6 +5364,7 @@
         if (qp.get('phone') && !S.lead.phone) S.lead.phone = qp.get('phone').replace(/[^0-9+ ]/g, '').slice(0, 20);
         if (qp.get('email') && !S.lead.email) S.lead.email = qp.get('email').slice(0, 120);
         if (qreg && !S.vehicle && !PENDING) PENDING = { reg: qreg };
+        if (qp.get('ref') && !S.crmId) S.ref = qp.get('ref').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60);
       }
     } catch (e) { /* an odd link just means they type it in themselves */ }
     /* A page that declares a flow starts that flow.
