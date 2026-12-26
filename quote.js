@@ -1333,17 +1333,28 @@
   // Logan 26 Dec: within 2 months = oil & filter; about 3 months = interim; about 6 months = full; a year or more = major.
   var LAST_SVC = [['2m', 'Less than 2 months ago', 'oil-filter-change'], ['3m', '2 to 4 months ago', 'service-interim'],
     ['6m', '4 to 12 months ago', 'service-full'], ['12m', 'Over a year ago / not sure', 'service-major']];
+  // Miles since the last service, in bands (Logan 26 Dec: tailored to their last-service mileage). [from, to, service]
+  var MILE_BANDS = [[0, 3000, 'oil-filter-change'], [3000, 6000, 'service-interim'], [6000, 9000, 'service-full'], [9000, 12000, 'service-full'],
+    [12000, 15000, 'service-major'], [15000, 20000, 'service-major'], [20000, 30000, 'service-major'], [30000, 0, 'service-major']];
+  var SVC_RANK = { 'oil-filter-change': 0, 'service-interim': 1, 'service-full': 2, 'service-major': 3 };
+  function readLastSvc() { var lm = $('#kq-lastmiles'), nb = $('#kq-nowband'); if (lm) S.lastMiles = lm.value; if (nb) S.nowBand = nb.value; if (nowMilesN()) S.miles = String(nowMilesN()); }
+  function lastMilesN() { return Number(String(S.lastMiles || '').replace(/[^0-9]/g, '')) || 0; }
+  function kmiles(n) { return Number(n).toLocaleString('en-GB'); }
+  function nowMilesN() { var b = MILE_BANDS[S.nowBand]; return b && lastMilesN() ? lastMilesN() + b[0] : 0; }
   var LAST_DONE = [['oil', 'Oil and oil filter'], ['air', 'Air filter'], ['cabin', 'Cabin / pollen filter'], ['plugs', 'Spark plugs'], ['brakefluid', 'Brake fluid'], ['unsure', 'Not sure']];
   // What we think is due, from what they told us (shown as "We think this is due" on the extras)
   function svcDue() {
-    var done = S.lastDone || [], miles = Number(String(S.miles || '').replace(/[^0-9]/g, '')) || 0, rec = lastSvcRec(), fuel = String((S.vehicle || {}).fuelType || '').toLowerCase(), out = {};
+    var done = S.lastDone || [], miles = nowMilesN() || Number(String(S.miles || '').replace(/[^0-9]/g, '')) || 0, rec = lastSvcRec(), fuel = String((S.vehicle || {}).fuelType || '').toLowerCase(), out = {};
     var older = S.lastService === '12m' || done.indexOf('unsure') !== -1;
     if (!/diesel|electric/.test(fuel) && done.indexOf('plugs') === -1 && (miles >= 40000 || older)) out['spark-plugs'] = miles >= 40000 ? 'Over 40,000 miles and not done last time' : 'Not done last time';
     if (done.indexOf('cabin') === -1 && rec !== 'service-major') out['cabin-filter'] = 'Not changed last time';
     if (/diesel/.test(fuel) && miles >= 40000) out['fuel-filter'] = 'Diesel over 40,000 miles';
     return out;
   }
-  function lastSvcRec() { var r = LAST_SVC.filter(function (x) { return x[0] === S.lastService; })[0]; return r ? r[2] : ''; }
+  function lastSvcRec() {
+    var r = LAST_SVC.filter(function (x) { return x[0] === S.lastService; })[0], t = r ? r[2] : '', b = MILE_BANDS[S.nowBand], m = b && lastMilesN() ? b[2] : '';
+    if (!t) return m; if (!m) return t; return SVC_RANK[m] > SVC_RANK[t] ? m : t;
+  }
   function viewService() {
     if (!S.svcQDone) {
       /* 26 Dec 2026 (Logan): "when was it last done, the mileage, what was done — tick some things off — then we can
@@ -1354,8 +1365,12 @@
           var on = S.lastService === x[0];
           return '<button type="button" class="kq-btn ' + (on ? 'kq-btn-main' : 'kq-btn-ghost') + '" style="text-align:left;justify-content:flex-start;width:100%" data-act="last-svc" data-v="' + x[0] + '">' + (on ? '\u2713 ' : '') + esc(x[1]) + '</button>';
         }).join('') + '</div>' +
-        '<label class="kq-label" for="kq-miles" style="margin-top:14px;display:block">Mileage now <small style="font-weight:400">(roughly is fine)</small></label>' +
-        '<input id="kq-miles" class="kq-input" inputmode="numeric" placeholder="e.g. 64,000" value="' + esc(S.miles || '') + '" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;font:inherit">' +
+        '<label class="kq-label" for="kq-lastmiles" style="margin-top:14px;display:block">Mileage at that service <small style="font-weight:400">(on the stamp or invoice \u2014 roughly is fine)</small></label>' +
+        '<input id="kq-lastmiles" class="kq-input" inputmode="numeric" placeholder="e.g. 90,000" value="' + esc(S.lastMiles || '') + '" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;font:inherit">' +
+        (lastMilesN() ? '<label class="kq-label" for="kq-nowband" style="margin-top:14px;display:block">Mileage now</label><select id="kq-nowband" style="width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;font:inherit;background:#fff">' +
+          '<option value="">Pick the closest\u2026</option>' + MILE_BANDS.map(function (b, i) { var lo = lastMilesN() + b[0], hi = b[1] ? lastMilesN() + b[1] : 0;
+            return '<option value="' + i + '"' + (String(S.nowBand) === String(i) ? ' selected' : '') + '>' + kmiles(lo) + (hi ? ' \u2013 ' + kmiles(hi) : '+') + '  (' + (b[1] ? kmiles(b[0]) + '\u2013' + kmiles(b[1]) : 'over ' + kmiles(b[0])) + ' since)</option>'; }).join('') + '</select>'
+          : '<p class="kq-help" style="margin-top:6px">Put the last-service mileage in and we\u2019ll ask roughly where it is now.</p>') +
         '<label class="kq-label" style="margin-top:14px;display:block">What was done last time? <small style="font-weight:400">(tick any you know)</small></label><div class="kq-svcs">' +
         LAST_DONE.map(function (x) { var on = done.indexOf(x[0]) !== -1;
           return '<label class="kq-addon' + (on ? ' on' : '') + '" style="margin:0"><input type="checkbox" class="kq-lastdone" value="' + x[0] + '"' + (on ? ' checked' : '') + '/><span>' + esc(x[1]) + '</span></label>'; }).join('') + '</div>' +
@@ -3820,7 +3835,7 @@
       priority: (S.flow === 'recovery' && S.rec.when === 'now') ? 'urgent' : (S.flow === 'accident' ? 'hot' : (S.day && S.time ? 'hot' : 'warm')),
       source: 'Website instant quote',
       lastService: (LAST_SVC.filter(function (x) { return x[0] === S.lastService; })[0] || [])[1] || '',
-      mileage: S.miles || '', lastDone: (S.lastDone || []).map(function (k) { return (LAST_DONE.filter(function (x) { return x[0] === k; })[0] || [k, k])[1]; }).join(', '),
+      mileage: S.miles || '', lastServiceMileage: S.lastMiles || '', lastDone: (S.lastDone || []).map(function (k) { return (LAST_DONE.filter(function (x) { return x[0] === k; })[0] || [k, k])[1]; }).join(', '),
       dueSuggested: S.flow === 'mechanical' && S.svcQDone ? Object.keys(svcDue()).join(', ') : '',
       stage: 'intake',
       name: lead().name, phone: lead().phone, email: lead().email || '',
@@ -4943,6 +4958,10 @@
   }
 
   stepPingArm(root);
+  root.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'kq-lastmiles') { readLastSvc(); S.lastDone = $$('.kq-lastdone').filter(function (c) { return c.checked; }).map(function (c) { return c.value; }); S.nowBand = ''; save(); render(); }
+    else if (e.target && e.target.id === 'kq-nowband') { readLastSvc(); save(); }
+  });
   root.addEventListener('click', function (e) {
     var el = e.target.closest ? e.target.closest('[data-act]') : null;
     if (!el || !root.contains(el)) return;
@@ -5141,13 +5160,14 @@
        and their panel instead of a generic one. Their answers stay in sessionStorage under the
        same key, so Back returns them to this exact estimate rather than an empty funnel. */
     else if (a === 'last-svc') {
-      var mi = $('#kq-miles'); if (mi) S.miles = mi.value; S.lastDone = $$('.kq-lastdone').filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+      readLastSvc(); S.lastDone = $$('.kq-lastdone').filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
       S.lastService = el.getAttribute('data-v'); save(); render();
     }
     else if (a === 'last-svc-reset') { if (e && e.preventDefault) e.preventDefault(); S.svcQDone = false; save(); render(); }
     else if (a === 'svc-q-next') {
-      var mi2 = $('#kq-miles'); if (mi2) S.miles = mi2.value; S.lastDone = $$('.kq-lastdone').filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+      readLastSvc(); S.lastDone = $$('.kq-lastdone').filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
       if (!S.lastService) { var nd = $('#kq-svcq-need'); if (nd) nd.textContent = 'Pick when it was last serviced first.'; save(); return; }
+      if (lastMilesN() && (S.nowBand == null || S.nowBand === '')) { var nd2 = $('#kq-svcq-need'); if (nd2) nd2.textContent = 'Pick roughly what the mileage is now.'; save(); return; }
       var rec2 = lastSvcRec();
       if (rec2) { for (var q = S.mech.length - 1; q >= 0; q--) if (SERVICE_IDS.indexOf(S.mech[q]) !== -1) S.mech.splice(q, 1); S.mech.push(rec2); }
       S.svcQDone = true; track('quote_last_service', { answer: S.lastService, miles: S.miles || '', done: (S.lastDone || []).join(','), flow: S.flow }); save(); render();
