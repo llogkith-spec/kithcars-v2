@@ -1341,7 +1341,28 @@
   function lastMilesN() { return Number(String(S.lastMiles || '').replace(/[^0-9]/g, '')) || 0; }
   function kmiles(n) { return Number(n).toLocaleString('en-GB'); }
   function nowMilesN() { var b = MILE_BANDS[S.nowBand]; return b && lastMilesN() ? lastMilesN() + b[0] : 0; }
-  var LAST_DONE = [['oil', 'Oil and oil filter'], ['air', 'Air filter'], ['cabin', 'Cabin / pollen filter'], ['plugs', 'Spark plugs'], ['brakefluid', 'Brake fluid'], ['unsure', 'Not sure']];
+  var LAST_DONE = [['oil', 'Oil and oil filter'], ['air', 'Air filter'], ['cabin', 'Cabin / pollen filter'], ['plugs', 'Spark plugs'], ['brakefluid', 'Brake fluid'],
+    ['coolant', 'Coolant flush'], ['cambelt', 'Cambelt / timing belt'], ['unsure', 'Not sure']];
+  // 26 Dec 2026 (Logan): "with that mileage we can upsell cambelts, coolant flush, brake fluid — anything serviceable".
+  // Priced on the car (we confirm before any work), so they are a tick to say "yes, look at it", not a fixed line.
+  var DUE_EXTRAS = { cambelt: 'Cambelt / timing belt kit + water pump', coolant: 'Coolant flush', brakefluid: 'Brake fluid change' };
+  function dueExtras() {
+    var done = S.lastDone || [], miles = nowMilesN() || Number(String(S.miles || '').replace(/[^0-9]/g, '')) || 0, rec = lastSvcRec(), out = {};
+    var old = S.lastService === '12m' || done.indexOf('unsure') !== -1;
+    if (done.indexOf('cambelt') === -1 && miles >= 60000) out.cambelt = 'At ' + kmiles(miles) + ' miles most cambelts are due (usually every 60,000\u2013100,000) \u2014 we check your car\u2019s interval';
+    if (done.indexOf('coolant') === -1 && (miles >= 60000 || old)) out.coolant = 'Coolant loses its protection over time \u2014 not flushed last time';
+    if (done.indexOf('brakefluid') === -1 && rec !== 'service-major') out.brakefluid = 'Brake fluid should be changed every 2 years \u2014 not done last time';
+    return out;
+  }
+  function dueExtrasUI() {
+    var d = dueExtras(), keys = Object.keys(d); if (!keys.length) return '';
+    var on = S.dueAdds || [];
+    return '<div class="kq-addons"><label class="kq-label">Also worth doing at your mileage</label><div class="kq-addonlist">' + keys.map(function (k) {
+      var y = on.indexOf(k) !== -1;
+      return '<label class="kq-addon' + (y ? ' on' : '') + '"><input type="checkbox" class="kq-dueadd" value="' + k + '"' + (y ? ' checked' : '') + '/>' +
+        '<span><b>' + esc(DUE_EXTRAS[k]) + '</b> <i class="kq-pop" style="background:#b7661a">We think this is due</i><small style="display:block;color:#b7661a">' + esc(d[k]) + '</small><small>Priced for your car before we do any work.</small></span><em>we price it</em></label>';
+    }).join('') + '</div></div>';
+  }
   // What we think is due, from what they told us (shown as "We think this is due" on the extras)
   function svcDue() {
     var done = S.lastDone || [], miles = nowMilesN() || Number(String(S.miles || '').replace(/[^0-9]/g, '')) || 0, rec = lastSvcRec(), fuel = String((S.vehicle || {}).fuelType || '').toLowerCase(), out = {};
@@ -1395,7 +1416,7 @@
         '<em style="font-size:1.1em;font-weight:800">' + esc(price) + '</em></label>' +
         '<details class="kq-inc"><summary>What\u2019s included</summary>' + (id === 'oil-filter-change' ? '<div class="kq-inc-g"><ul><li>Engine oil to your car\u2019s own specification</li><li>Oil filter</li><li>Sump plug washer</li><li>Fluid levels topped up</li></ul></div>' : svcIncluded(SVC_COL[id])) + '</details></div>';
     }).join('') + '</div>';
-    if (hasService()) h += '<h3 class="kq-sub">Add to it</h3>' + motBundleUI() + addonUI();
+    if (hasService()) h += '<h3 class="kq-sub">Add to it</h3>' + motBundleUI() + addonUI() + dueExtrasUI();
     var label = hasService() ? 'Next' : 'Pick a service';
     return h + '<style>.kq-svcs{display:grid;gap:10px}.kq-svc{border:1px solid #e5e7eb;border-radius:12px;padding:4px 6px 6px;background:#fff}.kq-svc.on{border-color:#d0362b;box-shadow:0 0 0 2px rgba(208,54,43,.12)}' +
       '.kq-inc summary{cursor:pointer;font-weight:700;font-size:.9rem;padding:4px 10px;color:#d0362b}.kq-inc-g{padding:2px 12px}.kq-inc-g ul{margin:4px 0 8px 18px;padding:0;font-size:.88rem}.kq-pop{font-style:normal;font-size:.7rem;background:#111;color:#fff;border-radius:999px;padding:1px 7px;vertical-align:middle}</style>' +
@@ -3836,7 +3857,8 @@
       source: 'Website instant quote',
       lastService: (LAST_SVC.filter(function (x) { return x[0] === S.lastService; })[0] || [])[1] || '',
       mileage: S.miles || '', lastServiceMileage: S.lastMiles || '', lastDone: (S.lastDone || []).map(function (k) { return (LAST_DONE.filter(function (x) { return x[0] === k; })[0] || [k, k])[1]; }).join(', '),
-      dueSuggested: S.flow === 'mechanical' && S.svcQDone ? Object.keys(svcDue()).join(', ') : '',
+      dueSuggested: S.flow === 'mechanical' && S.svcQDone ? Object.keys(svcDue()).concat(Object.keys(dueExtras())).join(', ') : '',
+      wantsChecked: (S.dueAdds || []).map(function (k) { return DUE_EXTRAS[k] || k; }).join(', '),
       stage: 'intake',
       name: lead().name, phone: lead().phone, email: lead().email || '',
       reg: lead().reg || v.registrationNumber || '',
@@ -4961,6 +4983,7 @@
   root.addEventListener('change', function (e) {
     if (e.target && e.target.id === 'kq-lastmiles') { readLastSvc(); S.lastDone = $$('.kq-lastdone').filter(function (c) { return c.checked; }).map(function (c) { return c.value; }); S.nowBand = ''; save(); render(); }
     else if (e.target && e.target.id === 'kq-nowband') { readLastSvc(); save(); }
+    else if (e.target && e.target.classList && e.target.classList.contains('kq-dueadd')) { S.dueAdds = $$('.kq-dueadd').filter(function (c) { return c.checked; }).map(function (c) { return c.value; }); save(); render(); }
   });
   root.addEventListener('click', function (e) {
     var el = e.target.closest ? e.target.closest('[data-act]') : null;
