@@ -4012,6 +4012,10 @@
            and until this they were left with no record of any of it. The exact wording to send
            is written out here rather than described, so the triage step has nothing to compose
            and nothing to get wrong. */
+        /* 26 Dec 2026 (Logan, FLOWS.md): "Happy with this price?" — "I like this range" = yes, "I don't like this"
+           (sent to the video) = no. Carried onto the CRM job so the Service CRMs show who wasn't happy. */
+        context: { happy: S.accepted ? 'yes' : (S.objected ? 'no' : ''), happyReason: S.objected ? 'Didn\u2019t like the price \u2014 sent to the video' : '',
+          formDoneAt: new Date().toISOString(), flow: S.flow || '' },
         intent: d.requestedSlot ? 'booking_confirmation' : 'estimate_follow_up',
         confirmation_text: d.requestedSlot ? confirmationText() : '',
         context_hints: d.requestedSlot
@@ -4895,7 +4899,7 @@
        the figure and the job go with them in the URL so that page can talk about their number
        and their panel instead of a generic one. Their answers stay in sessionStorage under the
        same key, so Back returns them to this exact estimate rather than an empty funnel. */
-    else if (a === 'too-much') { toFilm('objection'); }
+    else if (a === 'too-much') { S.objected = true; save(); toFilm('objection'); }
     /* Picking a package prices it there and then, so the figure on the card and the figure on
        the next screen are the same number arrived at the same way. */
     else if (a === 'star') {
