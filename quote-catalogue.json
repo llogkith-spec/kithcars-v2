@@ -2795,6 +2795,15 @@
           20
         ]
       }
+    },
+    {
+      "id": "puncture-repair",
+      "cat": "tyres",
+      "name": "Puncture repair",
+      "type": "fixed",
+      "price": 24,
+      "label": "£24 (£20 + VAT)",
+      "note": "FIRST ESTIMATE — Logan to confirm. Plug and patch from inside, rebalanced. Only in the middle of the tread (British Standard)."
     }
   ],
   "draft": false,
