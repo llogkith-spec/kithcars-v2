@@ -1625,23 +1625,54 @@
     return n.length === 1 ? n[0] : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1];
   }
 
+  /* 26 Dec 2026 (Logan): tyres one question at a time — 1 size, 2 how many + which axle, 3 budget / mid / premium
+     with a fitted price each, 4 add-ons, then details → price → slot (deposit only over £100). */
+  var TY_ADDS = [['alignment', 'Wheel alignment', 'Stops new tyres wearing on one edge. Advised with 2 or 4 new tyres.'],
+    ['tpms', 'Tyre pressure sensor', 'If your tyre pressure light is on, a sensor may need replacing.'],
+    ['puncture', 'Puncture check on the others', 'We check the rest for nails and slow leaks while it\u2019s in.']];
+  function tyBtn(act, v, label, sub, on) {
+    return '<button type="button" class="kq-btn kq-btn-ghost" style="text-align:left;width:100%;white-space:normal' + (on ? ';outline:2px solid currentColor' : '') + '" data-act="' + act + '" data-v="' + v + '"><b>' + esc(label) + '</b>' + (sub ? '<small style="display:block;font-weight:400;opacity:.75">' + esc(sub) + '</small>' : '') + '</button>';
+  }
   function viewTyres() {
-    var T = C.tyres, sz = S.tyre;
+    var T = C.tyres, sz = S.tyre, st = S.tyStep || 0;
     var num = function (arr) { return arr.map(function (n) { return { id: n, label: n }; }); };
-    var h = '<h2 class="kq-h">Read your sidewall, get your price</h2>' +
-      '<p class="kq-help">The numbers are moulded into the side of your tyre, like <b>205/55 R16</b>.</p>' +
-      '<div class="kq-sidewall"><span>' + sz.w + '</span><i>/</i><span>' + sz.p + '</span><i>R</i><span>' + sz.r + '</span></div>' +
-      '<label class="kq-label">Width</label><div class="kq-pills">' + chips(num(T.widths), sz.w, 'tw') + '</div>' +
-      '<label class="kq-label">Profile</label><div class="kq-pills">' + chips(num(T.profiles), sz.p, 'tp') + '</div>' +
-      '<label class="kq-label">Rim</label><div class="kq-pills">' + chips(num(T.rims), sz.r, 'tr') + '</div>' +
-      '<div class="kq-row"><div><label class="kq-label">How many?</label><div class="kq-pills">' + chips([1, 2, 3, 4].map(function (n) { return { id: n, label: n }; }), sz.qty, 'tq') + '</div></div>' +
-      '<div><label class="kq-label">Run-flat?</label><div class="kq-pills">' + chips([{ id: 'no', label: 'No' }, { id: 'yes', label: 'Yes' }], sz.rf ? 'yes' : 'no', 'trf') + '</div></div></div>' +
-      '<label class="kq-label">Choose your tyre</label><div class="kq-tiers">' + T.tiers.map(function (t) {
+    var grid = '<style>.kq-svcs{display:grid;gap:10px}</style>';
+    var back = function (to) { return '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="ty-step" data-v="' + to + '">Back</button></div>'; };
+    if (st === 0) {
+      return '<h2 class="kq-h">What size are your tyres?</h2>' +
+        '<p class="kq-help">It\u2019s moulded into the side of the tyre, like <b>205/55 R16</b>.</p>' +
+        '<div class="kq-sidewall"><span>' + sz.w + '</span><i>/</i><span>' + sz.p + '</span><i>R</i><span>' + sz.r + '</span></div>' +
+        '<label class="kq-label">Width</label><div class="kq-pills">' + chips(num(T.widths), sz.w, 'tw') + '</div>' +
+        '<label class="kq-label">Profile</label><div class="kq-pills">' + chips(num(T.profiles), sz.p, 'tp') + '</div>' +
+        '<label class="kq-label">Rim</label><div class="kq-pills">' + chips(num(T.rims), sz.r, 'tr') + '</div>' +
+        '<label class="kq-label">Run-flat?</label><div class="kq-pills">' + chips([{ id: 'no', label: 'No' }, { id: 'yes', label: 'Yes' }], sz.rf ? 'yes' : 'no', 'trf') + '</div>' +
+        '<div class="kq-svcs" style="margin-top:14px">' + tyBtn('ty-size', 'ok', 'That\u2019s my size', '', false) +
+        tyBtn('ty-size', 'unsure', 'I don\u2019t know my size', 'No problem \u2014 we\u2019ll check it from your reg before you come in', S.tyUnsure) + '</div>' + grid +
+        '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="' + (pageOwnsFlow() ? 'car' : 'flow') + '">Back</button></div>';
+    }
+    if (st === 1) {
+      var q = [[1, 'One tyre'], [2, 'Two tyres'], [4, 'All four']];
+      var h = '<h2 class="kq-h">How many tyres?</h2><div class="kq-svcs">' + q.map(function (x) { return tyBtn('tq-go', x[0], x[1], '', sz.qty === x[0]); }).join('') + '</div>';
+      if (sz.qty === 1 || sz.qty === 2) {
+        h += '<label class="kq-label" style="margin-top:14px">Front or back?</label><div class="kq-svcs">' +
+          [['front', 'Front'], ['rear', 'Back'], ['unsure', 'Not sure']].concat(sz.qty === 1 ? [] : [['one-each', 'One front, one back']]).map(function (x) { return tyBtn('ty-pos', x[0], x[1], '', sz.pos === x[0]); }).join('') + '</div>';
+      }
+      return h + grid + back(0);
+    }
+    if (st === 2) {
+      return '<h2 class="kq-h">Which tyres?</h2><p class="kq-help">Prices are per tyre, fitted and balanced with a new valve' + (S.tyUnsure ? ' \u2014 for a typical ' + sz.w + '/' + sz.p + ' R' + sz.r + ', we\u2019ll confirm your size' : '') + '.</p><div class="kq-tiers">' + T.tiers.map(function (t) {
         var p = E.tyrePrice(C, { width: sz.w, profile: sz.p, rim: sz.r, runflat: sz.rf }, t.id);
-        return '<button type="button" class="kq-tier' + (sz.tier === t.id ? ' on' : '') + '" data-act="tt" data-v="' + t.id + '"><b>' + esc(t.label) + '</b><small>' + esc(t.sub) + '</small>' +
-          '<span><strong>' + range(p.lo + p.fit, p.hi + p.fit) + '</strong><small>per tyre, fitted</small></span></button>';
-      }).join('') + '</div>';
-    return h + nav('flow', 'to-estimate', 'Show my price');
+        return '<button type="button" class="kq-tier' + (sz.tier === t.id ? ' on' : '') + '" data-act="tt-go" data-v="' + t.id + '"><b>' + esc(t.label) + '</b><small>' + esc(t.sub) + '</small>' +
+          '<span><strong>' + range(p.lo + p.fit, p.hi + p.fit) + '</strong><small>per tyre, fitted' + (sz.qty > 1 ? ' \u00b7 ' + range((p.lo + p.fit) * sz.qty, (p.hi + p.fit) * sz.qty) + ' for ' + sz.qty : '') + '</small></span></button>';
+      }).join('') + '</div>' + back(1);
+    }
+    var adds = S.tyAdds || [];
+    return '<h2 class="kq-h">Anything else while it\u2019s in?</h2><p class="kq-help">Optional \u2014 we\u2019ll price these when we confirm your booking.</p><div class="kq-svcs">' +
+      TY_ADDS.filter(function (x) { return x[0] !== 'alignment' || sz.qty >= 2; }).concat(sz.qty < 2 ? [TY_ADDS[0]] : []).map(function (x) {
+        var on = adds.indexOf(x[0]) !== -1;
+        return '<label class="kq-addon' + (on ? ' on' : '') + '"><input type="checkbox" class="kq-tyadd" data-tyadd="' + x[0] + '"' + (on ? ' checked' : '') + '/><span><b>' + esc(x[1]) + '</b>' + (x[0] === 'alignment' && sz.qty >= 2 ? ' <i class="kq-pop">Recommended</i>' : '') + '<small>' + esc(x[2]) + '</small></span><em>we price it</em></label>';
+      }).join('') + '</div>' + grid +
+      '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="ty-step" data-v="2">Back</button><button type="button" class="kq-btn kq-btn-main" data-act="to-estimate">Show my price</button></div>';
   }
 
 
@@ -3959,6 +3990,9 @@
       mileage: S.miles || '', lastServiceMileage: S.lastMiles || '', lastDone: (S.lastDone || []).map(function (k) { return (LAST_DONE.filter(function (x) { return x[0] === k; })[0] || [k, k])[1]; }).join(', '),
       dueSuggested: S.flow === 'mechanical' && S.svcQDone ? Object.keys(svcDue()).concat(Object.keys(dueExtras())).join(', ') : '',
       leak: S.leak ? (LEAKS[S.leak] || {}).label || S.leak : '',
+      tyreSizeUnsure: S.flow === 'tyres' && S.tyUnsure ? 'Customer doesn\u2019t know tyre size \u2014 check from reg' : '',
+      tyrePosition: S.flow === 'tyres' ? ({ front: 'Front', rear: 'Back', 'one-each': 'One front, one back', unsure: 'Not sure' })[S.tyre.pos] || '' : '',
+      tyreExtras: S.flow === 'tyres' ? (S.tyAdds || []).map(function (id) { return (TY_ADDS.filter(function (x) { return x[0] === id; })[0] || [0, id])[1]; }).join(', ') : '',
       selfDiagnosed: S.selfDiag === 'sure' ? 'Customer is sure of the fault' : S.selfDiag === 'diagnose' ? 'Wants a diagnostic first (£140 + VAT)' : '',
       wantsChecked: (S.dueAdds || []).map(function (k) { return DUE_EXTRAS[k] || k; }).join(', '),
       saidAlreadyDone: Object.keys(S.dueAns || {}).filter(function (k) { return S.dueAns[k] === 'yes'; }).map(function (k) { return DUE_EXTRAS[k] || k; }).join(', '),
@@ -4729,7 +4763,7 @@
   function resetJob() {
     S.flow = ''; S.suggest = ''; S.wantMot = false;
     S.mech = []; S.body = {}; S.mark = {}; S.wheels = {}; S.carry = {}; S.adjOk = false;
-    S.tyre = { w: 205, p: 55, r: 16, qty: 4, tier: 'mid', rf: false };
+    S.tyre = { w: 205, p: 55, r: 16, qty: 4, tier: 'mid', rf: false }; S.tyStep = 0; S.tyUnsure = false; S.tyAdds = [];
     S.tune = { fuel: 'tp', bhp: '', stage: 's1', addons: [] };
     S.rec = { what: '', where: '', when: 'book' };
     S.acc = { fault: '', drivable: '', replacement: '', reported: '' };
@@ -5084,6 +5118,7 @@
 
   stepPingArm(root);
   root.addEventListener('change', function (e) {
+    if (e.target && e.target.classList && e.target.classList.contains('kq-tyadd')) { var ta = e.target.getAttribute('data-tyadd'); S.tyAdds = (S.tyAdds || []).filter(function (x) { return x !== ta; }); if (e.target.checked) S.tyAdds.push(ta); save(); render(); return; }
     if (e.target && e.target.id === 'kq-lastmiles') { readLastSvc(); S.lastDone = $$('.kq-lastdone').filter(function (c) { return c.checked; }).map(function (c) { return c.value; }); S.nowBand = ''; save(); render(); }
     else if (e.target && e.target.id === 'kq-nowband') { readLastSvc(); save(); }
     else if (e.target && e.target.classList && e.target.classList.contains('kq-dueadd')) { S.dueAdds = $$('.kq-dueadd').filter(function (c) { return c.checked; }).map(function (c) { return c.value; }); save(); render(); }
@@ -5416,6 +5451,11 @@
     else if (a === 'wheel') { if (S.wheels[v]) delete S.wheels[v]; else S.wheels[v] = true; S.lines = []; save(); render(); }
     else if (a === 'unwheels') { S.wheels = {}; S.lines = []; save(); render(); }
     else if (a === 'marksize') { var ms = v.split(':'); if (S.mark[ms[0]]) { S.mark[ms[0]].size = ms[1]; S.lines = []; save(); render(); } }
+    else if (a === 'ty-step') { S.tyStep = Number(v); save(); render(); }
+    else if (a === 'ty-size') { S.tyUnsure = v === 'unsure'; S.tyStep = 1; track('quote_tyre_size', { unsure: S.tyUnsure }); save(); render(); }
+    else if (a === 'tq-go') { S.tyre.qty = Number(v); if (S.tyre.qty === 4) { S.tyre.pos = ''; S.tyStep = 2; } save(); render(); }
+    else if (a === 'ty-pos') { S.tyre.pos = v; S.tyStep = 2; save(); render(); }
+    else if (a === 'tt-go') { S.tyre.tier = v; S.tyStep = 3; save(); render(); }
     else if (a === 'tw') { S.tyre.w = Number(v); save(); render(); }
     else if (a === 'tp') { S.tyre.p = Number(v); save(); render(); }
     else if (a === 'tr') { S.tyre.r = Number(v); save(); render(); }
