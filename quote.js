@@ -1586,6 +1586,8 @@
   function cosmeticPage() { return S.flow === 'mechanical' && root.dataset.cosmetic === '1'; }
   var COS = [['coilovers', 'Coilovers fitted', 'Adjustable height and damping, set up for you'], ['lowering-springs', 'Lowering springs fitted', 'A lower stance with a sharper ride'],
     ['starlight', 'Starlight headliner', 'Fibre-optic stars in your roof'], ['alloys', 'Alloy wheels', 'Refurbish scuffed rims, or fit new wheels'], ['body-kit', 'Body kit', 'Supplied, fitted and painted']];
+  var KIT_PKGS = [['full', 'Full body kit', 'Front splitter, side skirts, rear diffuser and spoiler'], ['half', 'Half kit — front and back', 'Front splitter and rear diffuser'],
+    ['front', 'Front only', 'Front splitter / lip'], ['rear', 'Back only', 'Rear diffuser and spoiler'], ['skirts', 'Side skirts only', '']];
   var COS_JOBS = ['coilovers', 'lowering-springs', 'body-kit', 'alloy-fit', 'alloy-refurb-1', 'alloy-refurb-2', 'alloy-refurb-4'];
   function viewCosmetic() {
     var grid = '<style>.kq-svcs{display:grid;gap:10px}</style>';
@@ -1597,10 +1599,23 @@
         }).join('') + '</div><p class="kq-help" style="margin-top:8px">Refurbs are for scuffed or kerbed rims. We don\u2019t repair bent, buckled or cracked wheels.</p>' + grid +
         '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="cos-what" data-v="">Back</button></div>';
     }
+    /* 27 Dec 2026 (Logan): body kit — ask which package: full kit, half (front + back), front only, back only. */
+    if (S.cosWhat === 'body-kit' && !S.kitPkg) {
+      return '<h2 class="kq-h">Which body kit package?</h2><div class="kq-svcs">' + KIT_PKGS.map(function (x) { return tyBtn('kit-pkg', x[0], x[1], x[2], false); }).join('') + '</div>' + grid +
+        '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="cos-what" data-v="">Back</button></div>';
+    }
+    if (S.cosWhat === 'body-kit' && !S.kitFinish) {
+      return '<h2 class="kq-h">What finish?</h2><div class="kq-svcs">' +
+        tyBtn('kit-finish', 'gloss-black', 'Gloss black', 'The usual sporty look \u2014 no painting needed', false) +
+        tyBtn('kit-finish', 'colour', 'Painted to match the car', 'Sprayed in your car\u2019s colour in our paint booth', false) +
+        tyBtn('kit-finish', 'unsure', 'Not sure yet', 'We\u2019ll talk you through it', false) + '</div>' + grid +
+        '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="kit-pkg" data-v="">Back</button></div>';
+    }
     var picked = S.mech.filter(function (id) { return COS_JOBS.indexOf(id) !== -1; })[0];
     if (picked) {
       var j = E.findJob(C, picked) || {};
-      return '<h2 class="kq-h">' + esc(j.name || '') + '</h2><p class="kq-help">' + esc(j.note || '') + '</p><p style="font-size:1.4em;font-weight:700;margin:6px 0 14px">' + esc(price(picked)) + '</p>' +
+      var kitLine = picked === 'body-kit' ? '<p class="kq-help"><b>' + esc(((KIT_PKGS.filter(function (x) { return x[0] === S.kitPkg; })[0]) || [0, ''])[1]) + '</b> \u00b7 ' + esc({ 'gloss-black': 'Gloss black', colour: 'Painted to match', unsure: 'Finish to discuss' }[S.kitFinish] || '') + '</p>' : '';
+      return '<h2 class="kq-h">' + esc(j.name || '') + '</h2>' + kitLine + '<p class="kq-help">' + esc(j.note || '') + '</p><p style="font-size:1.4em;font-weight:700;margin:6px 0 14px">' + esc(price(picked)) + '</p>' +
         '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="cos-what" data-v="">Back</button><button type="button" class="kq-btn kq-btn-main" data-act="to-estimate">' + (j.type === 'enquiry' ? 'Send it to us' : 'Show my price') + '</button></div>';
     }
     return '<h2 class="kq-h">What are you after?</h2><div class="kq-svcs">' + COS.map(function (x) {
@@ -4105,6 +4120,7 @@
       mileage: S.miles || '', lastServiceMileage: S.lastMiles || '', lastDone: (S.lastDone || []).map(function (k) { return (LAST_DONE.filter(function (x) { return x[0] === k; })[0] || [k, k])[1]; }).join(', '),
       dueSuggested: S.flow === 'mechanical' && S.svcQDone ? Object.keys(svcDue()).concat(Object.keys(dueExtras())).join(', ') : '',
       leak: S.leak ? (LEAKS[S.leak] || {}).label || S.leak : '',
+      bodyKit: S.kitPkg ? ((KIT_PKGS.filter(function (x) { return x[0] === S.kitPkg; })[0] || [0, S.kitPkg])[1] + ' \u2014 ' + ({ 'gloss-black': 'gloss black', colour: 'painted to match', unsure: 'finish not decided' }[S.kitFinish] || '')) : '',
       motKnown: (S.motKnown || []).length ? S.motKnown.map(function (id) { return (MOT_KNOWN.filter(function (x) { return x[0] === id; })[0] || [0, id])[1]; }).join(', ') : '',
       exhaustProblem: S.exProb ? (EX_PROBS.filter(function (x) { return x[0] === S.exProb; })[0] || [0, S.exProb])[1] : '',
       tyreJob: S.flow === 'tyres' ? (S.tyMode === 'repair' ? 'Puncture repair \u2014 ' + ({ middle: 'middle of tread', unsure: 'customer not sure where' })[S.tyHole] : 'New tyres') : '',
@@ -5578,11 +5594,13 @@
       save(); render();
     }
     else if (a === 'cos-what') {
-      S.cosWhat = v; S.mech = S.mech.filter(function (id) { return COS_JOBS.indexOf(id) === -1; });
+      S.cosWhat = v; S.kitPkg = ''; S.kitFinish = ''; S.mech = S.mech.filter(function (id) { return COS_JOBS.indexOf(id) === -1; });
       if (v === 'starlight') { S.flow = 'starlight'; track('quote_cosmetic', { what: v }); save(); render(); return; }
       if (v && v !== 'alloys') S.mech.push(v);
       if (v) track('quote_cosmetic', { what: v }); save(); render();
     }
+    else if (a === 'kit-pkg') { S.kitPkg = v; S.kitFinish = ''; save(); render(); }
+    else if (a === 'kit-finish') { S.kitFinish = v; track('quote_bodykit', { pkg: S.kitPkg, finish: v }); save(); render(); }
     else if (a === 'cos-job') { S.mech = S.mech.filter(function (id) { return COS_JOBS.indexOf(id) === -1; }); S.mech.push(v); S.cosWhat = 'picked'; save(); render(); }
     else if (a === 'mot-opt') { S.mech = ['mot'].concat(v ? [v] : []); S.motPicked = true; S.motStep = 1; track('quote_mot_option', { option: v || 'mot-only' }); save(); render(); }
     else if (a === 'mot-step') { S.motStep = Number(v); save(); render(); }
