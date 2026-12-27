@@ -2803,7 +2803,7 @@
       "type": "fixed",
       "price": 24,
       "label": "£24 (£20 + VAT)",
-      "note": "FIRST ESTIMATE — Logan to confirm. Plug and patch from inside, rebalanced. Only in the middle of the tread (British Standard)."
+      "note": "Plug and patch from inside, rebalanced. Only in the middle of the tread (British Standard). Logan confirmed £20 + VAT, 27 Dec 2026."
     },
     {
       "id": "exhaust-middle",
@@ -3183,7 +3183,7 @@
       "type": "fixed",
       "price": 0,
       "label": "Free check",
-      "note": "FIRST SETTING — Logan to confirm. Quick look on the ramp, priced before any work."
+      "note": "Quick look on the ramp, priced before any work. Logan confirmed free, 27 Dec 2026."
     }
   ],
   "draft": false,
