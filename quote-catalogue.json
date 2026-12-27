@@ -2,9 +2,10 @@
   "_readme": "KITH instant-quote price book. Edit numbers here; the website and the AI estimate both read this file. All customer-facing prices include VAT. Labour follows SOP v8 retail: LOW tier for servicing and brakes, TOP for everything else; multiplier x2 under 2.0 hrs, x1.5 at 2.0 hrs and over; 'x2' jobs are always x2. Hours and parts ranges per vehicle size are STARTING ASSUMPTIONS to be checked by KITH before launch.\n\nNov 2026: diagnostics and heavy engine work came out of the funnel. KITH takes servicing, MOT and quick jobs mechanically - brakes and the exhaust back box are what is left here - plus tyres, tuning and bodywork. Quoting a clutch or a DPF generated enquiries the workshop will not take, which costs a reply to every one of them and teaches the ad platforms the wrong buyer.",
   "version": "2026-10-16b",
   "rates_inc_vat": {
-    "LOW": 60,
+    "LOW": 72,
     "TOP": 84,
-    "BODY": 84
+    "BODY": 84,
+    "MKT": 60
   },
   "threshold_hours": 2.0,
   "dealer": {
@@ -653,7 +654,7 @@
       "cat": "tuning",
       "name": "Lowering springs fitted",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "MKT",
       "hours": {
         "small": [
           1.5,
@@ -706,7 +707,7 @@
       "cat": "tuning",
       "name": "Coilovers fitted & set up",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "MKT",
       "hours": {
         "small": [
           2,
@@ -769,7 +770,7 @@
       "group": "Belts, chains & clutch",
       "name": "Cambelt kit + water pump",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -822,7 +823,7 @@
       "group": "Belts, chains & clutch",
       "name": "Wet belt (belt-in-oil) replacement",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -875,7 +876,7 @@
       "group": "Belts, chains & clutch",
       "name": "Timing chain kit",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -928,7 +929,7 @@
       "group": "Belts, chains & clutch",
       "name": "Clutch kit (3-piece)",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -981,7 +982,7 @@
       "group": "Belts, chains & clutch",
       "name": "Clutch + dual-mass flywheel",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -1140,7 +1141,7 @@
       "group": "Steering & suspension",
       "name": "Front shock absorbers (pair)",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -1193,7 +1194,7 @@
       "group": "Steering & suspension",
       "name": "Front coil springs (pair)",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -1246,7 +1247,7 @@
       "group": "Steering & suspension",
       "name": "Drop links (pair)",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -1299,7 +1300,7 @@
       "group": "Steering & suspension",
       "name": "Track rod end (each)",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -1352,7 +1353,7 @@
       "group": "Steering & suspension",
       "name": "Wishbone / ball joint (each)",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -1405,7 +1406,7 @@
       "group": "Steering & suspension",
       "name": "Wheel bearing (each)",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -1458,7 +1459,7 @@
       "group": "Steering & suspension",
       "name": "CV joint / driveshaft (each)",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -1511,7 +1512,7 @@
       "group": "Engine & cooling",
       "name": "Engine mount",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -1564,7 +1565,7 @@
       "group": "Engine & cooling",
       "name": "Water pump",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -1617,7 +1618,7 @@
       "group": "Engine & cooling",
       "name": "Thermostat",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -1670,7 +1671,7 @@
       "group": "Engine & cooling",
       "name": "Radiator",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -1723,7 +1724,7 @@
       "group": "Engine & cooling",
       "name": "Rocker cover gasket",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -1776,7 +1777,7 @@
       "group": "Engine & cooling",
       "name": "Heater matrix",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -1829,7 +1830,7 @@
       "group": "Engine & cooling",
       "name": "Turbo replacement",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -1882,7 +1883,7 @@
       "group": "Engine & cooling",
       "name": "EGR valve",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -1935,7 +1936,7 @@
       "group": "Engine & cooling",
       "name": "Injector (each)",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -1988,7 +1989,7 @@
       "group": "Engine & cooling",
       "name": "Glow plugs (set, diesel)",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -2041,7 +2042,7 @@
       "group": "Starting & charging",
       "name": "Alternator",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -2094,7 +2095,7 @@
       "group": "Starting & charging",
       "name": "Starter motor",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -2147,7 +2148,7 @@
       "group": "Starting & charging",
       "name": "Battery fitted",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -2208,7 +2209,7 @@
       "group": "Leak only",
       "name": "Coolant hose",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -2261,7 +2262,7 @@
       "group": "Leak only",
       "name": "Sump gasket",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -2314,7 +2315,7 @@
       "group": "Leak only",
       "name": "Oil filter housing / cooler seal",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -2367,7 +2368,7 @@
       "group": "Leak only",
       "name": "Rear main oil seal",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -2420,7 +2421,7 @@
       "group": "Leak only",
       "name": "Heater hose",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -2473,7 +2474,7 @@
       "group": "Leak only",
       "name": "Coolant expansion tank",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -2526,7 +2527,7 @@
       "group": "Leak only",
       "name": "Head gasket",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -2579,7 +2580,7 @@
       "group": "Leak only",
       "name": "Front crankshaft oil seal",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -2632,7 +2633,7 @@
       "group": "Leak only",
       "name": "Camshaft oil seal",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -2685,7 +2686,7 @@
       "group": "Leak only",
       "name": "Turbo oil feed / return pipes",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -2738,7 +2739,7 @@
       "group": "Leak only",
       "name": "Timing cover gasket",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -2791,7 +2792,7 @@
       "group": "Leak only",
       "name": "Sump plug and washer",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -2853,7 +2854,7 @@
       "group": "Exhaust",
       "name": "Exhaust middle section",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -2907,7 +2908,7 @@
       "group": "Exhaust",
       "name": "Exhaust front pipe",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -2961,7 +2962,7 @@
       "group": "Exhaust",
       "name": "Flexi joint",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -3015,7 +3016,7 @@
       "group": "Exhaust",
       "name": "Catalytic converter",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -3068,7 +3069,7 @@
       "group": "Exhaust",
       "name": "Exhaust hangers / rubber mounts",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -3121,7 +3122,7 @@
       "group": "Exhaust",
       "name": "Heat shield refit",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -3174,7 +3175,7 @@
       "group": "Exhaust",
       "name": "Full exhaust system (cat back)",
       "type": "labour",
-      "tier": "LOW",
+      "tier": "TOP",
       "ai": true,
       "hours": {
         "small": [
@@ -4099,7 +4100,7 @@
     "_note": "Every bodywork figure is shown as a band, because blending, prep and what is found behind the panel all move the final number. The band runs upward from the rate-card figure, never below it: the card price is the floor, so banding downward would quote under our own cost. Capped at max_fraction of the figure on a small job so it never swamps the price."
   },
   "vat_rate": 0.2,
-  "_readme_rates": "Labour rates INC VAT. Ex VAT is inc / (1 + vat_rate): LOW £50, TOP £70, BODY £70. Retail has two tiers - LOW for servicing and brakes, TOP for everything else (SOP v8). The page shows the ex-VAT rate with 'plus VAT' after it, which is how KITH quotes. BODY is carried for reference only; bodywork prices off body_panels_ex_vat.",
+  "_readme_rates": "Labour rates INC VAT. Ex VAT = inc / 1.2. 27 Dec 2026 (Logan): RETAIL — servicing and brakes £60 + VAT (LOW = 72; servicing itself prices off servicing.rate_ex_vat 60), every other mechanical job £70 + VAT (TOP = 84). FLEET (CRM only): £50 + VAT servicing/brakes, £60 + VAT other. MKT = 60 is only for coilovers/springs, priced to the market. BODY carried for reference; bodywork prices off body_panels_ex_vat.",
   "_readme_bodywork": "Panel prices are the SOP bodywork table, 5-seater base, ex VAT. Front bumper corrected to £250 by Logan on 26 Nov 2026; the rest of the table he confirmed unchanged the same day. Any scratch or scuff is 10% off the full panel price (panel_fraction 0.9, Logan 26 Nov 2026). The live figure comes from the KITH Brain, which reads the SOP the director edits; these numbers are only the fallback shown if the Brain cannot be reached, so keep them in step with the SOP. Blends £50 a side, £100 for a door.",
   "body_dent_uplift_ex_vat": {
     "low": 70,
