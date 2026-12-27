@@ -1581,7 +1581,36 @@
       '</div>' + grid + '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="mot-step" data-v="0">Back</button><button type="button" class="kq-btn kq-btn-main" data-act="to-estimate">Show my price</button></div>';
   }
 
+  /* 27 Dec 2026 (Logan): cosmetic funnel — coilovers, lowering springs, body kits, starlights and alloy wheels.
+     No wrapping, no tinting. Starlight hands over to its own package picker. */
+  function cosmeticPage() { return S.flow === 'mechanical' && root.dataset.cosmetic === '1'; }
+  var COS = [['coilovers', 'Coilovers fitted', 'Adjustable height and damping, set up for you'], ['lowering-springs', 'Lowering springs fitted', 'A lower stance with a sharper ride'],
+    ['starlight', 'Starlight headliner', 'Fibre-optic stars in your roof'], ['alloys', 'Alloy wheels', 'Refurbish scuffed rims, or fit new wheels'], ['body-kit', 'Body kit', 'Supplied, fitted and painted']];
+  var COS_JOBS = ['coilovers', 'lowering-springs', 'body-kit', 'alloy-fit', 'alloy-refurb-1', 'alloy-refurb-2', 'alloy-refurb-4'];
+  function viewCosmetic() {
+    var grid = '<style>.kq-svcs{display:grid;gap:10px}</style>';
+    var price = function (id) { try { var l = E.priceJob(C, id, S.band, { parts: S.parts }); return typeof l.low === 'number' ? range(l.low, l.high) : 'we price it'; } catch (e) { return ''; } };
+    if (S.cosWhat === 'alloys') {
+      return '<h2 class="kq-h">Alloy wheels \u2014 what do you need?</h2><div class="kq-svcs">' +
+        [['alloy-refurb-1', 'Refurbish 1 wheel'], ['alloy-refurb-2', 'Refurbish 2 wheels'], ['alloy-refurb-4', 'Refurbish all 4'], ['alloy-fit', 'Fit new alloy wheels']].map(function (x) {
+          return '<button type="button" class="kq-btn kq-btn-ghost" style="text-align:left;justify-content:space-between;width:100%" data-act="cos-job" data-v="' + x[0] + '"><b>' + esc(x[1]) + '</b><em style="font-style:normal;opacity:.85">' + esc(price(x[0])) + '</em></button>';
+        }).join('') + '</div><p class="kq-help" style="margin-top:8px">Refurbs are for scuffed or kerbed rims. We don\u2019t repair bent, buckled or cracked wheels.</p>' + grid +
+        '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="cos-what" data-v="">Back</button></div>';
+    }
+    var picked = S.mech.filter(function (id) { return COS_JOBS.indexOf(id) !== -1; })[0];
+    if (picked) {
+      var j = E.findJob(C, picked) || {};
+      return '<h2 class="kq-h">' + esc(j.name || '') + '</h2><p class="kq-help">' + esc(j.note || '') + '</p><p style="font-size:1.4em;font-weight:700;margin:6px 0 14px">' + esc(price(picked)) + '</p>' +
+        '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="cos-what" data-v="">Back</button><button type="button" class="kq-btn kq-btn-main" data-act="to-estimate">' + (j.type === 'enquiry' ? 'Send it to us' : 'Show my price') + '</button></div>';
+    }
+    return '<h2 class="kq-h">What are you after?</h2><div class="kq-svcs">' + COS.map(function (x) {
+        var pr = x[0] === 'coilovers' || x[0] === 'lowering-springs' ? price(x[0]) : x[0] === 'starlight' ? 'from \u00a3300' : '';
+        return '<button type="button" class="kq-btn kq-btn-ghost" style="text-align:left;justify-content:space-between;width:100%;white-space:normal" data-act="cos-what" data-v="' + x[0] + '"><span><b>' + esc(x[1]) + '</b><small style="display:block;font-weight:400;opacity:.75">' + esc(x[2]) + '</small></span><em style="font-style:normal;opacity:.85">' + esc(pr) + '</em></button>';
+      }).join('') + '</div>' + grid + '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="car">Back</button></div>';
+  }
+
   function viewMech() {
+    if (cosmeticPage()) return viewCosmetic();
     if (motPage()) return viewMot();
     if (exhaustPage()) return viewExhaust();
     if (repairsPage()) return viewRepairs();
@@ -4852,7 +4881,7 @@
   function resetJob() {
     S.flow = ''; S.suggest = ''; S.wantMot = false;
     S.mech = []; S.body = {}; S.mark = {}; S.wheels = {}; S.carry = {}; S.adjOk = false;
-    S.tyre = { w: 205, p: 55, r: 16, qty: 4, tier: 'mid', rf: false }; S.tyStep = 0; S.tyUnsure = false; S.tyAdds = []; S.tyMode = ''; S.tyHole = ''; S.tyreFromRepair = false; S.exProb = ''; S.motStep = 0; S.motPicked = false; S.motKnown = []; S.tuneStep = 0; S.tunePicked = false;
+    S.tyre = { w: 205, p: 55, r: 16, qty: 4, tier: 'mid', rf: false }; S.tyStep = 0; S.tyUnsure = false; S.tyAdds = []; S.tyMode = ''; S.tyHole = ''; S.tyreFromRepair = false; S.exProb = ''; S.motStep = 0; S.motPicked = false; S.motKnown = []; S.tuneStep = 0; S.tunePicked = false; S.cosWhat = '';
     S.tune = { fuel: 'tp', bhp: '', stage: 's1', addons: [] };
     S.rec = { what: '', where: '', when: 'book' };
     S.acc = { fault: '', drivable: '', replacement: '', reported: '' };
@@ -5548,6 +5577,13 @@
       if (v === 'middle' || v === 'unsure') track('quote_puncture', { where: v });
       save(); render();
     }
+    else if (a === 'cos-what') {
+      S.cosWhat = v; S.mech = S.mech.filter(function (id) { return COS_JOBS.indexOf(id) === -1; });
+      if (v === 'starlight') { S.flow = 'starlight'; track('quote_cosmetic', { what: v }); save(); render(); return; }
+      if (v && v !== 'alloys') S.mech.push(v);
+      if (v) track('quote_cosmetic', { what: v }); save(); render();
+    }
+    else if (a === 'cos-job') { S.mech = S.mech.filter(function (id) { return COS_JOBS.indexOf(id) === -1; }); S.mech.push(v); S.cosWhat = 'picked'; save(); render(); }
     else if (a === 'mot-opt') { S.mech = ['mot'].concat(v ? [v] : []); S.motPicked = true; S.motStep = 1; track('quote_mot_option', { option: v || 'mot-only' }); save(); render(); }
     else if (a === 'mot-step') { S.motStep = Number(v); save(); render(); }
     else if (a === 'ex-prob') { S.exProb = v; track('quote_exhaust_problem', { problem: v }); save(); render(); }

@@ -3187,6 +3187,47 @@
       "price": 0,
       "label": "Free check",
       "note": "Quick look on the ramp, priced before any work. Logan confirmed free, 27 Dec 2026."
+    },
+    {
+      "id": "alloy-refurb-1",
+      "cat": "cosmetic",
+      "name": "1 alloy wheel refurbished",
+      "type": "fixed-range",
+      "low": 105,
+      "high": 145,
+      "note": "Scuffed or kerbed rims only - we don't repair bent, buckled or cracked wheels. Diamond-cut faces sit at the top of the range."
+    },
+    {
+      "id": "alloy-refurb-2",
+      "cat": "cosmetic",
+      "name": "2 alloy wheels refurbished",
+      "type": "fixed-range",
+      "low": 215,
+      "high": 290,
+      "note": "Scuffed or kerbed rims only - we don't repair bent, buckled or cracked wheels. Diamond-cut faces sit at the top of the range."
+    },
+    {
+      "id": "alloy-refurb-4",
+      "cat": "cosmetic",
+      "name": "4 alloy wheels refurbished",
+      "type": "fixed-range",
+      "low": 430,
+      "high": 580,
+      "note": "Scuffed or kerbed rims only - we don't repair bent, buckled or cracked wheels. Diamond-cut faces sit at the top of the range."
+    },
+    {
+      "id": "alloy-fit",
+      "cat": "cosmetic",
+      "name": "New alloy wheels fitted (set of 4)",
+      "type": "enquiry",
+      "note": "Your wheels fitted, tyres swapped over and balanced. We price it once we know the wheels."
+    },
+    {
+      "id": "body-kit",
+      "cat": "cosmetic",
+      "name": "Body kit - supplied, fitted and painted",
+      "type": "enquiry",
+      "note": "Send us the kit you want and we price fitting and paint."
     }
   ],
   "draft": false,
