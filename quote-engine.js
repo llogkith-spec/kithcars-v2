@@ -517,6 +517,13 @@
       return { id: 'recovery-' + s.id, name: name, kind: 'enquiry',
                note: 'Past ' + R.max_miles + ' miles we price it on the phone, so you get a real figure rather than a guess.' };
     }
+    /* 27 Dec 2026 (Logan): recovery is £120 for the first 5 miles, then £10 a mile, £50 deposit before the truck goes. */
+    var CR = R.customer_rule;
+    if (CR && s.mode === 'recovery') {
+      var cp = Math.round(CR.base + Math.max(0, Math.ceil(miles) - CR.included_miles) * CR.per_mile);
+      return { id: 'recovery-' + s.id, name: name, kind: 'fixed', low: cp, high: cp, miles: miles, label: '£' + cp + ' fixed', deposit: CR.deposit,
+               note: '£' + CR.base + ' covers the first ' + CR.included_miles + ' miles, then £' + CR.per_mile + ' a mile. Same price day or night. £' + CR.deposit + ' deposit before the truck goes out.' };
+    }
     var bands = s.mode === 'pickup' ? R.pickup_bands_inc_vat : R.recovery_bands_inc_vat;
     var price = null, band = null;
     for (var i = 0; i < bands.length; i++) {
