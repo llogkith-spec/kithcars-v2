@@ -653,106 +653,106 @@
       "cat": "tuning",
       "name": "Lowering springs fitted",
       "type": "labour",
-      "tier": "TOP",
-      "x2": true,
+      "tier": "LOW",
       "hours": {
         "small": [
-          2.0,
-          3.0
+          1.4,
+          2.2
         ],
         "medium": [
-          2.2,
-          3.2
+          1.5,
+          2.5
         ],
         "large": [
-          2.5,
-          3.5
+          1.7,
+          2.9
         ],
         "prestige": [
-          2.5,
-          4.0
+          2.1,
+          3.5
         ],
         "van": [
-          2.5,
-          3.5
+          1.7,
+          2.9
         ]
       },
       "note": "Springs supplied and fitted. Price includes the parts (first estimate, Logan 27 Dec: all prices include parts). Wheel alignment is advised afterwards.",
       "parts": {
         "small": [
-          110,
-          220
+          140,
+          200
         ],
         "medium": [
-          120,
-          250
+          150,
+          220
         ],
         "large": [
-          140,
-          290
+          170,
+          250
         ],
         "prestige": [
-          180,
-          380
+          210,
+          310
         ],
         "van": [
-          140,
-          290
+          170,
+          250
         ]
-      }
+      },
+      "_market_note": "27 Dec 2026: Logan prices these at market rate. Set from UK market Dec 2026: H&R-type springs ~£150-£220, garages charge ~£150-£260 to fit; coilovers ~£450 budget to ~£1,000 mid-range, about 2-3 hours to fit and set up."
     },
     {
       "id": "coilovers",
       "cat": "tuning",
       "name": "Coilovers fitted & set up",
       "type": "labour",
-      "tier": "TOP",
-      "x2": true,
+      "tier": "LOW",
       "hours": {
         "small": [
-          2.5,
-          3.5
+          1.8,
+          2.7
         ],
         "medium": [
-          2.8,
-          4.0
+          2,
+          3
         ],
         "large": [
-          3.0,
-          4.5
+          2.3,
+          3.4
         ],
         "prestige": [
-          3.5,
-          5.0
+          2.8,
+          4.2
         ],
         "van": [
-          3.0,
-          4.5
+          2.3,
+          3.4
         ]
       },
       "note": "Coilovers supplied, fitted and set up. Price includes the parts (first estimate, Logan 27 Dec: all prices include parts). Wheel alignment is advised afterwards.",
       "parts": {
         "small": [
           400,
-          810
+          900
         ],
         "medium": [
           450,
-          900
+          1000
         ],
         "large": [
           520,
-          1040
+          1150
         ],
         "prestige": [
-          680,
-          1350
+          630,
+          1400
         ],
         "van": [
           520,
-          1040
+          1150
         ]
-      }
+      },
+      "_market_note": "27 Dec 2026: Logan prices these at market rate. Set from UK market Dec 2026: H&R-type springs ~£150-£220, garages charge ~£150-£260 to fit; coilovers ~£450 budget to ~£1,000 mid-range, about 2-3 hours to fit and set up."
     },
     {
       "id": "wheels-fit",
