@@ -33,43 +33,83 @@
 <h1>We buy your car — any car, damaged too</h1>
 <p class="lead">Send us the reg, the mileage and a few photos. We give you an offer range straight back, check the car over at our Hackbridge garage, then pay you by bank transfer the same day. Non-runners, accident damage, Cat S and Cat N welcome.</p>
 <ul class="kx-trust"><li>Paid by bank transfer</li><li>Non-runners collected</li><li>Logbook (V5) done for you</li></ul>
-<form id="wb" class="kq" style="max-width:560px;margin-top:1.5rem;background:#fff;border-radius:14px;padding:18px;color:#111">
- <label>Reg<input name="reg" required style="text-transform:uppercase" autocomplete="off"></label>
- <label>Mileage<input name="miles" inputmode="numeric" required></label>
- <label>Your name<input name="name" required autocomplete="name"></label>
- <label>Mobile<input name="phone" type="tel" required autocomplete="tel"></label>
- <fieldset style="border:0;padding:0;margin:10px 0"><legend style="font-weight:700">Anything wrong with it? (tick all that apply)</legend>
-  <label><input type="checkbox" name="f" value="Doesn't start / non-runner"> Doesn't start / non-runner</label>
-  <label><input type="checkbox" name="f" value="Accident damage"> Accident damage</label>
-  <label><input type="checkbox" name="f" value="Warning lights on"> Warning lights on</label>
-  <label><input type="checkbox" name="f" value="Gearbox / clutch problem"> Gearbox / clutch problem</label>
-  <label><input type="checkbox" name="f" value="Cat S / Cat N"> Cat S / Cat N</label>
-  <label><input type="checkbox" name="f" value="No MOT"> No MOT</label>
- </fieldset>
- <label>Anything else we should know<textarea name="notes" rows="3"></textarea></label>
- <button class="btn btn-primary" type="submit" style="margin-top:10px;width:100%">Get my offer</button>
- <p id="wbOut" aria-live="polite" style="margin-top:10px;font-weight:600"></p>
- <p style="font-size:.85rem;color:#555">Photos: we'll text you a link to send them — four sides, the dash with the mileage, and any damage.</p>
-</form>
-</div></section>
+<div id="wb" style="max-width:560px;margin-top:1.5rem;background:#fff;border-radius:14px;padding:18px;color:#111"></div>
+<style>
+#wb h2{font-size:1.25rem;margin:0 0 .4rem}#wb .wb-help{color:#555;font-size:.92rem;margin:0 0 .9rem}
+#wb .wb-opts{display:grid;gap:10px}#wb .wb-opt{display:block;width:100%;text-align:left;padding:13px 14px;border:1px solid #d6d9de;border-radius:10px;background:#fff;font:inherit;cursor:pointer;color:#111}
+#wb .wb-opt.on{border-color:#dc2626;box-shadow:0 0 0 2px #dc2626 inset}#wb .wb-opt small{display:block;color:#666;font-weight:400}
+#wb input,#wb textarea{width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;font:inherit;margin:4px 0 10px;box-sizing:border-box}
+#wb label{font-weight:700;font-size:.92rem}#wb .wb-nav{display:flex;gap:10px;margin-top:14px}#wb .wb-nav button{flex:1}
+#wb .wb-bar{height:5px;background:#eee;border-radius:9px;margin-bottom:14px;overflow:hidden}#wb .wb-bar i{display:block;height:100%;background:#dc2626}
+#wb .wb-chk{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid #d6d9de;border-radius:10px;font-weight:600}#wb .wb-chk input{width:auto;margin:3px 0 0}
+</style>
 <script>
+/* 27 Dec 2026 (Logan): we-buy-your-car funnel, one question at a time — reg + mileage → does it drive → anything wrong →
+   history, MOT, keys → finance → when → details. Logan calls with an offer. Links from the pipeline carry ?reg=&name=&phone=&ref=. */
 (function () {
-  var f = document.getElementById('wb'), out = document.getElementById('wbOut'), K = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im14eXJ4eWh2am5kZ2pxdXBnc3R1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIyMTMyNjgsImV4cCI6MjA5Nzc4OTI2OH0.z7F_sUqx56bIcBLxjWFJSP3rT1jhNPAL9_1SWZ7cUog';
-  f.addEventListener('submit', function (e) {
-    e.preventDefault();
-    var d = new FormData(f), faults = d.getAll('f'), reg = String(d.get('reg') || '').toUpperCase().replace(/\s+/g, '');
-    var name = String(d.get('name') || '').trim(), phone = String(d.get('phone') || '').trim();
-    if (!reg || !name || !phone) { out.textContent = 'Please fill in the reg, your name and your mobile.'; return; }
-    out.textContent = 'Sending…';
+  var box = document.getElementById('wb'), K = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im14eXJ4eWh2am5kZ2pxdXBnc3R1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIyMTMyNjgsImV4cCI6MjA5Nzc4OTI2OH0.z7F_sUqx56bIcBLxjWFJSP3rT1jhNPAL9_1SWZ7cUog';
+  var qp = new URLSearchParams(location.search);
+  var A = { reg: (qp.get('reg') || '').toUpperCase(), miles: '', drives: '', faults: [], history: '', mot: '', keys: '', finance: '', when: '',
+            name: qp.get('name') || '', phone: qp.get('phone') || '', postcode: '', notes: '', ref: (qp.get('ref') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60) };
+  var step = 0, N = 7;
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function opts(key, list) { return '<div class="wb-opts">' + list.map(function (o) { return '<button type="button" class="wb-opt' + (A[key] === o[0] ? ' on' : '') + '" data-k="' + key + '" data-v="' + o[0] + '"><b>' + esc(o[1]) + '</b>' + (o[2] ? '<small>' + esc(o[2]) + '</small>' : '') + '</button>'; }).join('') + '</div>'; }
+  function nav(next, label) { return '<div class="wb-nav">' + (step ? '<button type="button" class="btn btn-outline" data-go="back">Back</button>' : '') + (next ? '<button type="button" class="btn btn-primary" data-go="next">' + (label || 'Next') + '</button>' : '') + '</div><p id="wbOut" aria-live="polite" style="margin-top:10px;font-weight:600;color:#b91c1c"></p>'; }
+  var FAULTS = ["Accident damage", "Warning lights on", "Gearbox / clutch problem", "Engine noise or smoke", "Rust or dents", "Cat S / Cat N", "Nothing I know of"];
+  function view() {
+    var h = '<div class="wb-bar"><i style="width:' + Math.round((step + 1) / N * 100) + '%"></i></div>';
+    if (step === 0) h += '<h2>What car is it?</h2><label>Reg<input id="wb-reg" style="text-transform:uppercase" autocomplete="off" value="' + esc(A.reg) + '" placeholder="e.g. AB12 CDE"></label><label>Mileage<input id="wb-miles" inputmode="numeric" value="' + esc(A.miles) + '" placeholder="e.g. 85,000"></label>' + nav(true);
+    else if (step === 1) h += '<h2>Does it drive?</h2>' + opts('drives', [['yes', 'Yes, it drives fine'], ['issues', 'It drives, but has problems'], ['no', 'No \u2014 it won\u2019t start or can\u2019t be driven', 'No problem, we collect non-runners']]) + nav(false);
+    else if (step === 2) h += '<h2>Anything wrong with it?</h2><p class="wb-help">Tick all that apply. Being upfront means the offer won\u2019t change when we see it.</p><div class="wb-opts">' + FAULTS.map(function (f) { var on = A.faults.indexOf(f) !== -1; return '<label class="wb-chk"><input type="checkbox" data-f="' + esc(f) + '"' + (on ? ' checked' : '') + '> ' + esc(f) + '</label>'; }).join('') + '</div>' + nav(true);
+    else if (step === 3) h += '<h2>History and paperwork</h2><label>Service history</label>' + opts('history', [['full', 'Full service history'], ['part', 'Some history'], ['none', 'None']]) + '<label style="display:block;margin-top:12px">MOT</label>' + opts('mot', [['yes', 'Has an MOT'], ['no', 'No MOT / expired']]) + '<label style="display:block;margin-top:12px">Keys</label>' + opts('keys', [['2', 'Two keys'], ['1', 'One key']]) + nav(true);
+    else if (step === 4) h += '<h2>Is there finance on the car?</h2><p class="wb-help">That\u2019s fine \u2014 we can settle it for you out of the price.</p>' + opts('finance', [['no', 'No, it\u2019s all mine'], ['yes', 'Yes, there\u2019s finance left'], ['unsure', 'Not sure']]) + nav(false);
+    else if (step === 5) h += '<h2>When do you want to sell?</h2>' + opts('when', [['asap', 'As soon as possible'], ['week', 'In the next week or two'], ['looking', 'Just seeing what it\u2019s worth']]) + nav(false);
+    else if (step === 6) h += '<h2>Where do we send your offer?</h2><label>Your name<input id="wb-name" autocomplete="name" value="' + esc(A.name) + '"></label><label>Mobile<input id="wb-phone" type="tel" autocomplete="tel" value="' + esc(A.phone) + '"></label><label>Postcode (where the car is)<input id="wb-pc" autocomplete="postal-code" value="' + esc(A.postcode) + '"></label><label>Anything else? <span style="font-weight:400">(optional)</span><textarea id="wb-notes" rows="3">' + esc(A.notes) + '</textarea></label>' + nav(true, 'Get my offer') + '<p style="font-size:.85rem;color:#555">We\u2019ll text you a link for photos: four sides, the dash with the mileage, and any damage.</p>';
+    else h += '<h2>Thanks \u2014 we\u2019ve got it</h2><p>We\u2019ll be in touch shortly with your offer. If it suits you, we check the car over, sort the logbook and pay you by bank transfer the same day' + (A.drives === 'no' ? ', and we collect it' : '') + '.</p><p>Any questions, call <a href="tel:02046299469">020 4629 9469</a>.</p>';
+    box.innerHTML = h;
+  }
+  function read() {
+    var v = function (id) { var e = document.getElementById(id); return e ? e.value.trim() : null; };
+    if (v('wb-reg') !== null) A.reg = v('wb-reg').toUpperCase().replace(/\s+/g, '');
+    if (v('wb-miles') !== null) A.miles = v('wb-miles');
+    if (v('wb-name') !== null) { A.name = v('wb-name'); A.phone = v('wb-phone'); A.postcode = v('wb-pc'); A.notes = v('wb-notes'); }
+  }
+  function say(t) { var o = document.getElementById('wbOut'); if (o) o.textContent = t; }
+  function ok() {
+    if (step === 0 && (!A.reg || !A.miles)) { say('Please put in the reg and mileage.'); return false; }
+    if (step === 3 && (!A.history || !A.mot || !A.keys)) { say('Please answer all three.'); return false; }
+    if (step === 6 && (!A.name || !A.phone)) { say('Please put in your name and mobile.'); return false; }
+    return true;
+  }
+  var L = { drives: { yes: 'Drives fine', issues: 'Drives, with problems', no: 'Non-runner / can\u2019t be driven' }, history: { full: 'Full', part: 'Part', none: 'None' }, mot: { yes: 'Has MOT', no: 'No MOT' }, finance: { no: 'No finance', yes: 'Finance outstanding', unsure: 'Not sure about finance' }, when: { asap: 'ASAP', week: 'Next week or two', looking: 'Just seeing what it\u2019s worth' } };
+  function send() {
+    say('Sending\u2026');
+    var msg = 'WE BUY YOUR CAR \u2014 wants to SELL us their car.\nReg: ' + A.reg + '\nMileage: ' + A.miles + '\nDrives: ' + L.drives[A.drives] + '\nFaults: ' + (A.faults.join(', ') || 'none ticked') +
+      '\nService history: ' + L.history[A.history] + ' \u00b7 ' + L.mot[A.mot] + ' \u00b7 Keys: ' + A.keys + '\n' + L.finance[A.finance] + '\nWants to sell: ' + L.when[A.when] + (A.postcode ? '\nCar is at: ' + A.postcode : '') + (A.notes ? '\nNotes: ' + A.notes : '');
     fetch('https://mxyrxyhvjndgjqupgstu.supabase.co/functions/v1/inbox-ingest', { method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: K, Authorization: 'Bearer ' + K, 'x-caller': 'kithcars_we_buy' },
-      body: JSON.stringify({ channel: 'website', sender_name: name, sender_phone: phone, reg: reg,
-        message_text: 'WE BUY YOUR CAR — wants to SELL us their car.\nReg: ' + reg + '\nMileage: ' + (d.get('miles') || '?') + '\nFaults: ' + (faults.join(', ') || 'none ticked') + (d.get('notes') ? '\nNotes: ' + d.get('notes') : ''),
-        intent: 'we_buy', context: { flow: 'webuy', formDoneAt: new Date().toISOString(), miles: d.get('miles') || '', faults: faults },
+      body: JSON.stringify({ channel: 'website', sender_name: A.name, sender_phone: A.phone, reg: A.reg, message_text: msg, intent: 'we_buy',
+        context: { flow: 'webuy', formDoneAt: new Date().toISOString(), ref: A.ref, miles: A.miles, drives: A.drives, faults: A.faults, history: A.history, mot: A.mot, keys: A.keys, finance: A.finance, when: A.when, postcode: A.postcode },
         context_hints: 'This customer wants to SELL their car to KITH (dealership, we-buy flow). Do NOT quote repairs. Ask for photos (4 sides, dash mileage, damage); Logan calls with an offer.' }) })
-      .then(function (r) { out.textContent = r.ok ? 'Thanks — we\u2019ve got it. We\u2019ll be in touch shortly with your offer.' : 'That didn\u2019t send — please call 020 4629 9469.'; if (r.ok) f.reset(); })
-      .catch(function () { out.textContent = 'That didn\u2019t send — please call 020 4629 9469.'; });
+      .then(function (r) { if (r.ok) { step = N; view(); try { window.gtag && gtag('event', 'we_buy_submit'); } catch (e) {} } else say('That didn\u2019t send \u2014 please call 020 4629 9469.'); })
+      .catch(function () { say('That didn\u2019t send \u2014 please call 020 4629 9469.'); });
+  }
+  box.addEventListener('click', function (e) {
+    var o = e.target.closest('[data-k]'), g = e.target.closest('[data-go]');
+    if (o) { read(); A[o.getAttribute('data-k')] = o.getAttribute('data-v'); if (step === 1 || step === 4 || step === 5) step++; view(); return; }
+    if (!g) return; read();
+    if (g.getAttribute('data-go') === 'back') { step = Math.max(0, step - 1); view(); return; }
+    if (!ok()) return;
+    if (step === 6) { send(); return; }
+    step++; view();
   });
+  box.addEventListener('change', function (e) {
+    var f = e.target.getAttribute && e.target.getAttribute('data-f'); if (!f) return;
+    A.faults = A.faults.filter(function (x) { return x !== f && (f === 'Nothing I know of' || x !== 'Nothing I know of'); });
+    if (e.target.checked) A.faults = f === 'Nothing I know of' ? [f] : A.faults.concat([f]);
+    view();
+  });
+  view();
 })();
 </script>
 </main>
