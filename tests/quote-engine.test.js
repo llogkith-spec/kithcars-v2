@@ -56,7 +56,7 @@ t('remaps are a fixed price, hardware is quoted', () => {
   assert.strictEqual(r.lines[0].low, 240); assert.strictEqual(r.lines[0].high, 240);
   assert.strictEqual(E.tuneLines(cat, 'tp', 150, 's2', []).lines[0].low, 360);
   r.lines.slice(1).forEach(l => assert.strictEqual(l.kind, 'enquiry')); });
-t('recovery is a fixed price by distance, and priced on the phone past the bands', () => {
+t('recovery is a fixed price by distance, always priced on the spot (27 Dec)', () => {
   // Read the expected figures off the rate card rather than freezing them here, so changing a
   // price in the catalogue doesn't fail a test that was only ever checking the banding.
   const CR = cat.recovery.customer_rule;   // 27 Dec 2026: £120 first 5 miles, then £10 a mile
@@ -66,8 +66,8 @@ t('recovery is a fixed price by distance, and priced on the phone past the bands
   assert.strictEqual(E.recoveryLine(cat, 'accident', 'croydon').low, truck(5));  // 5 miles, truck
   assert.strictEqual(E.recoveryLine(cat, 'move', 'local').low, driver(2));       // 2 miles, driver
   assert.strictEqual(E.recoveryLine(cat, 'move', 'tooting').low, driver(7));     // 7 miles, driver
-  assert.strictEqual(E.recoveryLine(cat, 'breakdown', 'further').kind, 'enquiry');
-  assert.strictEqual(E.recoveryLine(cat, 'battery', 'local').kind, 'enquiry'); // roadside, priced when you ring
+  assert.strictEqual(E.recoveryLine(cat, 'breakdown', { miles: 120, label: 'far' }).kind, 'fixed');
+  assert.strictEqual(E.recoveryLine(cat, 'battery', 'local').kind, 'fixed'); // roadside: same call-out rule
   assert.strictEqual(E.recoveryLine(cat, 'nonsense', 'local'), null);
   assert.strictEqual(E.recoveryLine(cat, 'breakdown', 'nonsense'), null); });
 t('every recovery situation and area pair either prices or asks', () => {

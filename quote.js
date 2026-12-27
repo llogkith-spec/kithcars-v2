@@ -968,10 +968,26 @@
 
   /* Recovery: what happened, where the car is, and whether it needs someone now. Price is a fixed band,
      so the customer sees the figure before they ring rather than after. */
+  /* 27 Dec 2026: one place works out the recovery price (drop-off anywhere, skates) for both the page and the total. */
+  function recJob() {
+    var R = C.recovery, rec = S.rec, sit = R.situations.filter(function (s) { return s.id === rec.what; })[0];
+    var towing = sit && sit.mode !== 'roadside';
+    var jobWhere = rec.where;
+    if (towing && rec.dest === 'else') jobWhere = rec.destPc && rec.destPc.state === 'ok' && rec.car ? { miles: E.milesFrom(C, rec.destPc.lat, rec.destPc.lon, rec.car), label: (rec.car.label || '') + ' \u2192 ' + rec.destPc.label } : null;
+    var truck = sit && sit.mode === 'recovery';
+    var line = rec.what && jobWhere && (!towing || rec.dest) && (!truck || rec.roll) ? E.recoveryLine(C, rec.what, jobWhere) : null;
+    /* 27 Dec 2026 (Logan): +£100 if the car won't roll and we have to use skates. */
+    var SK = (R.customer_rule || {}).skates || 0;
+    if (line && truck && line.kind === 'fixed' && SK && rec.roll !== 'yes') {
+      line = Object.assign({}, line, { low: line.low + SK, high: line.high + SK, label: '\u00a3' + (line.low + SK) + ' fixed',
+        note: line.note + ' Includes \u00a3' + SK + ' for skates' + (rec.roll === 'unsure' ? ' \u2014 taken off if the wheels turn when we get there.' : ' because the wheels won\u2019t turn.') });
+    }
+    return { towing: towing, truck: truck, line: line };
+  }
   function viewRecovery() {
     var R = C.recovery, rec = S.rec;
     var sit = R.situations.filter(function (s) { return s.id === rec.what; })[0];
-    var line = rec.what && rec.where ? E.recoveryLine(C, rec.what, rec.where) : null;
+    var rj = recJob(), towing = rj.towing, truck = rj.truck, line = rj.line;
     /* 27 Dec 2026 (Logan): one question at a time — what's happened → where is it → price, £50 deposit, when. */
     if (!rec.what) {
       return '<h2 class="kq-h">What\u2019s happened?</h2><div class="kq-picks kq-picks-sm">' + R.situations.map(function (s) {
@@ -982,7 +998,7 @@
       '<div class="kq-picks kq-picks-sm">' + R.situations.map(function (s) {
         return '<button type="button" class="kq-pick' + (rec.what === s.id ? ' on' : '') + '" data-act="rwhat" data-v="' + s.id + '"><b>' + esc(s.label) + '</b><small>' + esc(s.sub) + '</small></button>';
       }).join('') + '</div></div>';
-    if (rec.what && !line) {
+    if (rec.what && !line && !(towing && rec.where && rec.dest)) {
       // A postcode gives a real distance, which is what the price is actually based on. The area
       // buttons stay underneath for anyone who doesn't know the postcode they're standing in —
       // broken down on a slip road, that is most people.
@@ -1003,11 +1019,29 @@
           return '<button type="button" class="kq-pill' + (on ? ' on' : '') + '" data-act="rwhere" data-v="' + a.id + '">' + esc(a.label) + '</button>';
         }).join('') + '</div>';
     }
+    if (truck && rec.where && rec.dest && (rec.dest === 'kith' || (rec.destPc && rec.destPc.state === 'ok')) && !rec.roll) {
+      h += '<label class="kq-label" style="margin-top:14px">Will the wheels roll?</label><p class="kq-help">In neutral, with the handbrake off, can the car be pushed and steered?</p><div class="kq-pills">' +
+        '<button type="button" class="kq-pill" data-act="rroll" data-v="yes">Yes, it rolls</button>' +
+        '<button type="button" class="kq-pill" data-act="rroll" data-v="no">No \u2014 wheels locked or won\u2019t steer</button>' +
+        '<button type="button" class="kq-pill" data-act="rroll" data-v="unsure">Not sure</button></div>';
+    }
+    if (towing && rec.where && !line) {
+      h += '<label class="kq-label" style="margin-top:14px">Where\u2019s it going?</label><div class="kq-pills">' +
+        '<button type="button" class="kq-pill' + (rec.dest === 'kith' ? ' on' : '') + '" data-act="rdest" data-v="kith">Our workshop in Hackbridge</button>' +
+        '<button type="button" class="kq-pill' + (rec.dest === 'else' ? ' on' : '') + '" data-act="rdest" data-v="else">Somewhere else</button></div>';
+      if (rec.dest === 'else') {
+        var dp = rec.destPc || {};
+        h += (rec.car ? '' : '<p class="kq-pcout kq-pcbad">Put the car\u2019s postcode in above so we can measure the trip.</p>') +
+          '<div class="kq-pcrow"><input id="kq-destpc" class="kq-pcinput" type="text" autocomplete="off" placeholder="Drop-off postcode" value="' + esc(dp.typed || '') + '"/>' +
+          '<button type="button" class="kq-pcbtn" data-act="rdestpc">Work out my price</button></div>' +
+          (dp.state === 'busy' ? '<p class="kq-pcout">Measuring the trip\u2026</p>' : dp.state === 'bad' ? '<p class="kq-pcout kq-pcbad">We couldn\u2019t find that postcode \u2014 check it and try again.</p>' : dp.state === 'off' ? '<p class="kq-pcout kq-pcbad">The postcode lookup isn\u2019t responding \u2014 try again in a moment.</p>' : '');
+      }
+    }
     if (line) {
       h += '<div class="kq-recprice">' + (line.kind === 'fixed'
         ? '<b>' + money(line.low) + '</b><span>' + esc(line.note) + '</span>'
         : '<b>We price this one on the phone</b><span>' + esc(line.note) + '</span>') + '</div>' +
-        '<p class="kq-help" style="margin-top:6px"><a href="#" data-act="rwhere" data-v="">Change where the car is</a></p>' +
+        '<p class="kq-help" style="margin-top:6px"><a href="#" data-act="rwhere" data-v="">Change where the car is</a>' + (towing ? ' \u00b7 <a href="#" data-act="rdest" data-v="">Change drop-off</a>' : '') + (towing && rec.dest === 'else' && rec.destPc ? ' \u00b7 to ' + esc(rec.destPc.label) : '') + '</p>' +
         '<label class="kq-label">When do you need us?</label><div class="kq-pills">' +
         '<button type="button" class="kq-pill' + (rec.when === 'now' ? ' on' : '') + '" data-act="rwhen" data-v="now">Right now</button>' +
         '<button type="button" class="kq-pill' + (rec.when === 'book' ? ' on' : '') + '" data-act="rwhen" data-v="book">Book a time</button></div>' +
@@ -1019,6 +1053,18 @@
   /* Postcode -> distance -> price. postcodes.io is the Ordnance Survey's open postcode data, free
      and keyless, so there is nothing to break when a key expires. If it is unreachable the area
      buttons still price the job, which is why they stay on the page. */
+  function lookupDest() {
+    var box = $('#kq-destpc'); if (!box) return;
+    var typed = box.value.trim(), pc = typed.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (pc.length < 5 || pc.length > 7) { S.rec.destPc = { typed: typed, state: 'bad' }; save(); render(); return; }
+    S.rec.destPc = { typed: typed, state: 'busy' }; save(); render();
+    fetch('https://api.postcodes.io/postcodes/' + encodeURIComponent(pc)).then(function (r) { return r.json(); }).then(function (j) {
+      var res = j && j.result;
+      if (!res || !isFinite(res.latitude)) { S.rec.destPc = { typed: typed, state: 'bad' }; save(); render(); return; }
+      S.rec.destPc = { typed: typed, state: 'ok', label: res.postcode, lat: res.latitude, lon: res.longitude };
+      track('recovery_dropoff', {}); save(); render();
+    }).catch(function () { S.rec.destPc = { typed: typed, state: 'off' }; save(); render(); });
+  }
   function lookupPostcode() {
     var box = $('#kq-pc');
     if (!box) return;
@@ -1042,7 +1088,7 @@
         var miles = E.milesFrom(C, res.latitude, res.longitude);
         S.rec.pc = { typed: typed, state: 'ok', label: res.postcode, miles: miles };
         // The measured distance becomes the thing the price is worked out from.
-        S.rec.where = { miles: miles, label: res.postcode };
+        S.rec.where = { miles: miles, label: res.postcode }; S.rec.car = { lat: res.latitude, lon: res.longitude, label: res.postcode };
         track('recovery_postcode', { miles: Math.round(miles * 10) / 10 });
         save(); render();
       })
@@ -2220,7 +2266,7 @@
       Object.keys(S.wheels).length ? [E.alloyLine(C, Object.keys(S.wheels).length)].filter(Boolean) : []
     );
     else if (S.flow === 'recovery') {
-      var rl = S.rec.what && S.rec.where ? E.recoveryLine(C, S.rec.what, S.rec.where) : null;
+      var rl = recJob().line;
       lines = rl ? [rl] : [];
     }
     else if (S.flow === 'tuning') {
@@ -4129,6 +4175,7 @@
       leak: S.leak ? (LEAKS[S.leak] || {}).label || S.leak : '',
       bodyKit: S.kitPkg ? ((KIT_PKGS.filter(function (x) { return x[0] === S.kitPkg; })[0] || [0, S.kitPkg])[1] + ' \u2014 ' + ({ 'gloss-black': 'gloss black', colour: 'painted to match', unsure: 'finish not decided' }[S.kitFinish] || '')) : '',
       motKnown: (S.motKnown || []).length ? S.motKnown.map(function (id) { return (MOT_KNOWN.filter(function (x) { return x[0] === id; })[0] || [0, id])[1]; }).join(', ') : '',
+      recoveryTrip: S.flow === 'recovery' ? ((S.rec.dest === 'else' && S.rec.destPc ? 'Drop-off: ' + S.rec.destPc.label : S.rec.dest === 'kith' ? 'Drop-off: KITH workshop' : '') + (S.rec.roll ? ' \u00b7 Wheels roll: ' + ({ yes: 'yes', no: 'no (skates)', unsure: 'not sure' })[S.rec.roll] : '')) : '',
       exhaustProblem: S.exProb ? (EX_PROBS.filter(function (x) { return x[0] === S.exProb; })[0] || [0, S.exProb])[1] : '',
       tyreJob: S.flow === 'tyres' ? (S.tyMode === 'repair' ? 'Puncture repair \u2014 ' + ({ middle: 'middle of tread', unsure: 'customer not sure where' })[S.tyHole] : 'New tyres') : '',
       tyreSizeUnsure: S.flow === 'tyres' && S.tyUnsure ? 'Customer doesn\u2019t know tyre size \u2014 check from reg' : '',
@@ -5384,7 +5431,10 @@
     else if (a === 'recar') { resetCar(); resetJob(); S.reg = ''; save(); go('car'); }
     else if (a === 'acc') { var kv = v.split(':'); S.acc[kv[0]] = kv[1]; save(); render(); }
     else if (a === 'rwhat') { S.rec.what = v; save(); render(); }
-    else if (a === 'rwhere') { S.rec.where = v; S.rec.pc = null; save(); render(); }
+    else if (a === 'rwhere') { S.rec.where = v; S.rec.pc = null; var ar = C.recovery.areas.filter(function (x) { return x.id === v; })[0]; S.rec.car = ar && isFinite(ar.lat) ? { lat: ar.lat, lon: ar.lon, label: ar.label } : null; save(); render(); }
+    else if (a === 'rroll') { S.rec.roll = v; save(); render(); }
+    else if (a === 'rdest') { S.rec.dest = v; S.rec.destPc = null; S.rec.roll = ''; save(); render(); }
+    else if (a === 'rdestpc') { lookupDest(); }
     else if (a === 'rpc') { lookupPostcode(); }
     else if (a === 'rwhen') { S.rec.when = v; save(); render(); }
     else if (a === 'add-mot') { if (S.mech.indexOf('mot') === -1) S.mech.push('mot'); track('quote_add_mot'); save(); render(); }

@@ -3667,8 +3667,8 @@
   },
   "mech_headroom": 0.35,
   "recovery": {
-    "note": "£120 for the first 5 miles, then £10 a mile, to our workshop. Further than 60 miles, or somewhere other than our workshop, we price on the phone.",
-    "max_miles": 60,
+    "note": "£120 for the first 5 miles, then £10 a mile. Priced on the spot, wherever it's going.",
+    "max_miles": 500,
     "recovery_bands_inc_vat": [
       {
         "max": 3,
@@ -3733,7 +3733,7 @@
       {
         "id": "move",
         "label": "It drives, I need it collected",
-        "sub": "One of us drives it to the workshop",
+        "sub": "One of us drives it where it needs to go",
         "mode": "pickup"
       }
     ],
@@ -3741,47 +3741,58 @@
       {
         "id": "local",
         "label": "Hackbridge, Wallington or Carshalton",
-        "miles": 2
+        "miles": 2,
+        "lat": 51.378,
+        "lon": -0.156
       },
       {
         "id": "sutton",
         "label": "Sutton or Cheam",
-        "miles": 3
+        "miles": 3,
+        "lat": 51.361,
+        "lon": -0.193
       },
       {
         "id": "mitcham",
         "label": "Mitcham or Morden",
-        "miles": 4
+        "miles": 4,
+        "lat": 51.402,
+        "lon": -0.166
       },
       {
         "id": "croydon",
         "label": "Croydon",
-        "miles": 5
+        "miles": 5,
+        "lat": 51.372,
+        "lon": -0.099
       },
       {
         "id": "merton",
         "label": "Merton or Wimbledon",
-        "miles": 6
+        "miles": 6,
+        "lat": 51.415,
+        "lon": -0.197
       },
       {
         "id": "purley",
         "label": "Purley or Coulsdon",
-        "miles": 6.5
+        "miles": 6.5,
+        "lat": 51.337,
+        "lon": -0.114
       },
       {
         "id": "streatham",
         "label": "Streatham, Norbury or Thornton Heath",
-        "miles": 7
+        "miles": 7,
+        "lat": 51.428,
+        "lon": -0.131
       },
       {
         "id": "tooting",
         "label": "Tooting",
-        "miles": 7
-      },
-      {
-        "id": "further",
-        "label": "Somewhere further out",
-        "miles": null
+        "miles": 7,
+        "lat": 51.427,
+        "lon": -0.168
       }
     ],
     "_pickup_note": "Same figures as collection_inc_vat — collecting a car that drives is one job with one price, wherever the customer starts from.",
@@ -3797,8 +3808,11 @@
       "included_miles": 5,
       "per_mile": 10,
       "deposit": 50,
-      "_note": "Logan 24 Dec 2026: £120 for the first 5 miles, then £10 a mile; £50 deposit before the truck goes out. 26 Dec: same price in London and for rush jobs."
-    }
+      "_note": "Logan 24 Dec 2026: £120 for the first 5 miles, then £10 a mile; £50 deposit before the truck goes out. 26 Dec: same price in London and for rush jobs.",
+      "skates": 100,
+      "_skates_note": "Logan 27 Dec 2026: +£100 if the car won't roll and we have to use skates."
+    },
+    "_onthespot": "27 Dec 2026 (Logan): no more pricing on the phone — everyone gets the price on the spot; he only calls once the price is given. Any drop-off address is fine. Roadside (jump start, wheel change) uses the same call-out rule (first setting, confirm with Logan); collecting a car that drives goes £10 a mile past the last band."
   },
   "model_bands": {
     "GRAND C4 PICASSO": "large",
