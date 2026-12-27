@@ -1588,7 +1588,7 @@
     ['starlight', 'Starlight headliner', 'Fibre-optic stars in your roof'], ['alloys', 'Alloy wheels', 'Refurbish scuffed rims, or fit new wheels'], ['body-kit', 'Body kit', 'Supplied, fitted and painted']];
   var KIT_PKGS = [['full', 'Full body kit', 'Front splitter, side skirts, rear diffuser and spoiler'], ['half', 'Half kit — front and back', 'Front splitter and rear diffuser'],
     ['front', 'Front only', 'Front splitter / lip'], ['rear', 'Back only', 'Rear diffuser and spoiler'], ['skirts', 'Side skirts only', '']];
-  var COS_JOBS = ['coilovers', 'lowering-springs', 'body-kit', 'alloy-fit', 'alloy-refurb-1', 'alloy-refurb-2', 'alloy-refurb-4'];
+  var COS_JOBS = ['coilovers', 'lowering-springs', 'body-kit'].concat(['full', 'half', 'front', 'rear', 'skirts'].reduce(function (a, k) { return a.concat(['gloss', 'colour', 'unsure'].map(function (f) { return 'kit-' + k + '-' + f; })); }, [])).concat([ 'alloy-fit', 'alloy-refurb-1', 'alloy-refurb-2', 'alloy-refurb-4']);
   function viewCosmetic() {
     var grid = '<style>.kq-svcs{display:grid;gap:10px}</style>';
     var price = function (id) { try { var l = E.priceJob(C, id, S.band, { parts: S.parts }); return typeof l.low === 'number' ? range(l.low, l.high) : 'we price it'; } catch (e) { return ''; } };
@@ -1614,7 +1614,7 @@
     var picked = S.mech.filter(function (id) { return COS_JOBS.indexOf(id) !== -1; })[0];
     if (picked) {
       var j = E.findJob(C, picked) || {};
-      var kitLine = picked === 'body-kit' ? '<p class="kq-help"><b>' + esc(((KIT_PKGS.filter(function (x) { return x[0] === S.kitPkg; })[0]) || [0, ''])[1]) + '</b> \u00b7 ' + esc({ 'gloss-black': 'Gloss black', colour: 'Painted to match', unsure: 'Finish to discuss' }[S.kitFinish] || '') + '</p>' : '';
+      var kitLine = /^kit-|^body-kit$/.test(picked) ? '<p class="kq-help"><b>' + esc(((KIT_PKGS.filter(function (x) { return x[0] === S.kitPkg; })[0]) || [0, ''])[1]) + '</b> \u00b7 ' + esc({ 'gloss-black': 'Gloss black', colour: 'Painted to match', unsure: 'Finish to discuss' }[S.kitFinish] || '') + '</p>' : '';
       return '<h2 class="kq-h">' + esc(j.name || '') + '</h2>' + kitLine + '<p class="kq-help">' + esc(j.note || '') + '</p><p style="font-size:1.4em;font-weight:700;margin:6px 0 14px">' + esc(price(picked)) + '</p>' +
         '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="cos-what" data-v="">Back</button><button type="button" class="kq-btn kq-btn-main" data-act="to-estimate">' + (j.type === 'enquiry' ? 'Send it to us' : 'Show my price') + '</button></div>';
     }
@@ -5596,11 +5596,11 @@
     else if (a === 'cos-what') {
       S.cosWhat = v; S.kitPkg = ''; S.kitFinish = ''; S.mech = S.mech.filter(function (id) { return COS_JOBS.indexOf(id) === -1; });
       if (v === 'starlight') { S.flow = 'starlight'; track('quote_cosmetic', { what: v }); save(); render(); return; }
-      if (v && v !== 'alloys') S.mech.push(v);
+      if (v && v !== 'alloys' && v !== 'body-kit') S.mech.push(v);
       if (v) track('quote_cosmetic', { what: v }); save(); render();
     }
     else if (a === 'kit-pkg') { S.kitPkg = v; S.kitFinish = ''; save(); render(); }
-    else if (a === 'kit-finish') { S.kitFinish = v; track('quote_bodykit', { pkg: S.kitPkg, finish: v }); save(); render(); }
+    else if (a === 'kit-finish') { S.kitFinish = v; S.mech = S.mech.filter(function (id) { return COS_JOBS.indexOf(id) === -1; }); S.mech.push('kit-' + S.kitPkg + '-' + ({ 'gloss-black': 'gloss', colour: 'colour', unsure: 'unsure' }[v] || 'unsure')); track('quote_bodykit', { pkg: S.kitPkg, finish: v }); save(); render(); }
     else if (a === 'cos-job') { S.mech = S.mech.filter(function (id) { return COS_JOBS.indexOf(id) === -1; }); S.mech.push(v); S.cosWhat = 'picked'; save(); render(); }
     else if (a === 'mot-opt') { S.mech = ['mot'].concat(v ? [v] : []); S.motPicked = true; S.motStep = 1; track('quote_mot_option', { option: v || 'mot-only' }); save(); render(); }
     else if (a === 'mot-step') { S.motStep = Number(v); save(); render(); }

@@ -3270,6 +3270,141 @@
       "name": "Body kit - supplied, fitted and painted",
       "type": "enquiry",
       "note": "Send us the kit you want and we price fitting and paint."
+    },
+    {
+      "id": "kit-full-gloss",
+      "cat": "cosmetic",
+      "name": "Full body kit, supplied and fitted (gloss black)",
+      "type": "fixed-range",
+      "low": 650,
+      "high": 950,
+      "note": "Kit supplied and fitted. Range depends on your car and the kit brand. 27 Dec 2026: set at UK market rate (Logan)."
+    },
+    {
+      "id": "kit-full-colour",
+      "cat": "cosmetic",
+      "name": "Full body kit, supplied and fitted (painted to match)",
+      "type": "fixed-range",
+      "low": 1150,
+      "high": 1700,
+      "note": "Kit supplied and fitted, sprayed in your car's colour. Range depends on your car and the kit brand. 27 Dec 2026: set at UK market rate (Logan)."
+    },
+    {
+      "id": "kit-full-unsure",
+      "cat": "cosmetic",
+      "name": "Full body kit, supplied and fitted (gloss black or painted)",
+      "type": "fixed-range",
+      "low": 650,
+      "high": 1700,
+      "note": "Kit supplied and fitted. Range depends on your car and the kit brand. 27 Dec 2026: set at UK market rate (Logan)."
+    },
+    {
+      "id": "kit-half-gloss",
+      "cat": "cosmetic",
+      "name": "Half body kit (front and back), supplied and fitted (gloss black)",
+      "type": "fixed-range",
+      "low": 400,
+      "high": 600,
+      "note": "Kit supplied and fitted. Range depends on your car and the kit brand. 27 Dec 2026: set at UK market rate (Logan)."
+    },
+    {
+      "id": "kit-half-colour",
+      "cat": "cosmetic",
+      "name": "Half body kit (front and back), supplied and fitted (painted to match)",
+      "type": "fixed-range",
+      "low": 700,
+      "high": 1050,
+      "note": "Kit supplied and fitted, sprayed in your car's colour. Range depends on your car and the kit brand. 27 Dec 2026: set at UK market rate (Logan)."
+    },
+    {
+      "id": "kit-half-unsure",
+      "cat": "cosmetic",
+      "name": "Half body kit (front and back), supplied and fitted (gloss black or painted)",
+      "type": "fixed-range",
+      "low": 400,
+      "high": 1050,
+      "note": "Kit supplied and fitted. Range depends on your car and the kit brand. 27 Dec 2026: set at UK market rate (Logan)."
+    },
+    {
+      "id": "kit-front-gloss",
+      "cat": "cosmetic",
+      "name": "Front splitter, supplied and fitted (gloss black)",
+      "type": "fixed-range",
+      "low": 200,
+      "high": 330,
+      "note": "Kit supplied and fitted. Range depends on your car and the kit brand. 27 Dec 2026: set at UK market rate (Logan)."
+    },
+    {
+      "id": "kit-front-colour",
+      "cat": "cosmetic",
+      "name": "Front splitter, supplied and fitted (painted to match)",
+      "type": "fixed-range",
+      "low": 400,
+      "high": 580,
+      "note": "Kit supplied and fitted, sprayed in your car's colour. Range depends on your car and the kit brand. 27 Dec 2026: set at UK market rate (Logan)."
+    },
+    {
+      "id": "kit-front-unsure",
+      "cat": "cosmetic",
+      "name": "Front splitter, supplied and fitted (gloss black or painted)",
+      "type": "fixed-range",
+      "low": 200,
+      "high": 580,
+      "note": "Kit supplied and fitted. Range depends on your car and the kit brand. 27 Dec 2026: set at UK market rate (Logan)."
+    },
+    {
+      "id": "kit-rear-gloss",
+      "cat": "cosmetic",
+      "name": "Rear diffuser and spoiler, supplied and fitted (gloss black)",
+      "type": "fixed-range",
+      "low": 250,
+      "high": 400,
+      "note": "Kit supplied and fitted. Range depends on your car and the kit brand. 27 Dec 2026: set at UK market rate (Logan)."
+    },
+    {
+      "id": "kit-rear-colour",
+      "cat": "cosmetic",
+      "name": "Rear diffuser and spoiler, supplied and fitted (painted to match)",
+      "type": "fixed-range",
+      "low": 450,
+      "high": 700,
+      "note": "Kit supplied and fitted, sprayed in your car's colour. Range depends on your car and the kit brand. 27 Dec 2026: set at UK market rate (Logan)."
+    },
+    {
+      "id": "kit-rear-unsure",
+      "cat": "cosmetic",
+      "name": "Rear diffuser and spoiler, supplied and fitted (gloss black or painted)",
+      "type": "fixed-range",
+      "low": 250,
+      "high": 700,
+      "note": "Kit supplied and fitted. Range depends on your car and the kit brand. 27 Dec 2026: set at UK market rate (Logan)."
+    },
+    {
+      "id": "kit-skirts-gloss",
+      "cat": "cosmetic",
+      "name": "Side skirts, supplied and fitted (gloss black)",
+      "type": "fixed-range",
+      "low": 220,
+      "high": 350,
+      "note": "Kit supplied and fitted. Range depends on your car and the kit brand. 27 Dec 2026: set at UK market rate (Logan)."
+    },
+    {
+      "id": "kit-skirts-colour",
+      "cat": "cosmetic",
+      "name": "Side skirts, supplied and fitted (painted to match)",
+      "type": "fixed-range",
+      "low": 450,
+      "high": 650,
+      "note": "Kit supplied and fitted, sprayed in your car's colour. Range depends on your car and the kit brand. 27 Dec 2026: set at UK market rate (Logan)."
+    },
+    {
+      "id": "kit-skirts-unsure",
+      "cat": "cosmetic",
+      "name": "Side skirts, supplied and fitted (gloss black or painted)",
+      "type": "fixed-range",
+      "low": 220,
+      "high": 650,
+      "note": "Kit supplied and fitted. Range depends on your car and the kit brand. 27 Dec 2026: set at UK market rate (Logan)."
     }
   ],
   "draft": false,
