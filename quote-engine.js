@@ -484,8 +484,8 @@
      the last band, or going anywhere other than our workshop, is priced on the phone rather than guessed. */
   /* How far a postcode is from the workshop. Straight-line great-circle distance, then a road
      factor, because nobody tows in a straight line. Returned in miles. */
-  function milesFrom(cat, lat, lon) {
-    var o = cat.recovery && cat.recovery.origin;
+  function milesFrom(cat, lat, lon, from) {
+    var o = from && isFinite(from.lat) && isFinite(from.lon) ? from : (cat.recovery && cat.recovery.origin);
     if (!o || !isFinite(lat) || !isFinite(lon)) return NaN;
     var R = 3958.8, rad = Math.PI / 180;
     var dLat = (lat - o.lat) * rad, dLon = (lon - o.lon) * rad;
@@ -506,7 +506,7 @@
       : R.areas.filter(function (x) { return x.id === where; })[0];
     if (!s || !a) return null;
     var name = s.label + (a.miles === null ? '' : ' — ' + a.label);
-    if (s.mode === 'roadside') {
+    if (s.mode === 'roadside' && !R.customer_rule) {
       return { id: 'recovery-' + s.id, name: name, kind: 'enquiry',
                note: 'Roadside help is priced when you ring, because it depends on what the car needs at the kerb.' };
     }
@@ -519,16 +519,17 @@
     }
     /* 27 Dec 2026 (Logan): recovery is £120 for the first 5 miles, then £10 a mile, £50 deposit before the truck goes. */
     var CR = R.customer_rule;
-    if (CR && s.mode === 'recovery') {
+    if (CR && (s.mode === 'recovery' || s.mode === 'roadside')) {
       var cp = Math.round(CR.base + Math.max(0, Math.ceil(miles) - CR.included_miles) * CR.per_mile);
       return { id: 'recovery-' + s.id, name: name, kind: 'fixed', low: cp, high: cp, miles: miles, label: '£' + cp + ' fixed', deposit: CR.deposit,
-               note: '£' + CR.base + ' covers the first ' + CR.included_miles + ' miles, then £' + CR.per_mile + ' a mile. Same price day or night. £' + CR.deposit + ' deposit before the truck goes out.' };
+               note: (s.mode === 'roadside' ? 'Call-out to you: ' : '') + '£' + CR.base + ' covers the first ' + CR.included_miles + ' miles, then £' + CR.per_mile + ' a mile. Same price day or night. £' + CR.deposit + ' deposit before we set off.' };
     }
     var bands = s.mode === 'pickup' ? R.pickup_bands_inc_vat : R.recovery_bands_inc_vat;
     var price = null, band = null;
     for (var i = 0; i < bands.length; i++) {
       if (price === null && miles <= bands[i].max) { price = bands[i].price; band = bands[i]; }
     }
+    if (price === null && CR && bands.length) { band = bands[bands.length - 1]; price = Math.round(band.price + (Math.ceil(miles) - band.max) * CR.per_mile); }   // 27 Dec: past the last band, £10 a mile — never "ring us"
     if (price === null) return { id: 'recovery-' + s.id, name: name, kind: 'enquiry', note: R.note };
     // Show the ex-VAT figure too where the rate card is set that way, so the price on screen can
     // be matched against what the customer was quoted on the phone.
