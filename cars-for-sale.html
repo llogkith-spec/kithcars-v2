@@ -40,6 +40,9 @@
 .cfs-card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;color:#111;cursor:pointer;text-align:left;padding:0;font:inherit}
 .cfs-card img,.cfs-ph{width:100%;aspect-ratio:4/3;object-fit:cover;background:#f1f2f4;display:flex;align-items:center;justify-content:center;color:#888}
 .cfs-b{padding:12px 14px}.cfs-b h3{margin:0 0 4px;font-size:1.05rem}.cfs-meta{color:#555;font-size:.9rem}.cfs-price{font-size:1.35rem;font-weight:800;margin-top:6px}
+.cfs-card{position:relative}.cfs-badges{position:absolute;top:10px;right:10px;display:flex;gap:6px}.cfs-badges span{background:rgba(0,0,0,.7);color:#fff;font-size:.78rem;font-weight:700;padding:3px 8px;border-radius:6px}
+.cfs-filt{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.cfs-filt select{padding:10px;border:1px solid #d6d9de;border-radius:10px;font:inherit;background:#fff;color:#111}
+.cfs-spec{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.cfs-spec span{background:#f1f2f4;border-radius:6px;padding:2px 8px;font-size:.82rem;color:#333}.cfs-view{margin-top:10px;display:block;text-align:center;background:#111;color:#fff;border-radius:10px;padding:9px;font-weight:700}
 .cfs-sold{position:relative}.cfs-sold:after{content:"SOLD";position:absolute;top:12px;left:12px;background:#dc2626;color:#fff;font-weight:800;padding:4px 10px;border-radius:6px}
 .cfs-gal{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory}.cfs-gal img{height:280px;border-radius:10px;scroll-snap-align:start}
 .cfs-det{background:#fff;color:#111;border-radius:14px;padding:18px;max-width:820px}
@@ -60,10 +63,25 @@
   function grid() {
     var live = LIST.filter(function (c) { return c.stage !== 'sold'; }), sold = LIST.filter(function (c) { return c.stage === 'sold'; });
     if (!LIST.length) { box.innerHTML = '<p>No cars listed right now \u2014 new stock is on its way. Call <a href="tel:02046299469">020 4629 9469</a> and tell us what you\u2019re after.</p>'; return; }
-    box.innerHTML = '<div class="cfs-grid">' + live.concat(sold).map(function (c) {
-      var ph = (c.photos || [])[0];
+    /* 27 Dec 2026 (Logan): dealer-style stock list — filters, photo count + video badges, spec chips, price, View car. */
+    var F = window.__cfsF || (window.__cfsF = { make: '', max: '', gear: '', fuel: '', sort: 'new' });
+    var uniq = function (k) { var o = {}; LIST.forEach(function (c) { var v = k === 'make' ? String(c.model || '').split(' ')[0] : c[k]; if (v) o[v] = 1; }); return Object.keys(o).sort(); };
+    var sel = function (k, label, list) { return '<select data-filt="' + k + '"><option value="">' + label + '</option>' + list.map(function (v) { return '<option' + (F[k] == v ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('') + '</select>'; };
+    var shown = live.filter(function (c) {
+      return (!F.make || String(c.model || '').split(' ')[0] === F.make) && (!F.max || Number(c.price) <= Number(F.max)) && (!F.gear || c.gearbox === F.gear) && (!F.fuel || c.fuel === F.fuel);
+    }).sort(function (a, b) { return F.sort === 'low' ? (a.price || 0) - (b.price || 0) : F.sort === 'high' ? (b.price || 0) - (a.price || 0) : F.sort === 'miles' ? (Number(String(a.miles || '').replace(/\D/g, '')) || 0) - (Number(String(b.miles || '').replace(/\D/g, '')) || 0) : String(b.listedAt || '').localeCompare(String(a.listedAt || '')); });
+    box.innerHTML = '<div class="cfs-filt">' + sel('make', 'Any make', uniq('make')) + '<select data-filt="max"><option value="">Any price</option>' + [5000, 7500, 10000, 12500, 15000].map(function (v) { return '<option value="' + v + '"' + (F.max == v ? ' selected' : '') + '>Up to \u00a3' + v.toLocaleString('en-GB') + '</option>'; }).join('') + '</select>' +
+      sel('gear', 'Any gearbox', uniq('gearbox')) + sel('fuel', 'Any fuel', uniq('fuel')) +
+      '<select data-filt="sort"><option value="new"' + (F.sort === 'new' ? ' selected' : '') + '>Newest in</option><option value="low"' + (F.sort === 'low' ? ' selected' : '') + '>Price: low to high</option><option value="high"' + (F.sort === 'high' ? ' selected' : '') + '>Price: high to low</option><option value="miles"' + (F.sort === 'miles' ? ' selected' : '') + '>Lowest miles</option></select>' +
+      '<span style="align-self:center;color:#666">' + shown.length + ' car' + (shown.length === 1 ? '' : 's') + '</span></div>' +
+      '<div class="cfs-grid">' + shown.concat(F.make || F.max || F.gear || F.fuel ? [] : sold).map(function (c) {
+      var ph = (c.photos || [])[0], n = (c.photos || []).length;
       return '<button type="button" class="cfs-card' + (c.stage === 'sold' ? ' cfs-sold' : '') + '" data-car="' + esc(c.id) + '">' + (ph ? '<img loading="lazy" src="' + esc(ph) + '" alt="' + esc(c.model) + '">' : '<div class="cfs-ph">Photos coming soon</div>') +
-        '<div class="cfs-b"><h3>' + esc(c.model) + '</h3><div class="cfs-meta">' + meta(c) + '</div><div class="cfs-price">' + (c.stage === 'sold' ? 'Sold' : gbp(c.price)) + '</div>' + (c.stage === 'reserved' ? '<div style="color:#b45309;font-weight:700">Reserved</div>' : '') + '</div></button>';
+        '<div class="cfs-badges">' + (n ? '<span>\ud83d\udcf7 ' + n + '</span>' : '') + (c.videoUrl ? '<span>\u25b6 Video</span>' : '') + '</div>' +
+        '<div class="cfs-b"><div class="cfs-price">' + (c.stage === 'sold' ? 'Sold' : gbp(c.price)) + '</div><h3>' + esc(c.model) + '</h3>' +
+        '<div class="cfs-spec">' + [c.year, miles(c.miles), c.fuel, c.gearbox].filter(Boolean).map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>' +
+        (c.stage === 'reserved' ? '<div style="color:#b45309;font-weight:700;margin-top:6px">Reserved</div>' : '<div style="color:#555;font-size:.85rem;margin-top:6px">Finance \u00b7 part-exchange \u00b7 delivery</div>') +
+        (c.stage === 'sold' ? '' : '<span class="cfs-view">View car</span>') + '</div></button>';
     }).join('') + '</div>';
   }
   function detail() {
@@ -114,6 +132,7 @@
       .then(function (r) { if (r.ok) { step = 5; q(); try { window.gtag && gtag('event', 'car_sale_enquiry'); } catch (e) {} } else out.textContent = 'That didn\u2019t send \u2014 please call 020 4629 9469.'; })
       .catch(function () { out.textContent = 'That didn\u2019t send \u2014 please call 020 4629 9469.'; });
   }
+  box.addEventListener('change', function (e) { var k = e.target.getAttribute && e.target.getAttribute('data-filt'); if (!k) return; window.__cfsF[k] = e.target.value; grid(); });
   box.addEventListener('click', function (e) {
     var card = e.target.closest('[data-car]'), back = e.target.closest('[data-back]'), o = e.target.closest('[data-k]'), g = e.target.closest('[data-go]');
     if (card) { CAR = LIST.filter(function (c) { return c.id === card.getAttribute('data-car'); })[0]; if (CAR) { history.replaceState(null, '', '#car=' + encodeURIComponent(CAR.id)); detail(); } return; }
