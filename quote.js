@@ -2012,23 +2012,24 @@
       'is ' + money(blendInc) + ' a panel and is already in your price.</p></div>';
   }
 
+  /* 27 Dec 2026 (Logan): "tuning should be just stage one and stage two". Coilovers, springs, body kits and starlights
+     belong with the cosmetic work, so no add-ons here. One question at a time: stage → engine (+ optional bhp) → price. */
   function viewTune() {
-    var T = C.tuning;
-    var h = '<h2 class="kq-h">Put it on the map</h2><p class="kq-help">Pick your engine and stage. Gains are typical for that engine type, and we confirm on the car.</p>' +
+    var T = C.tuning, grid = '<style>.kq-svcs{display:grid;gap:10px}</style>';
+    S.tune.addons = [];
+    if (!S.tuneStep) {
+      return '<h2 class="kq-h">Stage 1 or Stage 2?</h2><p class="kq-help">Not sure? If your car is standard, it\u2019s Stage 1.</p><div class="kq-tiers">' + T.stages.map(function (st) {
+        return '<button type="button" class="kq-tier' + (S.tune.stage === st.id && S.tunePicked ? ' on' : '') + '" data-act="ts-go" data-v="' + st.id + '">' +
+          '<b>' + esc(st.label) + (st.flag ? ' <i class="kq-flag">' + esc(st.flag) + '</i>' : '') + '</b><small>' + esc(st.text) + '</small>' +
+          '<span><strong>' + range(st.price[0], st.price[1]) + '</strong></span></button>';
+      }).join('') + '</div>' + '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="' + (pageOwnsFlow() ? 'car' : 'flow') + '">Back</button></div>';
+    }
+    return '<h2 class="kq-h">What engine is it?</h2><p class="kq-help">Gains are typical for that engine type \u2014 we confirm on the car before we map it.</p>' +
       '<label class="kq-label">Engine</label><div class="kq-pills">' + chips(T.fuels.map(function (f) { return { id: f.id, label: f.label }; }), S.tune.fuel, 'tf') + '</div>' +
-      '<label class="kq-label" for="kq-bhp">Standard power <span class="kq-opt">(bhp, optional)</span></label>' +
+      '<label class="kq-label" for="kq-bhp">Standard power <span class="kq-opt">(bhp, optional \u2014 shows your gain)</span></label>' +
       '<input class="kq-input kq-narrow-in" id="kq-bhp" inputmode="numeric" maxlength="4" placeholder="e.g. 150" value="' + esc(S.tune.bhp) + '"/>' +
-      (S.power ? gauge(S.power) : '') +
-      '<label class="kq-label">Choose your stage</label><div class="kq-tiers">' + T.stages.map(function (s) {
-        return '<button type="button" class="kq-tier' + (S.tune.stage === s.id ? ' on' : '') + '" data-act="ts" data-v="' + s.id + '">' +
-          '<b>' + esc(s.label) + (s.flag ? ' <i class="kq-flag">' + esc(s.flag) + '</i>' : '') + '</b><small>' + esc(s.text) + '</small>' +
-          '<span><strong>' + range(s.price[0], s.price[1]) + '</strong></span></button>';
-      }).join('') + '</div>' +
-      '<label class="kq-label">Add to the build</label><div class="kq-jobs">' + T.addons.map(function (a) {
-        var on = S.tune.addons.indexOf(a.id) !== -1;
-        return '<label class="kq-job' + (on ? ' on' : '') + '"><input type="checkbox" data-addon value="' + a.id + '"' + (on ? ' checked' : '') + '/><span>' + esc(a.label) + '<small>' + esc(a.sub) + '</small></span><em>' + (a.quote_after ? 'we’ll quote' : 'from ' + money(a.price[0])) + '</em></label>';
-      }).join('') + '</div>';
-    return h + nav('flow', 'to-estimate', 'Show my price');
+      (S.power ? gauge(S.power) : '') + grid +
+      '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="tune-step" data-v="0">Back</button><button type="button" class="kq-btn kq-btn-main" data-act="to-estimate">Show my price</button></div>';
   }
   function gauge(p) {
     var max = Math.max(200, Math.ceil(p.high * 1.15 / 50) * 50), cx = 120, cy = 118, r = 92;
@@ -4851,7 +4852,7 @@
   function resetJob() {
     S.flow = ''; S.suggest = ''; S.wantMot = false;
     S.mech = []; S.body = {}; S.mark = {}; S.wheels = {}; S.carry = {}; S.adjOk = false;
-    S.tyre = { w: 205, p: 55, r: 16, qty: 4, tier: 'mid', rf: false }; S.tyStep = 0; S.tyUnsure = false; S.tyAdds = []; S.tyMode = ''; S.tyHole = ''; S.tyreFromRepair = false; S.exProb = ''; S.motStep = 0; S.motPicked = false; S.motKnown = [];
+    S.tyre = { w: 205, p: 55, r: 16, qty: 4, tier: 'mid', rf: false }; S.tyStep = 0; S.tyUnsure = false; S.tyAdds = []; S.tyMode = ''; S.tyHole = ''; S.tyreFromRepair = false; S.exProb = ''; S.motStep = 0; S.motPicked = false; S.motKnown = []; S.tuneStep = 0; S.tunePicked = false;
     S.tune = { fuel: 'tp', bhp: '', stage: 's1', addons: [] };
     S.rec = { what: '', where: '', when: 'book' };
     S.acc = { fault: '', drivable: '', replacement: '', reported: '' };
@@ -5563,6 +5564,8 @@
     else if (a === 'trf') { S.tyre.rf = v === 'yes'; save(); render(); }
     else if (a === 'tt') { S.tyre.tier = v; save(); render(); }
     else if (a === 'tf') { S.tune.fuel = v; readBuild(); var t1 = E.tuneLines(C, v, Number(S.tune.bhp) || 0, S.tune.stage, S.tune.addons); S.power = t1.power; save(); render(); }
+    else if (a === 'ts-go') { S.tune.stage = v; S.tunePicked = true; S.tuneStep = 1; readBuild(); var tg = E.tuneLines(C, S.tune.fuel, Number(S.tune.bhp) || 0, v, []); S.power = tg.power; track('quote_tune_stage', { stage: v }); save(); render(); }
+    else if (a === 'tune-step') { S.tuneStep = Number(v); save(); render(); }
     else if (a === 'ts') { S.tune.stage = v; readBuild(); var t2 = E.tuneLines(C, S.tune.fuel, Number(S.tune.bhp) || 0, v, S.tune.addons); S.power = t2.power; save(); render(); }
     else if (a === 'wa') track('quote_whatsapp');
   });
