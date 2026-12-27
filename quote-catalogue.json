@@ -3721,14 +3721,8 @@
       {
         "id": "battery",
         "label": "Will not start",
-        "sub": "Flat battery or needs a jump",
-        "mode": "roadside"
-      },
-      {
-        "id": "tyre",
-        "label": "Flat tyre",
-        "sub": "Puncture or wheel change",
-        "mode": "roadside"
+        "sub": "Won't start or won't drive — we recover it to the workshop",
+        "mode": "recovery"
       },
       {
         "id": "move",
@@ -3812,7 +3806,7 @@
       "skates": 100,
       "_skates_note": "Logan 27 Dec 2026: +£100 if the car won't roll and we have to use skates."
     },
-    "_onthespot": "27 Dec 2026 (Logan): no more pricing on the phone — everyone gets the price on the spot; he only calls once the price is given. Any drop-off address is fine. Roadside (jump start, wheel change) uses the same call-out rule (first setting, confirm with Logan); collecting a car that drives goes £10 a mile past the last band."
+    "_onthespot": "27 Dec 2026 (Logan): no more pricing on the phone. KITH does recovery only — no roadside (no jump starts or wheel changes). Any drop-off address is fine."
   },
   "model_bands": {
     "GRAND C4 PICASSO": "large",

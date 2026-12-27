@@ -67,7 +67,7 @@ t('recovery is a fixed price by distance, always priced on the spot (27 Dec)', (
   assert.strictEqual(E.recoveryLine(cat, 'move', 'local').low, driver(2));       // 2 miles, driver
   assert.strictEqual(E.recoveryLine(cat, 'move', 'tooting').low, driver(7));     // 7 miles, driver
   assert.strictEqual(E.recoveryLine(cat, 'breakdown', { miles: 120, label: 'far' }).kind, 'fixed');
-  assert.strictEqual(E.recoveryLine(cat, 'battery', 'local').kind, 'fixed'); // roadside: same call-out rule
+  assert.strictEqual(E.recoveryLine(cat, 'battery', 'local').kind, 'fixed'); // won't start → recovered (no roadside)
   assert.strictEqual(E.recoveryLine(cat, 'nonsense', 'local'), null);
   assert.strictEqual(E.recoveryLine(cat, 'breakdown', 'nonsense'), null); });
 t('every recovery situation and area pair either prices or asks', () => {
