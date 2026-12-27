@@ -1552,7 +1552,37 @@
       '<button type="button" class="kq-btn kq-btn-main' + (ok ? '' : ' kq-btn-off') + '"' + (ok ? ' data-act="to-estimate"' : '') + '>' + (ok ? 'Next' : 'Pick a part or \u201cnot sure\u201d') + '</button></div>';
   }
 
+  /* 27 Dec 2026 (Logan): MOT funnel — MOT only, or add an oil and filter change, or a service (MOT £21 with full/major).
+     Then optional "anything you know needs doing?" ticks, then details → price → slot. */
+  function motPage() { return S.flow === 'mechanical' && root.dataset.job === 'mot' && root.dataset.motFunnel === '1'; }
+  var MOT_OPTS = [['', 'MOT only', 'Just the test'], ['oil-filter-change', 'MOT + oil and filter change', 'Fresh oil and a new filter while it\u2019s in'],
+    ['service-interim', 'MOT + interim service', 'Oil, filter and a 25-point check'], ['service-full', 'MOT + full service', 'Our usual recommendation \u2014 MOT drops to \u00a321'],
+    ['service-major', 'MOT + major service', 'Everything, plus plugs and brake fluid \u2014 MOT drops to \u00a321']];
+  var MOT_KNOWN = [['tyres', 'Tyres look worn'], ['brakes', 'Brakes noisy or soft'], ['light', 'A warning light is on'], ['bulbs', 'A bulb is out'],
+    ['wipers', 'Wipers smear or a chip in the screen'], ['exhaust', 'Exhaust is loud or smoky'], ['none', 'Nothing I know of']];
+  function motOptPrice(id) {
+    var mot = (id === 'service-full' || id === 'service-major') ? 21 : 50;
+    if (!id) return '\u00a350';
+    try { var l = E.priceJob(C, id, svcBandId(), { oil: S.oil, parts: S.parts }); if (typeof l.low === 'number') return 'from \u00a3' + Math.round(l.low + mot); } catch (e) {}
+    return '';
+  }
+  function viewMot() {
+    var grid = '<style>.kq-svcs{display:grid;gap:10px}</style>', v = S.vehicle || {}, days = motDays(v);
+    if (!S.motStep) {
+      var due = motWhen(v) ? '<p class="kq-help">' + (days < 0 ? 'Your MOT ran out on <b>' + esc(motWhen(v)) + '</b> \u2014 the car can\u2019t be driven except to a booked test.' : 'Your MOT runs out on <b>' + esc(motWhen(v)) + '</b>' + (days <= 30 ? ' \u2014 ' + esc(motHowLong(days)) : '') + '. You can test up to a month early and keep the same date.') + '</p>' : '';
+      var cur = S.mech.filter(function (id) { return id !== 'mot'; })[0] || '';
+      return '<h2 class="kq-h">Just the MOT, or add something?</h2>' + due + '<div class="kq-svcs">' +
+        MOT_OPTS.map(function (x) { return '<button type="button" class="kq-btn kq-btn-ghost" style="text-align:left;justify-content:space-between;width:100%;white-space:normal' + (S.motPicked && cur === x[0] ? ';outline:2px solid currentColor' : '') + '" data-act="mot-opt" data-v="' + x[0] + '"><span><b>' + esc(x[1]) + '</b><small style="display:block;font-weight:400;opacity:.75">' + esc(x[2]) + '</small></span><em style="font-style:normal;opacity:.85">' + esc(motOptPrice(x[0])) + '</em></button>'; }).join('') +
+        '</div>' + grid + '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="car">Back</button></div>';
+    }
+    var k = S.motKnown || [];
+    return '<h2 class="kq-h">Anything you already know needs doing?</h2><p class="kq-help">Optional \u2014 it helps us have the parts ready so you\u2019re not waiting if it fails.</p><div class="kq-svcs">' +
+      MOT_KNOWN.map(function (x) { var on = k.indexOf(x[0]) !== -1; return '<label class="kq-addon' + (on ? ' on' : '') + '"><input type="checkbox" class="kq-motknown" data-motknown="' + x[0] + '"' + (on ? ' checked' : '') + '/><span><b>' + esc(x[1]) + '</b></span></label>'; }).join('') +
+      '</div>' + grid + '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="mot-step" data-v="0">Back</button><button type="button" class="kq-btn kq-btn-main" data-act="to-estimate">Show my price</button></div>';
+  }
+
   function viewMech() {
+    if (motPage()) return viewMot();
     if (exhaustPage()) return viewExhaust();
     if (repairsPage()) return viewRepairs();
     if (svcPage()) return viewService();
@@ -4045,6 +4075,7 @@
       mileage: S.miles || '', lastServiceMileage: S.lastMiles || '', lastDone: (S.lastDone || []).map(function (k) { return (LAST_DONE.filter(function (x) { return x[0] === k; })[0] || [k, k])[1]; }).join(', '),
       dueSuggested: S.flow === 'mechanical' && S.svcQDone ? Object.keys(svcDue()).concat(Object.keys(dueExtras())).join(', ') : '',
       leak: S.leak ? (LEAKS[S.leak] || {}).label || S.leak : '',
+      motKnown: (S.motKnown || []).length ? S.motKnown.map(function (id) { return (MOT_KNOWN.filter(function (x) { return x[0] === id; })[0] || [0, id])[1]; }).join(', ') : '',
       exhaustProblem: S.exProb ? (EX_PROBS.filter(function (x) { return x[0] === S.exProb; })[0] || [0, S.exProb])[1] : '',
       tyreJob: S.flow === 'tyres' ? (S.tyMode === 'repair' ? 'Puncture repair \u2014 ' + ({ middle: 'middle of tread', unsure: 'customer not sure where' })[S.tyHole] : 'New tyres') : '',
       tyreSizeUnsure: S.flow === 'tyres' && S.tyUnsure ? 'Customer doesn\u2019t know tyre size \u2014 check from reg' : '',
@@ -4820,7 +4851,7 @@
   function resetJob() {
     S.flow = ''; S.suggest = ''; S.wantMot = false;
     S.mech = []; S.body = {}; S.mark = {}; S.wheels = {}; S.carry = {}; S.adjOk = false;
-    S.tyre = { w: 205, p: 55, r: 16, qty: 4, tier: 'mid', rf: false }; S.tyStep = 0; S.tyUnsure = false; S.tyAdds = []; S.tyMode = ''; S.tyHole = ''; S.tyreFromRepair = false; S.exProb = '';
+    S.tyre = { w: 205, p: 55, r: 16, qty: 4, tier: 'mid', rf: false }; S.tyStep = 0; S.tyUnsure = false; S.tyAdds = []; S.tyMode = ''; S.tyHole = ''; S.tyreFromRepair = false; S.exProb = ''; S.motStep = 0; S.motPicked = false; S.motKnown = [];
     S.tune = { fuel: 'tp', bhp: '', stage: 's1', addons: [] };
     S.rec = { what: '', where: '', when: 'book' };
     S.acc = { fault: '', drivable: '', replacement: '', reported: '' };
@@ -5176,6 +5207,7 @@
 
   stepPingArm(root);
   root.addEventListener('change', function (e) {
+    if (e.target && e.target.classList && e.target.classList.contains('kq-motknown')) { var mk = e.target.getAttribute('data-motknown'); S.motKnown = (S.motKnown || []).filter(function (x) { return x !== mk && (mk === 'none' || x !== 'none'); }); if (e.target.checked) S.motKnown = mk === 'none' ? ['none'] : S.motKnown.concat([mk]); save(); render(); return; }
     if (e.target && e.target.classList && e.target.classList.contains('kq-tyadd')) { var ta = e.target.getAttribute('data-tyadd'); S.tyAdds = (S.tyAdds || []).filter(function (x) { return x !== ta; }); if (e.target.checked) S.tyAdds.push(ta); save(); render(); return; }
     if (e.target && e.target.id === 'kq-lastmiles') { readLastSvc(); S.lastDone = $$('.kq-lastdone').filter(function (c) { return c.checked; }).map(function (c) { return c.value; }); S.nowBand = ''; save(); render(); }
     else if (e.target && e.target.id === 'kq-nowband') { readLastSvc(); save(); }
@@ -5515,6 +5547,8 @@
       if (v === 'middle' || v === 'unsure') track('quote_puncture', { where: v });
       save(); render();
     }
+    else if (a === 'mot-opt') { S.mech = ['mot'].concat(v ? [v] : []); S.motPicked = true; S.motStep = 1; track('quote_mot_option', { option: v || 'mot-only' }); save(); render(); }
+    else if (a === 'mot-step') { S.motStep = Number(v); save(); render(); }
     else if (a === 'ex-prob') { S.exProb = v; track('quote_exhaust_problem', { problem: v }); save(); render(); }
     else if (a === 'ex-unsure') { var xi = S.mech.indexOf('exhaust-check'); if (xi === -1) { S.mech = S.mech.filter(function (id) { return EX_PARTS.indexOf(id) === -1; }); S.mech.push('exhaust-check'); } else S.mech.splice(xi, 1); save(); render(); }
     else if (a === 'ty-step') { S.tyStep = Number(v); save(); render(); }
