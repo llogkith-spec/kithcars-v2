@@ -655,7 +655,6 @@
       "type": "labour",
       "tier": "TOP",
       "x2": true,
-      "labour_only": true,
       "hours": {
         "small": [
           2.0,
@@ -678,7 +677,29 @@
           3.5
         ]
       },
-      "note": "Fitting price. Supply your own springs or we'll source them. Wheel alignment is advised afterwards."
+      "note": "Springs supplied and fitted. Price includes the parts (first estimate, Logan 27 Dec: all prices include parts). Wheel alignment is advised afterwards.",
+      "parts": {
+        "small": [
+          110,
+          220
+        ],
+        "medium": [
+          120,
+          250
+        ],
+        "large": [
+          140,
+          290
+        ],
+        "prestige": [
+          180,
+          380
+        ],
+        "van": [
+          140,
+          290
+        ]
+      }
     },
     {
       "id": "coilovers",
@@ -687,7 +708,6 @@
       "type": "labour",
       "tier": "TOP",
       "x2": true,
-      "labour_only": true,
       "hours": {
         "small": [
           2.5,
@@ -710,7 +730,29 @@
           4.5
         ]
       },
-      "note": "Fitting and ride-height set-up. Parts supplied by you or sourced by us. Wheel alignment is advised afterwards."
+      "note": "Coilovers supplied, fitted and set up. Price includes the parts (first estimate, Logan 27 Dec: all prices include parts). Wheel alignment is advised afterwards.",
+      "parts": {
+        "small": [
+          400,
+          810
+        ],
+        "medium": [
+          450,
+          900
+        ],
+        "large": [
+          520,
+          1040
+        ],
+        "prestige": [
+          680,
+          1350
+        ],
+        "van": [
+          520,
+          1040
+        ]
+      }
     },
     {
       "id": "wheels-fit",
