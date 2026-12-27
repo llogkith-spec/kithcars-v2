@@ -972,11 +972,17 @@
     var R = C.recovery, rec = S.rec;
     var sit = R.situations.filter(function (s) { return s.id === rec.what; })[0];
     var line = rec.what && rec.where ? E.recoveryLine(C, rec.what, rec.where) : null;
-    var h = '<h2 class="kq-h">What has happened?</h2><p class="kq-help">Fixed prices to our Hackbridge workshop, by distance.</p>' +
+    /* 27 Dec 2026 (Logan): one question at a time — what's happened → where is it → price, £50 deposit, when. */
+    if (!rec.what) {
+      return '<h2 class="kq-h">What\u2019s happened?</h2><div class="kq-picks kq-picks-sm">' + R.situations.map(function (s) {
+        return '<button type="button" class="kq-pick" data-act="rwhat" data-v="' + s.id + '"><b>' + esc(s.label) + '</b><small>' + esc(s.sub) + '</small></button>'; }).join('') + '</div>' +
+        '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="' + (pageOwnsFlow() ? 'car' : 'flow') + '">Back</button></div>';
+    }
+    var h = '<h2 class="kq-h">' + (line ? 'Your price' : 'Where is the car?') + '</h2><p class="kq-help">' + esc(sit ? sit.label : '') + ' \u00b7 <a href="#" data-act="rwhat" data-v="">change</a></p><div style="display:none">' +
       '<div class="kq-picks kq-picks-sm">' + R.situations.map(function (s) {
         return '<button type="button" class="kq-pick' + (rec.what === s.id ? ' on' : '') + '" data-act="rwhat" data-v="' + s.id + '"><b>' + esc(s.label) + '</b><small>' + esc(s.sub) + '</small></button>';
-      }).join('') + '</div>';
-    if (rec.what) {
+      }).join('') + '</div></div>';
+    if (rec.what && !line) {
       // A postcode gives a real distance, which is what the price is actually based on. The area
       // buttons stay underneath for anyone who doesn't know the postcode they're standing in —
       // broken down on a slip road, that is most people.
@@ -1001,6 +1007,7 @@
       h += '<div class="kq-recprice">' + (line.kind === 'fixed'
         ? '<b>' + money(line.low) + '</b><span>' + esc(line.note) + '</span>'
         : '<b>We price this one on the phone</b><span>' + esc(line.note) + '</span>') + '</div>' +
+        '<p class="kq-help" style="margin-top:6px"><a href="#" data-act="rwhere" data-v="">Change where the car is</a></p>' +
         '<label class="kq-label">When do you need us?</label><div class="kq-pills">' +
         '<button type="button" class="kq-pill' + (rec.when === 'now' ? ' on' : '') + '" data-act="rwhen" data-v="now">Right now</button>' +
         '<button type="button" class="kq-pill' + (rec.when === 'book' ? ' on' : '') + '" data-act="rwhen" data-v="book">Book a time</button></div>' +

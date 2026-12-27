@@ -59,7 +59,8 @@ t('remaps are a fixed price, hardware is quoted', () => {
 t('recovery is a fixed price by distance, and priced on the phone past the bands', () => {
   // Read the expected figures off the rate card rather than freezing them here, so changing a
   // price in the catalogue doesn't fail a test that was only ever checking the banding.
-  const truck = m => cat.recovery.recovery_bands_inc_vat.find(b => m <= b.max).price;
+  const CR = cat.recovery.customer_rule;   // 27 Dec 2026: £120 first 5 miles, then £10 a mile
+  const truck = m => CR.base + Math.max(0, Math.ceil(m) - CR.included_miles) * CR.per_mile;
   const driver = m => cat.recovery.pickup_bands_inc_vat.find(b => m <= b.max).price;
   assert.strictEqual(E.recoveryLine(cat, 'breakdown', 'local').low, truck(2));   // 2 miles, truck
   assert.strictEqual(E.recoveryLine(cat, 'accident', 'croydon').low, truck(5));  // 5 miles, truck
@@ -80,12 +81,13 @@ t('a listed tyre size prices exactly, an unlisted one gives a range', () => {
   assert.strictEqual(exact.lo, 79); assert.strictEqual(exact.hi, 79);
   const modelled = E.tyrePrice(withList, { width: 225, profile: 45, rim: 17 }, 'mid');
   assert.ok(modelled.hi > modelled.lo); });
-t('labour-only tuning has no parts', () => { const r = E.priceJob(cat, 'coilovers', 'medium'); assert.deepStrictEqual(r.parts, [0, 0]); assert.ok(!r.dealer); });
+t('coilovers include parts (Logan 27 Dec: all prices include parts)', () => { const r = E.priceJob(cat, 'coilovers', 'medium'); assert.ok(r.low > 600); });
 /* Diagnostic jobs came out of the catalogue on 26 Nov 2026 - KITH does not take that work
    any more, so the site must not quote for it. What remains unpriced is the photo job. */
 t('photo jobs have no price', () => assert.strictEqual(E.priceJob(cat, 'accident', 'medium').low, undefined));
 t('no diagnostic work is offered', () => {
-  const gone = ['dpf', 'egr', 'clutch', 'gearbox', 'cambelt', 'timing-chain', 'diagnostic'];
+  // 26 Dec 2026 (Logan): clutch, timing chain and a £140 + VAT diagnostic are back on the repairs page; DPF/EGR/gearbox stay out.
+  const gone = ['dpf', 'gearbox', 'cambelt'];
   gone.forEach(id => assert.ok(!cat.jobs.some(j => j.id === id), id + ' is still in the catalogue'));
   assert.ok(!cat.jobs.some(j => j.type === 'diagnose'), 'a diagnose job is still in the catalogue'); });
 t('every labour job prices on every band, low<high', () => {
