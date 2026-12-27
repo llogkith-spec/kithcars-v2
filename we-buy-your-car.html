@@ -4,7 +4,7 @@
 <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>We Buy Your Car — Any Car, Scrap or Damaged Too | KITH Cars, Hackbridge</title>
 <meta name="description" content="Sell your car to KITH Cars in Hackbridge — any car, including damaged, non-runners and Cat S / Cat N. Send the reg and photos, get an offer, paid by bank transfer."/>
-<meta name="robots" content="index,follow,max-image-preview:large"/>
+<meta name="robots" content="noindex,follow"/>
 <link rel="canonical" href="https://www.kithcars.com/we-buy-your-car"/>
 <meta property="og:type" content="website"/><meta property="og:site_name" content="KITH Cars Garage & Bodyworks"/><meta property="og:locale" content="en_GB"/>
 <meta property="og:title" content="We buy your car — any car, damaged too"/>
@@ -31,8 +31,8 @@
 <nav class="kx-crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span>›</span> <span aria-current="page">We buy your car</span></nav>
 <span class="section-label">Car buying &middot; Hackbridge, South London</span>
 <h1>We buy your car — any car, damaged too</h1>
-<p class="lead">Send us the reg, the mileage and a few photos. We give you an offer range straight back, check the car over at our Hackbridge garage, then pay you by bank transfer the same day. Non-runners, accident damage, Cat S and Cat N welcome.</p>
-<ul class="kx-trust"><li>Paid by bank transfer</li><li>Non-runners collected</li><li>Logbook (V5) done for you</li></ul>
+<p class="lead">Tell us about the car and we’ll give you a rough estimate. If it suits you, the car goes on our ramp for our 200-point check, and we make you a final offer from that. Paid by bank transfer.</p>
+<ul class="kx-trust"><li>Rough estimate first</li><li>200-point check on our ramp</li><li>Paid by bank transfer</li></ul>
 <div id="wb" style="max-width:560px;margin-top:1.5rem;background:#fff;border-radius:14px;padding:18px;color:#111"></div>
 <style>
 #wb h2{font-size:1.25rem;margin:0 0 .4rem}#wb .wb-help{color:#555;font-size:.92rem;margin:0 0 .9rem}
@@ -60,12 +60,12 @@
     var h = '<div class="wb-bar"><i style="width:' + Math.round((step + 1) / N * 100) + '%"></i></div>';
     if (step === 0) h += '<h2>What car is it?</h2><label>Reg<input id="wb-reg" style="text-transform:uppercase" autocomplete="off" value="' + esc(A.reg) + '" placeholder="e.g. AB12 CDE"></label><label>Mileage<input id="wb-miles" inputmode="numeric" value="' + esc(A.miles) + '" placeholder="e.g. 85,000"></label>' + nav(true);
     else if (step === 1) h += '<h2>Does it drive?</h2>' + opts('drives', [['yes', 'Yes, it drives fine'], ['issues', 'It drives, but has problems'], ['no', 'No \u2014 it won\u2019t start or can\u2019t be driven', 'No problem, we collect non-runners']]) + nav(false);
-    else if (step === 2) h += '<h2>Anything wrong with it?</h2><p class="wb-help">Tick all that apply. Being upfront means the offer won\u2019t change when we see it.</p><div class="wb-opts">' + FAULTS.map(function (f) { var on = A.faults.indexOf(f) !== -1; return '<label class="wb-chk"><input type="checkbox" data-f="' + esc(f) + '"' + (on ? ' checked' : '') + '> ' + esc(f) + '</label>'; }).join('') + '</div>' + nav(true);
+    else if (step === 2) h += '<h2>Anything wrong with it?</h2><p class="wb-help">Tick all that apply. Being upfront keeps the estimate close to the final offer.</p><div class="wb-opts">' + FAULTS.map(function (f) { var on = A.faults.indexOf(f) !== -1; return '<label class="wb-chk"><input type="checkbox" data-f="' + esc(f) + '"' + (on ? ' checked' : '') + '> ' + esc(f) + '</label>'; }).join('') + '</div>' + nav(true);
     else if (step === 3) h += '<h2>History and paperwork</h2><label>Service history</label>' + opts('history', [['full', 'Full service history'], ['part', 'Some history'], ['none', 'None']]) + '<label style="display:block;margin-top:12px">MOT</label>' + opts('mot', [['yes', 'Has an MOT'], ['no', 'No MOT / expired']]) + '<label style="display:block;margin-top:12px">Keys</label>' + opts('keys', [['2', 'Two keys'], ['1', 'One key']]) + nav(true);
     else if (step === 4) h += '<h2>Is there finance on the car?</h2><p class="wb-help">That\u2019s fine \u2014 we can settle it for you out of the price.</p>' + opts('finance', [['no', 'No, it\u2019s all mine'], ['yes', 'Yes, there\u2019s finance left'], ['unsure', 'Not sure']]) + nav(false);
     else if (step === 5) h += '<h2>When do you want to sell?</h2>' + opts('when', [['asap', 'As soon as possible'], ['week', 'In the next week or two'], ['looking', 'Just seeing what it\u2019s worth']]) + nav(false);
-    else if (step === 6) h += '<h2>Where do we send your offer?</h2><label>Your name<input id="wb-name" autocomplete="name" value="' + esc(A.name) + '"></label><label>Mobile<input id="wb-phone" type="tel" autocomplete="tel" value="' + esc(A.phone) + '"></label><label>Postcode (where the car is)<input id="wb-pc" autocomplete="postal-code" value="' + esc(A.postcode) + '"></label><label>Anything else? <span style="font-weight:400">(optional)</span><textarea id="wb-notes" rows="3">' + esc(A.notes) + '</textarea></label>' + nav(true, 'Get my offer') + '<p style="font-size:.85rem;color:#555">We\u2019ll text you a link for photos: four sides, the dash with the mileage, and any damage.</p>';
-    else h += '<h2>Thanks \u2014 we\u2019ve got it</h2><p>We\u2019ll be in touch shortly with your offer. If it suits you, we check the car over, sort the logbook and pay you by bank transfer the same day' + (A.drives === 'no' ? ', and we collect it' : '') + '.</p><p>Any questions, call <a href="tel:02046299469">020 4629 9469</a>.</p>';
+    else if (step === 6) h += '<h2>Where do we send your estimate?</h2><label>Your name<input id="wb-name" autocomplete="name" value="' + esc(A.name) + '"></label><label>Mobile<input id="wb-phone" type="tel" autocomplete="tel" value="' + esc(A.phone) + '"></label><label>Postcode (where the car is)<input id="wb-pc" autocomplete="postal-code" value="' + esc(A.postcode) + '"></label><label>Anything else? <span style="font-weight:400">(optional)</span><textarea id="wb-notes" rows="3">' + esc(A.notes) + '</textarea></label>' + nav(true, 'Get my estimate') + '<p style="font-size:.85rem;color:#555">We\u2019ll text you a link for photos: four sides, the dash with the mileage, and any damage.</p>';
+    else h += '<h2>Thanks \u2014 we\u2019ve got it</h2><p>We\u2019ll send you a rough estimate. If it suits you, the car goes on our ramp for our 200-point check and we make you a final offer from that. Paid by bank transfer' + (A.drives === 'no' ? ' \u2014 and we can collect it' : '') + '.</p><p>Any questions, call <a href="tel:02046299469">020 4629 9469</a>.</p>';
     box.innerHTML = h;
   }
   function read() {
@@ -90,7 +90,7 @@
       headers: { 'Content-Type': 'application/json', apikey: K, Authorization: 'Bearer ' + K, 'x-caller': 'kithcars_we_buy' },
       body: JSON.stringify({ channel: 'website', sender_name: A.name, sender_phone: A.phone, reg: A.reg, message_text: msg, intent: 'we_buy',
         context: { flow: 'webuy', formDoneAt: new Date().toISOString(), ref: A.ref, miles: A.miles, drives: A.drives, faults: A.faults, history: A.history, mot: A.mot, keys: A.keys, finance: A.finance, when: A.when, postcode: A.postcode },
-        context_hints: 'This customer wants to SELL their car to KITH (dealership, we-buy flow). Do NOT quote repairs. Ask for photos (4 sides, dash mileage, damage); Logan calls with an offer.' }) })
+        context_hints: 'This customer wants to SELL their car to KITH (dealership, we-buy flow). Do NOT quote repairs. Ask for photos (4 sides, dash mileage, damage); Give a ROUGH estimate only; the final offer comes after the 200-point check on the ramp.' }) })
       .then(function (r) { if (r.ok) { step = N; view(); try { window.gtag && gtag('event', 'we_buy_submit'); } catch (e) {} } else say('That didn\u2019t send \u2014 please call 020 4629 9469.'); })
       .catch(function () { say('That didn\u2019t send \u2014 please call 020 4629 9469.'); });
   }
