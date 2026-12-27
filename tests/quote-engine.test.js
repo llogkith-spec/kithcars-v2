@@ -4,7 +4,7 @@ const E = require('../quote-engine.js');
 const cat = require('../quote-catalogue.json');
 let n = 0; const t = (name, fn) => { fn(); n++; };
 
-t('LOW tier x2 under 2 hrs', () => assert.strictEqual(E.labourCost(cat, 1.0, 'LOW'), 120));
+t('LOW tier x2 under 2 hrs (£60 + VAT = 72 inc, Logan 27 Dec)', () => assert.strictEqual(E.labourCost(cat, 1.0, 'LOW'), 144));
 t('TOP tier x1.5 at exactly 2.0 hrs', () => assert.strictEqual(E.labourCost(cat, 2.0, 'TOP'), 252));
 t('TOP x2 at 1.99', () => assert.ok(Math.abs(E.labourCost(cat, 1.99, 'TOP') - 334.32) < 1e-9));
 t('always-x2 stays x2 over threshold', () => assert.strictEqual(E.labourCost(cat, 2.5, 'TOP', true), 420));
@@ -43,7 +43,7 @@ t('mot fixed at £50', () => assert.strictEqual(E.priceJob(cat, 'mot', 'medium')
 t('labour job: rate-card anchor, +35% headroom, rounded outward to £5', () => {
   // small front pads: mid 0.6h x2 x £60 = £72 labour + mid parts £42.50 = £114.50 anchor
   const r = E.priceJob(cat, 'brake-pads-front', 'small');
-  const anchor = 0.6 * 2 * 60 + (30 + 55) / 2;
+  const anchor = 0.6 * 2 * cat.rates_inc_vat.LOW + (30 + 55) / 2;   // LOW = £60 + VAT since 27 Dec
   assert.strictEqual(r.low, Math.floor(anchor / 5) * 5);
   assert.strictEqual(r.high, Math.ceil(anchor * 1.35 / 5) * 5);
   assert.ok(r.high > r.low); });
