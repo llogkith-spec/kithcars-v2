@@ -2121,7 +2121,7 @@
           '<span><strong>' + range(st.price[0], st.price[1]) + '</strong></span></button>';
       }).join('') + '</div>' + '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="' + (pageOwnsFlow() ? 'car' : 'flow') + '">Back</button></div>';
     }
-    return '<h2 class="kq-h">What engine is it?</h2><p class="kq-help">Gains are typical for that engine type \u2014 we confirm on the car before we map it.</p>' +
+    return '<h2 class="kq-h">What engine is it?</h2><p class="kq-help">Gains shown are typical for that engine type \u2014 an estimate, as we don\u2019t do dyno runs.</p>' +
       '<label class="kq-label">Engine</label><div class="kq-pills">' + chips(T.fuels.map(function (f) { return { id: f.id, label: f.label }; }), S.tune.fuel, 'tf') + '</div>' +
       '<label class="kq-label" for="kq-bhp">Standard power <span class="kq-opt">(bhp, optional \u2014 shows your gain)</span></label>' +
       '<input class="kq-input kq-narrow-in" id="kq-bhp" inputmode="numeric" maxlength="4" placeholder="e.g. 150" value="' + esc(S.tune.bhp) + '"/>' +
