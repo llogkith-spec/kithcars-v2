@@ -3616,8 +3616,8 @@
         "label": "Stage 1",
         "text": "ECU remap on a standard car. More power and torque with no hardware changes. Fixed price, inc VAT.",
         "price": [
-          240,
-          240
+          200,
+          200
         ]
       },
       {
@@ -3625,8 +3625,8 @@
         "label": "Stage 2",
         "text": "Remap for a car running supporting hardware. Fixed price for the remap, inc VAT; any hardware you need is quoted separately.",
         "price": [
-          360,
-          360
+          300,
+          300
         ],
         "flag": "Our speciality"
       }
@@ -3663,7 +3663,7 @@
         "quote_after": true
       }
     ],
-    "_note": "DRAFT tuning prices and power gains, inc VAT. Confirm before removing the draft banner."
+    "_note": "Logan 27 Dec 2026: Stage 1 £200, Stage 2 £300 (confirmed, no longer draft). Power gains are typical for the engine type."
   },
   "mech_headroom": 0.35,
   "recovery": {

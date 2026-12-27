@@ -53,8 +53,8 @@ t('every labour job sits inside its own headroom', () => {
     assert.ok(r.high >= r.low && r.high <= r.low * (1 + cat.mech_headroom) + 12, j.id + ' ' + b); })); });
 t('remaps are a fixed price, hardware is quoted', () => {
   const r = E.tuneLines(cat, 'tp', 150, 's1', ['s2hw', 'coilovers']);
-  assert.strictEqual(r.lines[0].low, 240); assert.strictEqual(r.lines[0].high, 240);
-  assert.strictEqual(E.tuneLines(cat, 'tp', 150, 's2', []).lines[0].low, 360);
+  assert.strictEqual(r.lines[0].low, 200); assert.strictEqual(r.lines[0].high, 200);
+  assert.strictEqual(E.tuneLines(cat, 'tp', 150, 's2', []).lines[0].low, 300);
   r.lines.slice(1).forEach(l => assert.strictEqual(l.kind, 'enquiry')); });
 t('recovery is a fixed price by distance, always priced on the spot (27 Dec)', () => {
   // Read the expected figures off the rate card rather than freezing them here, so changing a
