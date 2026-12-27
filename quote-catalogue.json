@@ -3694,15 +3694,15 @@
     "pickup_bands_inc_vat": [
       {
         "max": 3,
-        "price": 60
+        "price": 120
       },
       {
         "max": 5,
-        "price": 80
+        "price": 180
       },
       {
         "max": 10,
-        "price": 130
+        "price": 240
       }
     ],
     "situations": [
@@ -3726,8 +3726,8 @@
       },
       {
         "id": "move",
-        "label": "It drives, I need it collected",
-        "sub": "One of us drives it where it needs to go",
+        "label": "It drives — collect it",
+        "sub": "One of our drivers collects it — same price as our collection service",
         "mode": "pickup"
       }
     ],
@@ -3789,7 +3789,7 @@
         "lon": -0.168
       }
     ],
-    "_pickup_note": "Same figures as collection_inc_vat — collecting a car that drives is one job with one price, wherever the customer starts from.",
+    "_pickup_note": "27 Dec 2026 (Logan): a car that drives is collected at the same prices as collection & delivery — £100 / £150 / £200 + VAT up to 3 / 5 / 10 miles, then £10 a mile.",
     "origin": {
       "postcode": "SM6 7HN",
       "lat": 51.3791586,
