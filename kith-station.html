@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>KITH Station | Trade cars, every fault listed | Hackbridge, South London</title>
+<meta name="description" content="KITH Station: trade-priced used cars for motor traders. Every fault we find is listed up front. Call or WhatsApp to buy, sold as seen."/>
+<meta name="robots" content="index,follow"/>
+<link rel="canonical" href="https://www.kithcars.com/kith-station"/>
+<meta property="og:title" content="KITH Station: trade cars, every fault listed"/>
+<meta property="og:description" content="Fast-moving trade stock from Hackbridge, South London. Every fault listed. Call or WhatsApp to buy."/>
+<meta property="og:url" content="https://www.kithcars.com/kith-station"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&amp;display=swap"/>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:#f3f4f6;color:#111827}
+a{color:inherit}.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+header{background:#111827;color:#fff;padding:18px 0}header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font-weight:800;font-size:1.4rem;letter-spacing:-.02em}.brand span{color:#f59e0b}
+.hdr-btns a{display:inline-block;margin-left:6px;padding:9px 14px;border-radius:8px;font-weight:700;text-decoration:none;font-size:.92rem}
+.call{background:#f59e0b;color:#111827}.wa{background:#22c55e;color:#fff}
+.intro{background:#1f2937;color:#e5e7eb;padding:22px 0}.intro h1{margin:0 0 6px;font-size:1.6rem;color:#fff}.intro p{margin:0;max-width:760px;line-height:1.55}
+.rules{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.rules span{background:#374151;border-radius:20px;padding:5px 11px;font-size:.82rem}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:18px 0}.bar select{padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;font:inherit;background:#fff}
+.count{color:#6b7280;font-size:.9rem;margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;padding-bottom:40px}
+.car{background:#fff;border-radius:12px;overflow:hidden;border:1px solid #e5e7eb;display:flex;flex-direction:column}
+.ph{aspect-ratio:4/3;background:#e5e7eb center/cover no-repeat;position:relative}.ph .n{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.65);color:#fff;font-size:.75rem;padding:3px 7px;border-radius:6px}
+.ph .sold{position:absolute;left:8px;top:8px;background:#dc2626;color:#fff;font-weight:800;padding:4px 9px;border-radius:6px}
+.body{padding:12px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.t{font-weight:800;font-size:1.05rem}.m{color:#6b7280;font-size:.86rem}.price{font-weight:800;font-size:1.35rem}.price small{font-size:.75rem;color:#6b7280;font-weight:600}
+.faults{background:#fef3c7;border-radius:8px;padding:8px 10px;font-size:.86rem}.faults b{display:block;margin-bottom:3px}.faults ul{margin:0;padding-left:18px}.faults li{margin:2px 0}
+.ok{background:#dcfce7}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}.acts a,.acts button{flex:1;text-align:center;padding:9px 8px;border-radius:8px;font-weight:700;font-size:.86rem;text-decoration:none;border:0;cursor:pointer;font-family:inherit}
+.offer{background:#111827;color:#fff}form.of{display:none;gap:6px;flex-direction:column}form.of.on{display:flex}form.of input{padding:8px;border:1px solid #d1d5db;border-radius:8px;font:inherit}
+.msg{font-size:.85rem;color:#065f46}.empty{background:#fff;border-radius:12px;padding:30px;text-align:center}
+footer{background:#111827;color:#9ca3af;padding:18px 0;font-size:.85rem}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="brand">KITH <span>Station</span></div>
+<div class="hdr-btns"><a class="call" href="tel:02046299469">Call 020 4629 9469</a><a class="wa" target="_blank" rel="noopener" href="https://wa.me/447923688259?text=Hi%2C%20trade%20enquiry%20from%20KITH%20Station">WhatsApp</a></div></div></header>
+<section class="intro"><div class="wrap">
+<h1>Trade cars. Every fault listed.</h1>
+<p>Fast-moving stock for motor traders, priced to go. We tell you every issue we've found before you ring, so there are no surprises. Call or WhatsApp to buy or make an offer.</p>
+<div class="rules"><span>Trade only</span><span>Sold as seen</span><span>Every known fault listed</span><span>Viewing in Hackbridge, SM6 7HN</span><span>Payment before collection</span></div>
+</div></section>
+<main class="wrap">
+<div class="bar" id="bar"></div>
+<div class="grid" id="cars"><div class="empty">Loading stock…</div></div>
+</main>
+<footer><div class="wrap">KITH Station is the trade desk of KITH Cars, Unit 1, Soho Mills, London Road, Hackbridge SM6 7HN. Trade sales only; cars are sold as seen with the faults listed.</div></footer>
+<script>
+/* 28 Dec 2026 (Logan): KITH Station — trade-only stock list (like Van Station). Fast-moving stock, every fault we know is
+   listed so traders can ring and buy. Reads row __cars_trade__, which the cars board fills when a car is put on KITH Station. */
+(function () {
+  var SB = 'https://mxyrxyhvjndgjqupgstu.supabase.co', K = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im14eXJ4eWh2am5kZ2pxdXBnc3R1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIyMTMyNjgsImV4cCI6MjA5Nzc4OTI2OH0.z7F_sUqx56bIcBLxjWFJSP3rT1jhNPAL9_1SWZ7cUog';
+  var box = document.getElementById('cars'), bar = document.getElementById('bar'), LIST = [], F = { make: '', max: '', sort: 'new' };
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function gbp(n) { n = Number(n) || 0; return n ? '\u00a3' + Math.round(n).toLocaleString('en-GB') : 'Make an offer'; }
+  function miles(n) { n = Number(String(n || '').replace(/\D/g, '')); return n ? n.toLocaleString('en-GB') + ' miles' : ''; }
+  function make(c) { return String(c.model || '').split(' ')[0]; }
+  function issues(c) { var a = c.tradeIssues; if (typeof a === 'string') a = a.split('\n'); return (a || []).map(function (s) { return String(s).trim(); }).filter(Boolean); }
+  function card(c) {
+    var ph = (c.photos || [])[0], is = issues(c), sold = c.stage === 'sold';
+    var wa = 'https://wa.me/447923688259?text=' + encodeURIComponent('Trade enquiry (KITH Station): ' + c.model + (c.year ? ' ' + c.year : '') + ' at ' + gbp(c.tradePrice) + '. Is it still available?');
+    return '<div class="car"><div class="ph" style="' + (ph ? 'background-image:url(\'' + esc(ph) + '\')' : '') + '">' + (sold ? '<span class="sold">SOLD</span>' : '') + ((c.photos || []).length ? '<span class="n">' + c.photos.length + ' photos</span>' : '') + '</div>' +
+      '<div class="body"><div class="t">' + esc(c.model) + '</div><div class="m">' + [c.year, miles(c.miles), c.fuel, c.gearbox, c.colour].filter(Boolean).map(esc).join(' \u00b7 ') + '</div>' +
+      '<div class="price">' + gbp(c.tradePrice) + ' <small>trade, sold as seen</small></div>' +
+      (is.length ? '<div class="faults"><b>Faults we know about (' + is.length + ')</b><ul>' + is.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ul></div>' : '<div class="faults ok"><b>No faults found on our check</b></div>') +
+      (sold ? '' : '<div class="acts"><a class="call" href="tel:02046299469">Call</a><a class="wa" target="_blank" rel="noopener" href="' + wa + '">WhatsApp</a><button class="offer" data-offer="' + esc(c.id) + '">Make an offer</button></div>' +
+      '<form class="of" data-form="' + esc(c.id) + '"><input name="name" placeholder="Your name / company" required/><input name="phone" type="tel" placeholder="Mobile" required/><input name="offer" inputmode="numeric" placeholder="Your offer \u00a3"/><button class="offer" type="submit">Send offer</button><div class="msg"></div></form>') +
+      '</div></div>';
+  }
+  function draw() {
+    var makes = {}; LIST.forEach(function (c) { if (make(c)) makes[make(c)] = 1; });
+    bar.innerHTML = '<select data-f="make"><option value="">All makes</option>' + Object.keys(makes).sort().map(function (m) { return '<option' + (F.make === m ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select>' +
+      '<select data-f="max"><option value="">Any price</option>' + [2000, 3000, 4000, 5000, 7500, 10000].map(function (v) { return '<option value="' + v + '"' + (F.max == v ? ' selected' : '') + '>Up to \u00a3' + v.toLocaleString('en-GB') + '</option>'; }).join('') + '</select>' +
+      '<select data-f="sort"><option value="new"' + (F.sort === 'new' ? ' selected' : '') + '>Newest in</option><option value="low"' + (F.sort === 'low' ? ' selected' : '') + '>Price: low to high</option><option value="high"' + (F.sort === 'high' ? ' selected' : '') + '>Price: high to low</option></select>';
+    var shown = LIST.filter(function (c) { return (!F.make || make(c) === F.make) && (!F.max || (Number(c.tradePrice) || 0) <= Number(F.max)); });
+    shown.sort(function (a, b) { return a.stage === 'sold' ? 1 : b.stage === 'sold' ? -1 : F.sort === 'low' ? (a.tradePrice || 0) - (b.tradePrice || 0) : F.sort === 'high' ? (b.tradePrice || 0) - (a.tradePrice || 0) : String(b.tradeAt || '').localeCompare(String(a.tradeAt || '')); });
+    bar.innerHTML += '<span class="count">' + shown.filter(function (c) { return c.stage !== 'sold'; }).length + ' cars in stock</span>';
+    box.innerHTML = shown.length ? shown.map(card).join('') : '<div class="empty">No trade stock listed right now. New cars come in every week \u2014 call <a href="tel:02046299469">020 4629 9469</a> or WhatsApp and tell us what you\u2019re after.</div>';
+  }
+  bar.addEventListener('change', function (e) { var k = e.target.getAttribute('data-f'); if (k) { F[k] = e.target.value; draw(); } });
+  box.addEventListener('click', function (e) { var b = e.target.closest('[data-offer]'); if (!b) return; var f = box.querySelector('[data-form="' + b.getAttribute('data-offer') + '"]'); if (f) f.classList.toggle('on'); });
+  box.addEventListener('submit', function (e) {
+    var f = e.target.closest('form[data-form]'); if (!f) return; e.preventDefault();
+    var c = LIST.filter(function (x) { return x.id === f.getAttribute('data-form'); })[0], out = f.querySelector('.msg'), d = new FormData(f);
+    if (!d.get('name') || !d.get('phone')) { out.textContent = 'Please put in your name and mobile.'; return; }
+    out.textContent = 'Sending\u2026';
+    var msg = 'TRADE OFFER (KITH Station) \u2014 a trader wants to buy.\nCar: ' + c.model + (c.year ? ' (' + c.year + ')' : '') + ' \u2014 listed at ' + gbp(c.tradePrice) + '\nOffer: ' + (d.get('offer') ? '\u00a3' + String(d.get('offer')).replace(/[^\d.]/g, '') : 'none given');
+    fetch(SB + '/functions/v1/inbox-ingest', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: K, Authorization: 'Bearer ' + K, 'x-caller': 'kithcars_kith_station' },
+      body: JSON.stringify({ channel: 'website', sender_name: d.get('name'), sender_phone: d.get('phone'), message_text: msg, intent: 'car_trade',
+        context: { flow: 'kithstation', carId: c.id, car: c.model, tradePrice: c.tradePrice, offer: d.get('offer') || '', priority: 'hot' },
+        context_hints: 'A motor trader wants to buy one of our trade cars (' + c.model + ') from KITH Station. Trade sale, sold as seen. Do not quote repairs. Pass to Logan / the sales team to call back.' }) })
+      .then(function (r) { out.textContent = r.ok ? 'Offer sent \u2014 we\u2019ll call you back shortly.' : 'That didn\u2019t send \u2014 please call 020 4629 9469.'; })
+      .catch(function () { out.textContent = 'That didn\u2019t send \u2014 please call 020 4629 9469.'; });
+  });
+  fetch(SB + '/rest/v1/jobs?id=eq.__cars_trade__&select=data', { headers: { apikey: K, Authorization: 'Bearer ' + K } })
+    .then(function (r) { return r.json(); }).then(function (rows) { LIST = (((rows || [])[0] || {}).data || {}).list || []; draw(); })
+    .catch(function () { box.innerHTML = '<div class="empty">We couldn\u2019t load the stock just now. Call <a href="tel:02046299469">020 4629 9469</a>.</div>'; });
+})();
+</script>
+</body>
+</html>
