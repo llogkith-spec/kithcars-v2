@@ -1717,8 +1717,13 @@
       /* 29 Dec 2026 (Logan): 3D preview of each package (kit3d.js). Hover or tap-and-hold a card to show it. */
       setTimeout(function () {
         var box = document.getElementById('kq-kit3d'); if (!box) return;
-        var go3 = function () { window.KitPreview && window.KitPreview.mount(box); };
-        if (window.KitPreview) go3(); else { var sc = document.createElement('script'); sc.src = '/kit3d.js?v=2'; sc.onload = go3; document.head.appendChild(sc); }
+        var mdl = String(S.model || '').toLowerCase();
+        var shp = /\b(q[2-8]|x[1-7]|gl[abcse]|ml|tiguan|touareg|t-?roc|t-?cross|taigo|qashqai|juke|x-?trail|kuga|puma|ecosport|sportage|tucson|kona|santa|rav4|c-?hr|evoque|velar|range|discovery|defender|xc[0-9]+|cr-?v|hr-?v|captur|kadjar|arkana|kodiaq|karoq|kamiq|ateca|arona|tarraco|macan|cayenne|mokka|crossland|grandland|3008|5008|2008|duster|sorento|niro|outlander|eclipse)\b/.test(mdl) ? 'suv'
+          : /(touring|avant|estate|sportwagen|tourer|variant|\bsw\b|combi)/.test(mdl) ? 'estate'
+          : /\b(m2|m4|m8|tt|911|supra|gr86|brz|mustang|camaro|rcz|scirocco|coupe|cls|amg gt|z4|mx-?5|boxster|cayman|r8|i8)\b/.test(mdl) ? 'coupe'
+          : /\b(golf|polo|up|fiesta|focus|ka|corsa|astra|adam|a1|a3|1 series|118|120|116|clio|megane|zoe|i10|i20|i30|yaris|aygo|auris|micra|leaf|fabia|scala|leon|ibiza|mini|cooper|hatch|500|punto|panda|a-?class|a1[0-9]{2}|c3|c1|208|108|swift|jazz|civic|picanto|rio|ceed|mazda2|mazda3|ds3|mii|citigo)\b/.test(mdl) ? 'hatch' : 'saloon';
+        var go3 = function () { window.KitPreview && window.KitPreview.mount(box, { colour: (S.vehicle || {}).colour, shape: shp }); };
+        if (window.KitPreview) go3(); else { var sc = document.createElement('script'); sc.src = '/kit3d.js?v=3'; sc.onload = go3; document.head.appendChild(sc); }
         Array.prototype.forEach.call(document.querySelectorAll('[data-act="kit-pkg"]'), function (b) {
           var v = b.getAttribute('data-v'); if (!v) return;
           b.addEventListener('mouseenter', function () { window.KitPreview && window.KitPreview.show(v, true); });
@@ -2387,6 +2392,18 @@
       return;
     }
     lines = applyPromo(lines);
+    /* 29 Dec 2026 (Logan): body kits priced from CT Carbon + 10% when they stock one for this car
+       (not for colour-matched kits — CT sells carbon / gloss black). Fitting from catalogue ctcarbon.fit. */
+    lines = lines.map(function (l) {
+      var m = l && /^kit-(full|half|front|rear|skirts)-(gloss|unsure)$/.exec(l.id || '');
+      if (!m || !S.ct || !S.ct.found || S.ct.pkg !== m[1]) return l;
+      var cc = C.ctcarbon || {}, mk = Number(cc.markup || 0.10), fit = (cc.fit || {})[m[1]] || 0;
+      var lo = Math.round(S.ct.low * (1 + mk) + fit), hi = Math.round(S.ct.high * (1 + mk) + fit);
+      var o = {}; for (var k in l) o[k] = l[k];
+      o.low = lo; o.high = Math.max(hi, lo); o.kind = 'range';
+      o.note = 'CT Carbon kit for your car, supplied and fitted.';
+      return o;
+    });
     S.lines = lines;
     // Bodywork carries a confirmed band around the total: the same scrape is a different job once it's
     // been looked at, so we show the span we stand behind rather than a figure that will move.
@@ -5836,6 +5853,17 @@
       if (v) track('quote_cosmetic', { what: v }); save(); render();
     }
     else if (a === 'kit-pkg') { S.kitPkg = v; S.kitFinish = ''; save(); render(); }
+    else if (a === 'kit-finish' && v && v !== 'colour' && S.kitPkg && (S.vehicle || {}).make) {
+      var ctKey = [S.vehicle.make, S.model, S.kitPkg].join('|');
+      if (!S.ct || S.ct.key !== ctKey) {
+        S.ct = { key: ctKey, pkg: S.kitPkg, found: false };
+        fetch('/api/ctcarbon?make=' + encodeURIComponent(S.vehicle.make) + '&model=' + encodeURIComponent(S.model || '') + '&pkg=' + S.kitPkg)
+          .then(function (r) { return r.json(); }).then(function (j) {
+            if (S.ct && S.ct.key === ctKey && j && j.found) { S.ct.found = true; S.ct.low = j.low; S.ct.high = j.high; S.ct.items = j.items; try { compute(); } catch (x) {} save(); render(); }
+          }).catch(function () {});
+      }
+      S.kitFinish = v; S.mech = S.mech.filter(function (id) { return COS_JOBS.indexOf(id) === -1; }); S.mech.push('kit-' + S.kitPkg + '-' + ({ 'gloss-black': 'gloss', colour: 'colour', unsure: 'unsure' }[v] || 'unsure')); track('quote_bodykit', { pkg: S.kitPkg, finish: v, ct: true }); save(); render();
+    }
     else if (a === 'kit-finish') { S.kitFinish = v; S.mech = S.mech.filter(function (id) { return COS_JOBS.indexOf(id) === -1; }); S.mech.push('kit-' + S.kitPkg + '-' + ({ 'gloss-black': 'gloss', colour: 'colour', unsure: 'unsure' }[v] || 'unsure')); track('quote_bodykit', { pkg: S.kitPkg, finish: v }); save(); render(); }
     else if (a === 'cos-job') { S.mech = S.mech.filter(function (id) { return COS_JOBS.indexOf(id) === -1; }); S.mech.push(v); S.cosWhat = 'picked'; save(); render(); }
     else if (a === 'mot-opt') { S.mech = ['mot'].concat(v ? [v] : []); S.motPicked = true; S.motStep = 1; track('quote_mot_option', { option: v || 'mot-only' }); save(); render(); }
