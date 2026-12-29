@@ -3938,7 +3938,8 @@
        Logan, 7 Dec 2026. */
     var reg = ((S.vehicle || {}).registrationNumber || S.reg || (S.lead && S.lead.reg) || '')
       .toUpperCase().replace(/[^A-Z0-9]/g, '');
-    var q = ['lo=' + (t.low || ''), 'hi=' + (t.high || ''),
+    var sp = (function () { try { return spread(t, S.lines); } catch (e) { return t; } })() || t;   // 29 Dec: the range, not the exact figure
+    var q = ['lo=' + (Math.ceil(sp.low) || ''), 'hi=' + (Math.ceil(sp.high) || ''),
              'job=' + encodeURIComponent(jobSummary()), 'why=' + (why || 'objection'),
              'reg=' + encodeURIComponent(reg)];
     /* Two different conversations, so two different pages.
