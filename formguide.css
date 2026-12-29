@@ -1,0 +1,13 @@
+/* The step-by-step video beside the quote form. See formguide.js. */
+.fguide{position:relative;margin-top:14px;border-radius:18px;overflow:hidden;background:#0b0c0e;aspect-ratio:16/9;box-shadow:0 12px 32px rgba(0,0,0,.28)}
+.fguide[hidden]{display:none}
+.fguide video{display:block;width:100%;height:100%;object-fit:cover}
+.fguide button{position:absolute;border:0;cursor:pointer;font:700 15px/1 inherit;font-family:inherit}
+.fg-play{left:12px;bottom:12px;min-height:44px;padding:0 18px;border-radius:999px;background:#fff;color:#111}
+.fg-close{right:8px;top:8px;width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:22px!important}
+.fguide button:focus-visible{outline:3px solid #dc2626;outline-offset:2px}
+@media(max-width:760px){.fguide{aspect-ratio:4/5}}
+/* Middle steps: the form gets the space and Logan is mostly heard. */
+.fguide.is-small{position:fixed;left:14px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:59;width:104px;height:130px;aspect-ratio:auto;margin:0}
+.is-small .fg-play{left:6px;right:6px;bottom:6px;padding:0 4px;font-size:12px}
+.is-small .fg-close{right:0;top:0;background:none;text-shadow:0 0 6px #000}
