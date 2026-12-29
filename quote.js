@@ -1884,9 +1884,15 @@
       return '<h2 class="kq-h">What size are your tyres?</h2>' +
         '<p class="kq-help">It\u2019s moulded into the side of the tyre, like <b>205/55 R16</b>.</p>' +
         '<div class="kq-sidewall"><span>' + sz.w + '</span><i>/</i><span>' + sz.p + '</span><i>R</i><span>' + sz.r + '</span></div>' +
-        '<label class="kq-label">Width</label><div class="kq-pills">' + chips(num(T.widths), sz.w, 'tw') + '</div>' +
-        '<label class="kq-label">Profile</label><div class="kq-pills">' + chips(num(T.profiles), sz.p, 'tp') + '</div>' +
-        '<label class="kq-label">Rim</label><div class="kq-pills">' + chips(num(T.rims), sz.r, 'tr') + '</div>' +
+        /* 29 Dec 2026 (Logan: "make the tyre number scrollable"): each size is one row you swipe along, the picked
+           one centred, instead of a long list down the page. */
+        '<label class="kq-label">Width</label><div class="kq-pills kq-tyscroll">' + chips(num(T.widths), sz.w, 'tw') + '</div>' +
+        '<label class="kq-label">Profile</label><div class="kq-pills kq-tyscroll">' + chips(num(T.profiles), sz.p, 'tp') + '</div>' +
+        '<label class="kq-label">Rim</label><div class="kq-pills kq-tyscroll">' + chips(num(T.rims), sz.r, 'tr') + '</div>' +
+        '<style>#kq .kq-tyscroll{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:4px 2px 10px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}' +
+        '#kq .kq-tyscroll>*{flex:0 0 auto;min-width:72px;scroll-snap-align:center;text-align:center;justify-content:center}</style>' +
+        (function () { setTimeout(function () { try { [].slice.call(root.querySelectorAll('.kq-tyscroll')).forEach(function (row) {
+          var on = row.querySelector('.on, [aria-pressed="true"]'); if (on) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2; }); } catch (e) {} }, 0); return ''; })() +
         '<label class="kq-label">Run-flat?</label><div class="kq-pills">' + chips([{ id: 'no', label: 'No' }, { id: 'yes', label: 'Yes' }], sz.rf ? 'yes' : 'no', 'trf') + '</div>' +
         '<div class="kq-svcs" style="margin-top:14px">' + tyBtn('ty-size', 'ok', 'That\u2019s my size', '', false) +
         tyBtn('ty-size', 'unsure', 'I don\u2019t know my size', 'No problem \u2014 we\u2019ll check it from your reg before you come in', S.tyUnsure) + '</div>' + grid +
