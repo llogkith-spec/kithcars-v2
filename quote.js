@@ -261,6 +261,9 @@
 
      Only range() does this. money() is left alone because it also prints per-litre oil rates,
      where the pence are the point. */
+  /* 29 Dec 2026 (Logan: "never show a fixed price"). One figure becomes a range running upwards from it
+     (+20%), the same way the final estimate's range runs upwards — the figure is the floor. */
+  function upRange(lo) { return isFinite(lo) && lo > 0 ? range(lo, lo * 1.2) : money(lo); }
   function range(lo, hi) {
     var l = isFinite(lo) ? Math.ceil(lo) : lo, h = isFinite(hi) ? Math.ceil(hi) : hi;
     return l === h ? money(l) : money(l) + ' – ' + money(h);
@@ -1261,7 +1264,7 @@
       var l = E.addonLine(C, id, svcBandId(), { parts: S.parts, levels: levels });
       if (!l) return '';
       var on = (S.addons || []).indexOf(id) !== -1;
-      var price = l.kind === 'enquiry' ? 'we price it' : l.label;
+      var price = l.kind === 'enquiry' ? 'we price it' : (typeof l.low === 'number' && l.low > 0 ? upRange(l.low) : l.label);
       return '<label class="kq-addon' + (on ? ' on' : '') + '">' +
         '<input type="checkbox" class="kq-svcaddon" data-svcaddon="' + id + '"' + (on ? ' checked' : '') + '/>' +
         '<span><b>' + esc(l.name) + '</b>' + (function () { var d = svcPage() ? svcDue()[id] : ''; return d ? ' <i class="kq-pop" style="background:#b7661a">We think this is due</i><small style="display:block;color:#b7661a">' + esc(d) + '</small>' : ''; })() + '<small>' + esc(l.note || '') + '</small></span>' +
@@ -1519,13 +1522,13 @@
     var REC = lastSvcRec();
     var M = C.service_matrix || {}, cols = {}; (M.columns || []).forEach(function (c) { cols[c.id] = c; });
     var band = svcBandId();
-    var h = '<h2 class="kq-h">Which service does your car need?</h2><p class="kq-help">Fixed prices for ' + esc(vehicleName()) +
+    var h = '<h2 class="kq-h">Which service does your car need?</h2><p class="kq-help">Prices for ' + esc(vehicleName()) +
       '. ' + (lastMilesN() && MILE_BANDS[S.nowBand] ? 'Based on <b>' + (MILE_BANDS[S.nowBand][1] ? kmiles(MILE_BANDS[S.nowBand][0]) + '\u2013' + kmiles(MILE_BANDS[S.nowBand][1]) : 'over ' + kmiles(MILE_BANDS[S.nowBand][0])) + ' miles</b> since the last service' : 'Last service mileage not known') + ' <a href="#" data-act="last-svc-reset">change</a>. Open <b>What\u2019s included</b> to compare.</p><div class="kq-svcs">';
     h += ['oil-filter-change', 'service-interim', 'service-full', 'service-major'].map(function (id) {
       var j = E.findJob(C, id); if (!j) return '';
       var on = S.mech.indexOf(id) !== -1, col = cols[SVC_COL[id]] || {};
       var price = 'tell us your engine size';
-      if (band) { var p = E.priceJob(C, id, band, { oil: S.oil || 'standard', parts: S.parts }); if (typeof p.low === 'number') price = money(p.low); }
+      if (band) { var p = E.priceJob(C, id, band, { oil: S.oil || 'standard', parts: S.parts }); if (typeof p.low === 'number') price = upRange(p.low); }
       return '<div class="kq-svc' + (on ? ' on' : '') + '">' +
         '<label class="kq-job' + (on ? ' on' : '') + '" style="margin:0"><input type="checkbox" value="' + id + '"' + (on ? ' checked' : '') + '/>' +
         '<span><b>' + esc(j.name) + '</b>' + (id === REC ? ' <i class="kq-pop" style="background:#1f8a4c">We recommend</i>' : id === 'service-full' && !REC ? ' <i class="kq-pop">Most popular</i>' : '') +
