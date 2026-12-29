@@ -1024,11 +1024,13 @@
         'placeholder="Postcode, e.g. CR0 2RF" value="' + esc(pc.typed || '') + '"/>' +
         '<button type="button" class="kq-pcbtn" data-act="rpc">Work out my price</button></div>';
       if (pc.state === 'busy') h += '<p class="kq-pcout">Measuring the distance…</p>';
-      else if (pc.state === 'bad') h += '<p class="kq-pcout kq-pcbad">We couldn’t find that postcode. Check it, or pick the nearest area below.</p>';
+      else if (pc.state === 'bad') h += '<p class="kq-pcout kq-pcbad">We couldn’t find that postcode. Check it and try again.</p>';
       else if (pc.state === 'off') h += '<p class="kq-pcout kq-pcbad">The postcode lookup isn’t responding. Pick the nearest area below and we’ll confirm on the call.</p>';
       else if (pc.state === 'ok') h += '<p class="kq-pcout kq-pcok"><b>' + esc(pc.label) + '</b> — ' +
         (pc.miles < 1 ? 'under a mile' : 'about ' + pc.miles.toFixed(1) + ' miles') + ' by road from the workshop.</p>';
-      h += '<p class="kq-help kq-pcor">Or pick the nearest area:</p><div class="kq-pills">' +
+      /* 29 Dec 2026 (Logan): "forget the nearest area bit" — postcode only. The area list comes back
+         only if the postcode lookup itself is down, so nobody is stuck with no way on. */
+      if (pc.state === 'off') h += '<div class="kq-pills">' +
         R.areas.map(function (a) {
           var on = typeof rec.where === 'string' && rec.where === a.id;
           return '<button type="button" class="kq-pill' + (on ? ' on' : '') + '" data-act="rwhere" data-v="' + a.id + '">' + esc(a.label) + '</button>';
