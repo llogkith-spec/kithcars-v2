@@ -346,7 +346,7 @@
     // A real supplier price for this exact size beats the model: exact figure, no give-or-take.
     var key = size.width + '/' + size.profile + 'R' + size.rim;
     if (T.price_list && has(T.price_list, key) && T.price_list[key] && has(T.price_list[key], tier.id)) {
-      var listed = Number(T.price_list[key][tier.id]) * (size.runflat ? T.runflat_multiplier : 1);
+      var listed = Number(T.price_list[key][tier.id]) * (size.runflat ? T.runflat_multiplier : 1) * (size.commercial ? (T.commercial_multiplier || 1) : 1);
       if (isFinite(listed) && listed > 0) {
         var each = Math.round(listed);
         return { lo: each, hi: each, fit: T.fit_each, tier: tier, listed: true };
@@ -356,14 +356,14 @@
     var width = Number(size.width);
     if (!isFinite(width) || width <= 0) return null;
     var base = T.mid_by_rim[String(size.rim)] * (1 + (width - 205) * T.width_factor_per_mm) *
-               tier.mult * (size.runflat ? T.runflat_multiplier : 1);
+               tier.mult * (size.runflat ? T.runflat_multiplier : 1) * (size.commercial ? (T.commercial_multiplier || 1) : 1);   // 29 Dec: commercial (C) tyres
     if (!(base > 0)) return null; // a width far below the 205mm reference would price a tyre at less than nothing
     return { lo: roundDown5(base * 0.9), hi: roundUp5(base * 1.1), fit: T.fit_each, tier: tier };
   }
   function tyreLine(cat, size, tierId, qty) {
     var p = tyrePrice(cat, size, tierId), q = count(qty, 4, 6);
     if (!p) return null;
-    return { id: 'tyres', name: q + ' × ' + size.width + '/' + size.profile + ' R' + size.rim + ' ' + p.tier.label.toLowerCase() + ' tyres, fitted',
+    return { id: 'tyres', name: q + ' × ' + size.width + '/' + size.profile + ' R' + size.rim + (size.commercial ? 'C' : '') + ' ' + p.tier.label.toLowerCase() + ' tyres, fitted',
              kind: 'range', low: (p.lo + p.fit) * q, high: (p.hi + p.fit) * q, each: { lo: p.lo + p.fit, hi: p.hi + p.fit },
              note: 'Includes fitting, balancing and a new valve at £' + p.fit + ' a tyre.' +
                    (p.listed ? '' : ' The tyre itself follows our supplier’s price on the day, so we confirm the exact tyre and price with you.') };

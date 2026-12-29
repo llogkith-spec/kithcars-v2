@@ -345,7 +345,9 @@
 #kq .kq-btn-main,
 #kq .kq-lead .kq-btn-main { color: #fff; }
 #kq .kq-btn-wa { color: #fff; }
-#kq .kq-pill.on, #kq .kq-tier.on, #kq .kq-collect-opt.on, #kq .kq-sizebtn.on { color: #fff; }
+#kq .kq-pill.on, #kq .kq-collect-opt.on, #kq .kq-sizebtn.on { color: #fff; }
+/* 29 Dec 2026 (Logan: "it goes white"): the picked tyre tier has a light pink background, so its text stays dark. */
+#kq .kq-tier.on, #kq .kq-tier.on b, #kq .kq-tier.on strong { color: var(--ink, #15151a); }
 #kq .kq-btn-ghost { color: var(--ink, #15151a); }
 #kq .kq-btn-link { color: var(--muted, #6b6b73); }
 
