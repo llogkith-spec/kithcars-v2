@@ -2724,6 +2724,7 @@
   /* ---------- step: estimate ---------- */
   function viewEstimate() {
     if (S.dueStep) return dueStepView();
+    if (S.bookStep) return bookStepView();
     if (!S.lines.length) return '<div class="kq-loading" role="status"><span class="kq-spin"></span>Working out your price…</div>';
     // For mechanical, the Brain is the only source of the headline figure.
     // While it's thinking, show a countdown rather than the local estimate —
@@ -2943,9 +2944,9 @@
           /* The second line says what the button does, and that is different now depending on
              whether this funnel still books. Promising to save £50 on a screen with no slot
              behind it would be the kind of small lie that costs an argument at the counter. */
-          (slotStep()
-            ? (eligible ? '<small>Book your slot and save ' + money(offer.amount) + '</small>' : '')
-            : '<small>We ring you back with one firm figure</small>') +
+          /* 29 Dec 2026 (Logan): two steps — first they say they like the range, THEN they are offered
+             £50 off to book a slot now (bookStepView). No booking talk on this button. */
+          '<small>We ring you back with one firm figure</small>' +
         '</button>' +
         '<button type="button" class="kq-btn kq-btn-ghost" data-act="too-much">I don&rsquo;t like this ' +
           (S.flow === 'starlight' ? 'price' : 'range') + '</button>' +
@@ -3219,6 +3220,19 @@
      none. Hard-blocking it would be worse than it sounds: plenty of these come in from a desk
      at work, hours after the kerb, and a funnel that refuses to price for them does not get
      a photograph, it gets a closed tab. */
+  /* 29 Dec 2026 (Logan): step two after "I like this range" — book a slot now and get £50 off. */
+  function bookStepView() {
+    var offer = coupon(), ok = couponAvailable() && offer && offer.amount;
+    var amt = ok ? money(offer.amount) : '';
+    return '<h2 class="kq-h">' + (ok ? 'Book your slot now and save ' + amt : 'Book your slot now?') + '</h2>' +
+      '<p class="kq-help">' + (ok ? 'Pick a day now and we take ' + amt + ' off your final price. ' : '') +
+      'We still confirm the exact figure in writing before any work, and you can move the day if you need to.</p>' +
+      '<div class="kq-fork">' +
+        '<button type="button" class="kq-btn kq-btn-main" data-act="to-slot">' + (ok ? 'Book my slot &mdash; save ' + amt : 'Pick my day') + '</button>' +
+        '<button type="button" class="kq-btn kq-btn-ghost" data-act="book-later">Not now &mdash; just send me the final price</button>' +
+      '</div>' +
+      '<p class="kq-small kq-change"><button type="button" class="kq-link-btn" data-act="book-step-back">&larr; Back to my estimate</button></p>';
+  }
   var _plg = false;
   function photoLeaveGuard() {
     if (_plg) return; _plg = true;
@@ -5621,7 +5635,22 @@
     else if (a === 'due-step-back' || a === 'due-step-done') {
       S.dueStep = false; try { compute(); } catch (x) {} save(); render(); try { root.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (x) {}
     }
+    else if (a === 'to-slot' && slotStep() && !S.bookStep) {
+      track('quote_range_liked', { value: S.totals ? S.totals.low : 0, currency: 'GBP', flow: S.flow });
+      S.bookStep = true; save(); render(); try { root.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (x) {}
+    }
+    else if (a === 'book-step-back') { S.bookStep = false; save(); render(); }
+    else if (a === 'book-later') {
+      // Liked the range, didn't want a slot now: goes through as an accept, same as a no-slot funnel.
+      S.bookStep = false; el.disabled = true; el.textContent = 'Sending…';
+      S.accepted = true; save();
+      track('quote_range_accepted', { value: S.totals ? S.totals.low : 0, currency: 'GBP', flow: S.flow, booked: false });
+      holdFlush(false); S.sent = true; save();
+      try { sessionStorage.removeItem('kq2'); } catch (x) {}
+      go('more');
+    }
     else if (a === 'to-slot') {
+      S.bookStep = false;
       track('quote_book_click', { value: S.totals ? S.totals.low : 0, currency: 'GBP', flow: S.flow });
       if (slotStep()) { go('calendar'); return; }
       /* No slot on a span. They have accepted the range, which is the thing the desk needs to
