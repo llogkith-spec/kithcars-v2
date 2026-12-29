@@ -1910,10 +1910,10 @@
       return h + grid + back(0);
     }
     if (st === 2) {
-      return '<h2 class="kq-h">Which tyres?</h2><p class="kq-help">Prices are per tyre, fitted and balanced with a new valve' + (S.tyUnsure ? ' \u2014 for a typical ' + sz.w + '/' + sz.p + ' R' + sz.r + ', we\u2019ll confirm your size' : '') + '.</p><div class="kq-tiers">' + T.tiers.map(function (t) {
+      return '<h2 class="kq-h">Which tyres?</h2><p class="kq-help">Fitted and balanced with a new valve. Your price comes at the end' + (S.tyUnsure ? ' \u2014 for a typical ' + sz.w + '/' + sz.p + ' R' + sz.r + ', we\u2019ll confirm your size' : '') + '.</p><div class="kq-tiers">' + T.tiers.map(function (t) {
         var p = E.tyrePrice(C, { width: sz.w, profile: sz.p, rim: sz.r, runflat: sz.rf, commercial: sz.c }, t.id);
-        return '<button type="button" class="kq-tier' + (sz.tier === t.id ? ' on' : '') + '" data-act="tt-go" data-v="' + t.id + '"><b>' + esc(t.label) + '</b><small>' + esc(t.sub) + '</small>' +
-          '<span><strong>' + range(p.lo + p.fit, p.hi + p.fit) + '</strong><small>per tyre, fitted' + (sz.qty > 1 ? ' \u00b7 ' + range((p.lo + p.fit) * sz.qty, (p.hi + p.fit) * sz.qty) + ' for ' + sz.qty : '') + '</small></span></button>';
+        // 29 Dec 2026 (Logan): no price on the tier cards — the price comes at the end.
+        return '<button type="button" class="kq-tier' + (sz.tier === t.id ? ' on' : '') + '" data-act="tt-go" data-v="' + t.id + '"><b>' + esc(t.label) + '</b><small>' + esc(t.sub) + '</small></button>';
       }).join('') + '</div>' + back(1);
     }
     var adds = S.tyAdds || [];
