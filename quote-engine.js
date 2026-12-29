@@ -513,9 +513,12 @@
     // "somewhere further out" carries no mileage at all, and Number(null) is 0, not NaN: without this an
     // unknown distance would price as if the car were on our doorstep.
     var miles = (a.miles === null || a.miles === undefined || a.miles === '') ? NaN : Number(a.miles);
-    if (!isFinite(miles) || miles < 0 || miles > R.max_miles) {
+    // 29 Dec 2026 (Logan): "even after 10 miles give them a quote" — with the £120 + £10/mile rule there
+    // is no phone-only cut-off (the SOP overlay sets max_miles to its last band, 10, which this used to obey).
+    var cap = R.customer_rule ? Math.max(Number(R.customer_rule.max_miles) || 500, R.max_miles) : R.max_miles;
+    if (!isFinite(miles) || miles < 0 || miles > cap) {
       return { id: 'recovery-' + s.id, name: name, kind: 'enquiry',
-               note: 'Past ' + R.max_miles + ' miles we price it on the phone, so you get a real figure rather than a guess.' };
+               note: 'Past ' + cap + ' miles we price it on the phone, so you get a real figure rather than a guess.' };
     }
     /* 27 Dec 2026 (Logan): recovery is £120 for the first 5 miles, then £10 a mile, £50 deposit before the truck goes. */
     var CR = R.customer_rule;
