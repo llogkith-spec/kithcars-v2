@@ -1698,7 +1698,7 @@
      No wrapping, no tinting. Starlight hands over to its own package picker. */
   function cosmeticPage() { return S.flow === 'mechanical' && root.dataset.cosmetic === '1'; }
   var COS = [['coilovers', 'Coilovers fitted', 'Adjustable height and damping, set up for you'], ['lowering-springs', 'Lowering springs fitted', 'A lower stance with a sharper ride'],
-    ['starlight', 'Starlight headliner', 'Fibre-optic stars in your roof'], ['alloys', 'Alloy wheels', 'Refurbish scuffed rims, or fit new wheels'], ['body-kit', 'Body kit', 'Supplied, fitted and painted']];
+    ['starlight', 'Starlight headliner', 'Fibre-optic stars in your roof'], ['alloy-fit', 'New alloy wheels', 'Supplied and fitted to your car'], ['body-kit', 'Body kit', 'Supplied, fitted and painted']];
   var KIT_PKGS = [['full', 'Full body kit', 'Front splitter, side skirts, rear diffuser and spoiler'], ['half', 'Half kit — front and back', 'Front splitter and rear diffuser'],
     ['front', 'Front only', 'Front splitter / lip'], ['rear', 'Back only', 'Rear diffuser and spoiler'], ['skirts', 'Side skirts only', '']];
   var COS_JOBS = ['coilovers', 'lowering-springs', 'body-kit'].concat(['full', 'half', 'front', 'rear', 'skirts'].reduce(function (a, k) { return a.concat(['gloss', 'colour', 'unsure'].map(function (f) { return 'kit-' + k + '-' + f; })); }, [])).concat([ 'alloy-fit', 'alloy-refurb-1', 'alloy-refurb-2', 'alloy-refurb-4']);
@@ -1728,13 +1728,16 @@
     if (picked) {
       var j = E.findJob(C, picked) || {};
       var kitLine = /^kit-|^body-kit$/.test(picked) ? '<p class="kq-help"><b>' + esc(((KIT_PKGS.filter(function (x) { return x[0] === S.kitPkg; })[0]) || [0, ''])[1]) + '</b> \u00b7 ' + esc({ 'gloss-black': 'Gloss black', colour: 'Painted to match', unsure: 'Finish to discuss' }[S.kitFinish] || '') + '</p>' : '';
-      return '<h2 class="kq-h">' + esc(j.name || '') + '</h2>' + kitLine + '<p class="kq-help">' + esc(j.note || '') + '</p><p style="font-size:1.4em;font-weight:700;margin:6px 0 14px">' + esc(price(picked)) + '</p>' +
+      return '<h2 class="kq-h">' + esc(j.name || '') + '</h2>' + kitLine + '<p class="kq-help">' + esc(j.note || '') + '</p>' + /* 29 Dec 2026 (Logan): no price here either. */
         '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="cos-what" data-v="">Back</button><button type="button" class="kq-btn kq-btn-main" data-act="to-estimate">' + (j.type === 'enquiry' ? 'Send it to us' : 'Show my price') + '</button></div>';
     }
     return '<h2 class="kq-h">What are you after?</h2><div class="kq-svcs">' + COS.map(function (x) {
-        var pr = x[0] === 'coilovers' || x[0] === 'lowering-springs' ? price(x[0]) : x[0] === 'starlight' ? 'from \u00a3300' : '';
+        var pr = ''; /* 29 Dec 2026 (Logan): no prices on this list — they see the price at the end. */
         return '<button type="button" class="kq-btn kq-btn-ghost" style="text-align:left;justify-content:space-between;width:100%;white-space:normal" data-act="cos-what" data-v="' + x[0] + '"><span><b>' + esc(x[1]) + '</b><small style="display:block;font-weight:400;opacity:.75">' + esc(x[2]) + '</small></span><em style="font-style:normal;opacity:.85">' + esc(pr) + '</em></button>';
-      }).join('') + '</div>' + grid + '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="car">Back</button></div>';
+      }).join('') + '</div>' +
+      /* 29 Dec 2026 (Logan): "it's new alloy wheels — refurbs fall into bodywork". */
+      '<p class="kq-help" style="margin-top:8px">Scuffed or kerbed alloys? Refurbs are priced on our <a href="/price-bodywork">bodywork page</a>.</p>' +
+      grid + '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="car">Back</button></div>';
   }
 
   function viewMech() {
@@ -5814,6 +5817,7 @@
     else if (a === 'cos-what') {
       S.cosWhat = v; S.kitPkg = ''; S.kitFinish = ''; S.mech = S.mech.filter(function (id) { return COS_JOBS.indexOf(id) === -1; });
       if (v === 'starlight') { S.flow = 'starlight'; track('quote_cosmetic', { what: v }); save(); render(); return; }
+      if (v === 'alloy-fit') S.cosWhat = 'picked';
       if (v && v !== 'alloys' && v !== 'body-kit') S.mech.push(v);
       if (v) track('quote_cosmetic', { what: v }); save(); render();
     }
