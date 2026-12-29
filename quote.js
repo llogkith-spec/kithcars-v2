@@ -3976,9 +3976,9 @@
        and wondering whether anything is actually going to happen. */
     if (S.accepted && !booked) {
       return '<div class="kq-done"><h2 class="kq-h">We&rsquo;ve got it.</h2>' +
-        '<p class="kq-big-when">We&rsquo;ll be in touch ' + replyWhen() + '.</p>' +
-        '<p>Your enquiry is with us with the range you accepted on it. Someone here rings you ' +
-        'on the number you gave us and turns that span into one firm figure for your car.</p>' +
+        '<p class="kq-big-when">Your final price is next.</p>' +
+        '<p>We&rsquo;re working out one final price for your car now. When it&rsquo;s ready, ' +
+        'Logan rings you on the number you gave us to go through it.</p>' +
         '<p class="kq-small">We&rsquo;re open Mon&ndash;Fri 8am&ndash;8pm and Sat 8am&ndash;5pm. ' +
         'Nothing starts, and nothing is charged, until you have that figure in writing and say ' +
         'go ahead.</p>' +
@@ -4088,7 +4088,7 @@
     add('Mileage', m.miles); add('Type of vehicle', m.kind);
     add('Warning signs they ticked', (m.signs || []).join(', '));
     add('Day that suits', m.day); add('Discount / referral code', m.code); add('Notes', m.notes);
-    var said = S.accepted ? 'Happy with the price' + (seen ? ' (' + seen + ')' : '') + ' - call to book in'
+    var said = S.accepted ? 'Happy with the price' + (seen ? ' (' + seen + ')' : '') + ' - final estimate next'
       : p.requestedSlot ? 'Booked a slot: ' + p.requestedSlot.date + ' ' + p.requestedSlot.time
       : S.objected ? 'Not happy with the price' + (seen ? ' (' + seen + ')' : '')
       : p.log[0].text && callbackFlow() ? p.log[0].text
