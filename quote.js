@@ -3230,9 +3230,11 @@
     var q = S.qual || {}, buds = QUAL_BUDGET();
     // Budget is only required when there are bands to offer - which there are not on a
     // package flow, so that screen asks two questions and says so.
-    var all = !!(q.when && q.care && (!buds.length || q.budget));
-    var n = buds.length ? 'Three' : 'Two';
-    return '<h2 class="kq-h">' + n + ' last things</h2>' +
+    // 29 Dec 2026 (Logan): an MOT asks neither the budget nor "quality or price" — just how soon.
+    var askCare = !motPage();
+    var all = !!(q.when && (!askCare || q.care) && (!buds.length || q.budget));
+    var cnt = 1 + (askCare ? 1 : 0) + (buds.length ? 1 : 0);
+    return '<h2 class="kq-h">' + (cnt === 1 ? 'One last thing' : (cnt === 3 ? 'Three' : 'Two') + ' last things') + '</h2>' +
       /* Says why it is being asked. A compulsory question with no stated reason, on the screen
          between somebody's phone number and the price they came for, reads as a form for our
          benefit - and that is the screen they close. */
@@ -3243,12 +3245,12 @@
         ? '<fieldset class="kq-qual-q kq-qual-flat"><legend class="kq-label">What is your budget for it?</legend>' +
           qualGroup(buds, q.budget, 'qual-budget') + '</fieldset>'
         : '') +
-      '<fieldset class="kq-qual-q"><legend class="kq-label">What matters more to you?</legend>' +
-      qualGroup(QUAL_CARE, q.care, 'qual-care') + '</fieldset>' +
+      (askCare ? '<fieldset class="kq-qual-q"><legend class="kq-label">What matters more to you?</legend>' +
+      qualGroup(QUAL_CARE, q.care, 'qual-care') + '</fieldset>' : '') +
       '<button type="button" class="kq-btn kq-btn-main" data-act="qual-go"' + (all ? '' : ' disabled') + '>' +
       (all ? 'Show me my price'
-           : buds.length ? 'Answer all three to see your price'
-           : 'Answer both to see your price') + '</button>' +
+           : cnt === 3 ? 'Answer all three to see your price'
+           : cnt === 2 ? 'Answer both to see your price' : 'Pick one to see your price') + '</button>' +
       '<p class="kq-err" id="kq-qual-err" role="alert" hidden></p>' +
       '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="details">&larr; Back</button></div>';
   }
@@ -5441,7 +5443,7 @@
     }
     else if (a === 'qual-go') {
       var q = S.qual || {};
-      if (!q.when || !q.care || (QUAL_BUDGET().length && !q.budget)) return;
+      if (!q.when || (!motPage() && !q.care) || (QUAL_BUDGET().length && !q.budget)) return;
       qualNetClear();
       var qb = el, qerr = $('#kq-qual-err');
       qb.disabled = true; qb.textContent = 'Working out your price…';
