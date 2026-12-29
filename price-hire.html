@@ -25,7 +25,17 @@
 <h1>Hire a van or car</h1>
 <p class="lead">Day or weekly rates. No deposit — you pay for fuel and any fines while it’s with you.</p>
 <ul class="fn-trust"><li>Written price before any work</li><li>Unit 1, Soho Mills, Hackbridge SM6 7HN</li><li>Mon–Fri 8–8 · Sat 8–5</li></ul>
-<form id="fn" class="fn-form"><label for="fname">Your name</label><input id="fname" name="name" type="text" required><label for="fphone">Mobile</label><input id="fphone" name="phone" type="tel" required><label for="femail">Email</label><input id="femail" name="email" type="email" ><label for="ffrom">From (date)</label><input id="ffrom" name="from" type="date" required><label for="fto">Back (date)</label><input id="fto" name="to" type="date" required><label for="fkind">What do you need?</label><select id="fkind" name="kind"><option>Small van</option><option>Medium van</option><option>Large van</option><option>Car</option></select><label for="fuse">What is it for?</label><input id="fuse" name="use" type="text" ><button class="btn btn-primary" type="submit" style="margin-top:14px;width:100%">Send</button><p id="fnOut" aria-live="polite" style="margin-top:10px;font-weight:600"></p></form>
+<div id="hq" class="hq-card"></div>
+<style>
+.hq-card{background:#fff;border:1px solid #e5e7eb;border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,.08);padding:22px}
+.hq-bar{height:4px;background:#eee;border-radius:4px;margin:0 0 16px;overflow:hidden}.hq-bar i{display:block;height:100%;background:#d0362b;transition:width .3s}
+.hq-step{font-size:.8rem;font-weight:700;color:#d0362b;margin:0 0 4px}.hq-card h2{font-size:1.5rem;margin:0 0 6px}.hq-help{color:#666;margin:0 0 14px}
+.hq-tiles{display:grid;gap:10px}.hq-tile{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 16px;border:1.5px solid #e2e4e8;border-radius:14px;background:#fff;font:inherit;cursor:pointer}
+.hq-tile:hover{border-color:#d0362b}.hq-tile.on{border-color:#d0362b;background:#fff5f4}.hq-tile b{display:block}.hq-tile small{color:#666}.hq-tile .ic{font-size:1.6rem}
+.hq-card label{display:block;font-weight:600;margin:12px 0 4px}.hq-card input{width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;font:inherit}
+.hq-nav{display:flex;justify-content:space-between;gap:10px;margin-top:18px}.hq-btn{padding:13px 22px;border-radius:999px;border:0;font:inherit;font-weight:700;cursor:pointer;background:#d0362b;color:#fff}
+.hq-btn[disabled]{opacity:.45;cursor:default}.hq-back{background:#fff;color:#111;border:1.5px solid #ddd}.hq-out{margin-top:10px;font-weight:600}
+</style>
 </main>
 <!-- 29 Dec 2026 (Logan): reviews + credentials at the bottom of every price page (same as the home page) -->
 <style>.kq-trustfoot{max-width:720px;margin:10px auto 40px;padding:0 14px}.kq-trustfoot .sec{padding:18px 0}.kq-trustfoot .wrap{max-width:none;padding:0;margin:0}.kq-trustfoot .svc-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:12px}.kq-trustfoot h2{font-size:1.4rem;margin:.2rem 0}.kq-trustfoot .revs{display:grid;gap:10px}.kq-trustfoot .rev{margin:0;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:12px 14px}.kq-trustfoot .rev blockquote{margin:6px 0;font-size:.95rem;color:#222}.kq-trustfoot .stars{color:#f5a623}.kq-trustfoot .why{display:grid;gap:10px}.kq-trustfoot .why>div{background:#f9fafb;border-radius:12px;padding:12px 14px}.kq-trustfoot .why b{display:block}.kq-trustfoot .why span{color:#555;font-size:.92rem}</style>
@@ -59,21 +69,58 @@
 
 <script src="/analytics.js?v=8f375c14" defer></script>
 <script>
+/* 29 Dec 2026 (Logan): hire page as a quiz funnel, one question at a time, like the other price pages. */
 (function () {
-  var f = document.getElementById('fn'), out = document.getElementById('fnOut'), K = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im14eXJ4eWh2am5kZ2pxdXBnc3R1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIyMTMyNjgsImV4cCI6MjA5Nzc4OTI2OH0.z7F_sUqx56bIcBLxjWFJSP3rT1jhNPAL9_1SWZ7cUog', q = new URLSearchParams(location.search);
-  ['name','phone','email','reg'].forEach(function (k) { var el = f.elements[k]; if (el && q.get(k)) el.value = q.get(k); });
-  f.addEventListener('submit', function (e) {
-    e.preventDefault();
-    var d = new FormData(f), get = function (k) { return String(d.get(k) || '').trim(); };
-    if (!get('name') || !get('phone')) { out.textContent = 'Please put in your name and mobile.'; return; }
-    out.textContent = 'Sending…';
-    fetch('https://mxyrxyhvjndgjqupgstu.supabase.co/functions/v1/inbox-ingest', { method: 'POST',
+  var K = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im14eXJ4eWh2am5kZ2pxdXBnc3R1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIyMTMyNjgsImV4cCI6MjA5Nzc4OTI2OH0.z7F_sUqx56bIcBLxjWFJSP3rT1jhNPAL9_1SWZ7cUog', box = document.getElementById('hq'), q = new URLSearchParams(location.search);
+  var S = { step: 0, kind: '', from: '', to: '', use: '', name: q.get('name') || '', phone: q.get('phone') || '', email: q.get('email') || '' };
+  var KINDS = [['Small van', '🚐', 'Caddy / Transit Connect size'], ['Medium van', '🚚', 'Transit Custom / Vivaro size'], ['Large van', '🚛', 'Long wheelbase Transit / Sprinter'], ['Car', '🚗', 'An everyday car']];
+  var USES = [['Moving house', '🏠'], ['Work or trade', '🧰'], ['Courier / delivery driving', '📦'], ['My car is off the road', '🔧'], ['Something else', '✏️']];
+  var N = 4;
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function today() { return new Date().toISOString().slice(0, 10); }
+  function head(h, help) { return '<div class="hq-bar"><i style="width:' + Math.round((S.step + 1) / N * 100) + '%"></i></div><p class="hq-step">Step ' + (S.step + 1) + ' of ' + N + '</p><h2>' + h + '</h2>' + (help ? '<p class="hq-help">' + help + '</p>' : ''); }
+  function nav(nextLabel, ok) { return '<div class="hq-nav">' + (S.step ? '<button type="button" class="hq-btn hq-back" data-a="back">Back</button>' : '<span></span>') + (nextLabel ? '<button type="button" class="hq-btn" data-a="next"' + (ok ? '' : ' disabled') + '>' + nextLabel + '</button>' : '') + '</div>'; }
+  function render() {
+    var h = '';
+    if (S.step === 0) h = head('What do you need?', 'Pick one — we confirm the exact vehicle when we ring.') + '<div class="hq-tiles">' + KINDS.map(function (k) { return '<button type="button" class="hq-tile' + (S.kind === k[0] ? ' on' : '') + '" data-a="kind" data-v="' + k[0] + '"><span class="ic">' + k[1] + '</span><span><b>' + k[0] + '</b><small>' + k[2] + '</small></span></button>'; }).join('') + '</div>' + nav('', false);
+    else if (S.step === 1) h = head('When do you need it?', 'Rough dates are fine.') + '<label for="hf">From</label><input id="hf" type="date" min="' + today() + '" value="' + esc(S.from) + '"><label for="ht">Back</label><input id="ht" type="date" min="' + (S.from || today()) + '" value="' + esc(S.to) + '">' + nav('Next', S.from && S.to);
+    else if (S.step === 2) h = head('What is it for?') + '<div class="hq-tiles">' + USES.map(function (u) { return '<button type="button" class="hq-tile' + (S.use === u[0] ? ' on' : '') + '" data-a="use" data-v="' + u[0] + '"><span class="ic">' + u[1] + '</span><b>' + u[0] + '</b></button>'; }).join('') + '</div>' + nav('', false);
+    else if (S.step === 3) h = head('Where do we send your price?', S.kind + ' &middot; ' + esc(S.from) + ' to ' + esc(S.to) + ' &middot; ' + esc(S.use)) + '<label for="hn">Your name</label><input id="hn" autocomplete="name" value="' + esc(S.name) + '"><label for="hp">Mobile</label><input id="hp" type="tel" autocomplete="tel" value="' + esc(S.phone) + '"><label for="he">Email (optional)</label><input id="he" type="email" autocomplete="email" value="' + esc(S.email) + '">' + nav('Send', true) + '<p class="hq-out" id="ho" aria-live="polite"></p>';
+    else h = '<h2>Thanks &mdash; we&rsquo;ve got it.</h2><p class="hq-help">We&rsquo;ll ring you shortly to confirm the vehicle, dates and price. Have your driving licence to hand.</p>';
+    box.innerHTML = h;
+  }
+  function read() { var g = function (id) { var el = document.getElementById(id); return el ? el.value.trim() : null; };
+    if (g('hf') !== null) { S.from = g('hf'); S.to = g('ht'); } if (g('hn') !== null) { S.name = g('hn'); S.phone = g('hp'); S.email = g('he'); } }
+  function post() {
+    return fetch('https://mxyrxyhvjndgjqupgstu.supabase.co/functions/v1/inbox-ingest', { method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: K, Authorization: 'Bearer ' + K, 'x-caller': 'kithcars_hire' },
-      body: JSON.stringify({ channel: 'website', sender_name: get('name'), sender_phone: get('phone'), sender_email: get('email'), reg: get('reg').toUpperCase(),
-        message_text: 'HIRE ENQUIRY\nFrom: ' + get('from') + '  Back: ' + get('to') + '\nVehicle: ' + get('kind') + '\nFor: ' + get('use'), intent: 'hire', context: { flow: 'hire', formDoneAt: new Date().toISOString() }, context_hints: 'Hire / rental enquiry (rentals flow). Do NOT quote repairs. Logan calls to confirm dates, vehicle, licence + ID.' }) })
-      .then(function (r) { out.textContent = r.ok ? 'Thanks — we’ve got it. We’ll call you shortly.' : 'That didn’t send — please call 020 4629 9469.'; if (r.ok) f.reset(); })
-      .catch(function () { out.textContent = 'That didn’t send — please call 020 4629 9469.'; });
+      body: JSON.stringify({ channel: 'website', sender_name: S.name, sender_phone: S.phone, sender_email: S.email,
+        message_text: 'HIRE ENQUIRY\nFrom: ' + S.from + '  Back: ' + S.to + '\nVehicle: ' + S.kind + '\nFor: ' + S.use, intent: 'hire',
+        context: { flow: 'hire', formDoneAt: new Date().toISOString() },
+        context_hints: 'Hire / rental enquiry (rentals flow). Do NOT quote repairs. Logan calls to confirm dates, vehicle, licence + ID.' }) })
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r; });
+  }
+  function send(btn) {
+    read(); var o = document.getElementById('ho');
+    if (!S.name || S.phone.replace(/\D/g, '').length < 10) { o.textContent = 'Please put in your name and mobile.'; return; }
+    btn.disabled = true; o.textContent = 'Sending…';
+    try { window.gtag && gtag('event', 'generate_lead', { flow: 'hire' }); } catch (x) {}
+    /* The inbox can be slow to answer even when the enquiry has landed, so one quiet retry before giving up. */
+    post().catch(function () { o.textContent = 'Still sending…'; return new Promise(function (r) { setTimeout(r, 2500); }).then(post); })
+      .then(function () { S.step = 4; render(); })
+      .catch(function () { btn.disabled = false; o.innerHTML = 'That didn&rsquo;t go through &mdash; please call <a href="tel:02046299469">020 4629 9469</a>.'; });
+  }
+  box.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-a]'); if (!b) return; var a = b.getAttribute('data-a'), v = b.getAttribute('data-v');
+    read();
+    if (a === 'kind') { S.kind = v; S.step = 1; }
+    else if (a === 'use') { S.use = v; S.step = 3; }
+    else if (a === 'back') { S.step = Math.max(0, S.step - 1); }
+    else if (a === 'next') { if (S.step === 3) return send(b); S.step++; }
+    render(); box.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
+  box.addEventListener('input', function () { if (S.step === 1) { read(); var nb = box.querySelector('[data-a="next"]'); if (nb) nb.disabled = !(S.from && S.to); } });
+  render();
 })();
 </script>
 </body>
