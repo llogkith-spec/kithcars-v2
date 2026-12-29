@@ -3642,7 +3642,7 @@
       {
         "id": "s1",
         "label": "Stage 1",
-        "text": "ECU remap on a standard car. More power and torque with no hardware changes. Fixed price, inc VAT.",
+        "text": "ECU remap on a standard car. More power and torque with no hardware changes.",
         "price": [
           200,
           200
@@ -3651,7 +3651,7 @@
       {
         "id": "s2",
         "label": "Stage 2",
-        "text": "Remap for a car running supporting hardware. Fixed price for the remap, inc VAT; any hardware you need is quoted separately.",
+        "text": "Remap for a car running supporting hardware. Any hardware you need is quoted separately.",
         "price": [
           300,
           300

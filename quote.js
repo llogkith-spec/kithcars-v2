@@ -2190,7 +2190,7 @@
       return '<h2 class="kq-h">Stage 1 or Stage 2?</h2><p class="kq-help">Not sure? If your car is standard, it\u2019s Stage 1.</p><div class="kq-tiers">' + T.stages.map(function (st) {
         return '<button type="button" class="kq-tier' + (S.tune.stage === st.id && S.tunePicked ? ' on' : '') + '" data-act="ts-go" data-v="' + st.id + '">' +
           '<b>' + esc(st.label) + (st.flag ? ' <i class="kq-flag">' + esc(st.flag) + '</i>' : '') + '</b><small>' + esc(st.text) + '</small>' +
-          '<span><strong>' + range(st.price[0], st.price[1]) + '</strong></span></button>';
+          /* 29 Dec 2026 (Logan): no price on the stage cards — they see it at the end. */ '</button>';
       }).join('') + '</div>' + '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="' + (pageOwnsFlow() ? 'car' : 'flow') + '">Back</button></div>';
     }
     return '<h2 class="kq-h">What engine is it?</h2><p class="kq-help">Gains shown are typical for that engine type \u2014 an estimate, as we don\u2019t do dyno runs.</p>' +
