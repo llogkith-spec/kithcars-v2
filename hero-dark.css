@@ -235,3 +235,7 @@
    headline, which is what matters. */
 .kq-band { padding-block: 0; margin-top: -28px; position: relative; z-index: 3; }
 .kq-band #kq-hero-host #kq { max-height: none; overflow: visible; }
+
+/* 29 Dec 2026 (Logan: "looks bad"): pages whose hero holds a plain .container (we-buy-your-car,
+   cars-for-sale) had the copy and form UNDER the dark scrim, so everything looked greyed out. */
+.page-hero > .container { position: relative; z-index: 2; }
