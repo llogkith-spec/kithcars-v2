@@ -23,7 +23,7 @@
     el.appendChild(renderer.domElement);
     var scene = new T.Scene();
     var cam = new T.PerspectiveCamera(32, w / h, 0.1, 100);
-    cam.position.set(7.5, 3.2, 7.5); cam.lookAt(0, 0.6, 0);
+    cam.position.set(5.6, 2.4, 5.6); cam.lookAt(0, 0.6, 0);
     scene.add(new T.HemisphereLight(0xffffff, 0x666670, 1.1));
     var sun = new T.DirectionalLight(0xffffff, 1.4); sun.position.set(5, 8, 4); scene.add(sun);
 

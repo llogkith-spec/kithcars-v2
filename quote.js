@@ -1718,7 +1718,7 @@
       setTimeout(function () {
         var box = document.getElementById('kq-kit3d'); if (!box) return;
         var go3 = function () { window.KitPreview && window.KitPreview.mount(box); };
-        if (window.KitPreview) go3(); else { var sc = document.createElement('script'); sc.src = '/kit3d.js?v=1'; sc.onload = go3; document.head.appendChild(sc); }
+        if (window.KitPreview) go3(); else { var sc = document.createElement('script'); sc.src = '/kit3d.js?v=2'; sc.onload = go3; document.head.appendChild(sc); }
         Array.prototype.forEach.call(document.querySelectorAll('[data-act="kit-pkg"]'), function (b) {
           var v = b.getAttribute('data-v'); if (!v) return;
           b.addEventListener('mouseenter', function () { window.KitPreview && window.KitPreview.show(v, true); });
@@ -4084,18 +4084,14 @@
          customer's own interest, and it does not promise anything on the partner's behalf. The
          safety line stays, because somebody standing on a live carriageway needs it more than
          we need a form. */
-      return '<div class="kq-done"><h2 class="kq-h">We&rsquo;ve got it. Now the bit that starts the claim.</h2>' +
-        '<p>Someone here will ring you on the number you gave us. Before that call, fill in the ' +
-        'claim details &mdash; <b>that is what actually opens the claim</b>, and the sooner it is ' +
-        'in, the sooner the other driver&rsquo;s insurer has to deal with it.</p>' +
-        '<p><b>Do it now, while you still remember.</b> Their registration, what they said at the ' +
-        'scene, who else saw it &mdash; those are the details people cannot get back a day later, ' +
-        'and they are the ones that decide whether liability is accepted. We have already filled ' +
-        'in what you just told us, so you are not typing your name and reg again.</p>' +
-        '<div class="kq-nav-wrap"><a class="kq-btn kq-btn-main" href="/accident-claim.html">' +
-        'Fill in the claim details</a></div>' +
-        '<p class="kq-small">It saves as you go, and you can send it part-way through and we will ' +
-        'take the rest on the call. If the car is undriveable or you are stood somewhere unsafe, ' +
+      /* 29 Dec 2026 (Logan): "we want them to fill out the form on this landing page — if they don't do it
+         here it's useless having the landing page". The claim form now opens right here, inside the page,
+         already filled with what they told us — no button sending them off to another page. */
+      return '<div class="kq-done"><h2 class="kq-h">We&rsquo;ve got it. Now fill in the claim &mdash; this is what opens it.</h2>' +
+        '<p><b>Do it now, while you still remember</b> &mdash; their registration, what they said, who saw it. ' +
+        'Your name and reg are already filled in. It saves as you go.</p>' +
+        '<iframe src="/accident-claim.html?embed=1" title="Claim details" style="width:100%;height:80vh;min-height:560px;border:1px solid #e5e7eb;border-radius:14px;margin:10px 0;background:#fff" loading="eager"></iframe>' +
+        '<p class="kq-small">If the car is undriveable or you are stood somewhere unsafe, ' +
         'ring us on <a href="tel:' + PHONE_TEL + '">' + PHONE + '</a> now &mdash; and 999 first if ' +
         'you are on a live carriageway.</p></div>';
     }
