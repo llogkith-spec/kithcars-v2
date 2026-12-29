@@ -1387,13 +1387,13 @@
   var LAST_SVC = [['2m', 'Less than 2 months ago', 'oil-filter-change'], ['3m', '2 to 4 months ago', 'service-interim'],
     ['6m', '4 to 12 months ago', 'service-full'], ['12m', 'Over a year ago / not sure', 'service-major']];
   // Miles since the last service, in bands (Logan 26 Dec: tailored to their last-service mileage). [from, to, service]
-  var MILE_BANDS = [[0, 3000, 'oil-filter-change'], [3000, 6000, 'service-interim'], [6000, 9000, 'service-full'], [9000, 12000, 'service-full'],
-    [12000, 15000, 'service-major'], [15000, 20000, 'service-major'], [20000, 30000, 'service-major'], [30000, 0, 'service-major']];
+  // 29 Dec 2026 (Logan: "make it 4 options max"): one band per service — oil & filter / interim / full / major.
+  var MILE_BANDS = [[0, 3000, 'oil-filter-change'], [3000, 6000, 'service-interim'], [6000, 12000, 'service-full'], [12000, 0, 'service-major']];
   var SVC_RANK = { 'oil-filter-change': 0, 'service-interim': 1, 'service-full': 2, 'service-major': 3 };
   function readLastSvc() { var lm = $('#kq-lastmiles'), nb = $('#kq-nowband'); if (lm) S.lastMiles = lm.value; if (nb) S.nowBand = nb.value; if (nowMilesN()) S.miles = String(nowMilesN()); }
   function lastMilesN() { return Number(String(S.lastMiles || '').replace(/[^0-9]/g, '')) || 0; }
   function kmiles(n) { return Number(n).toLocaleString('en-GB'); }
-  function nowMilesN() { var b = MILE_BANDS[S.nowBand]; return b && lastMilesN() ? lastMilesN() + b[0] : 0; }
+  function nowMilesN() { if (!MILE_BANDS[S.nowBand]) S.nowBand = ''; var b = MILE_BANDS[S.nowBand]; return b && lastMilesN() ? lastMilesN() + b[0] : 0; }
   var LAST_DONE = [['oil', 'Oil and oil filter'], ['air', 'Air filter'], ['cabin', 'Cabin / pollen filter'], ['plugs', 'Spark plugs'], ['brakefluid', 'Brake fluid'],
     ['coolant', 'Coolant flush'], ['cambelt', 'Cambelt / timing belt'], ['unsure', 'Not sure']];
   // 26 Dec 2026 (Logan): "with that mileage we can upsell cambelts, coolant flush, brake fluid — anything serviceable".
