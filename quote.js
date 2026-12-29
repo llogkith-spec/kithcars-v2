@@ -1410,6 +1410,14 @@
   }
   /* 26 Dec 2026 (Logan): ask it as a question — "Did you know your car is very likely due for a cambelt? Have you had it
      done?" Yes = "great, you're keeping on top of it". No = "that's fine, we can do it for you" and it goes on the job. */
+  /* 29 Dec 2026 (Logan: "when I press no it should ask do you want an estimate for this, and provide them with an estimate"). */
+  var DUE_JOB = { cambelt: 'timing-belt', coolant: 'coolant-flush', brakefluid: 'brake-fluid' };
+  function dueEst(k) {
+    var id = DUE_JOB[k]; if (!id || !S.band || !C || !C.jobs.some(function (j) { return j.id === id; })) return '';
+    var p = apSafeP(function () { return E.priceJob(C, id, S.band, { ai: (S.ai || {})[id] }); });
+    return p && typeof p.low === 'number' ? range(p.low, p.high) : '';
+  }
+  function apSafeP(f) { try { return f(); } catch (e) { return null; } }
   var DUE_Q = { cambelt: 'a cambelt (timing belt) replacement', coolant: 'a coolant flush', brakefluid: 'a brake fluid change' };
   /* 26 Dec 2026 (Logan): "mention all the other serviceable items for that car, and explain what it does and why they
      should be doing it". Every serviceable item: included in the service they picked / due (with the question or the extra
@@ -1431,7 +1439,7 @@
       var k = x[0], st, col;
       if (inc[k]) { st = '\u2713 Included in your service'; col = '#1f8a4c'; }
       else if ((k === 'plugs' && due['spark-plugs']) || (k === 'fuelfilter' && due['fuel-filter']) || (k === 'cabin' && due['cabin-filter'])) { st = 'Due \u2014 tick it under \u201cAnything else while it is in\u201d'; col = '#b7661a'; }
-      else if (dx[k]) { st = ans[k] === 'yes' ? '\u2713 You\u2019ve had it done' : ans[k] === 'no' ? '\u2713 Added to your job' : 'Likely due \u2014 see the question below'; col = ans[k] ? '#1f8a4c' : '#b7661a'; }
+      else if (dx[k]) { st = ans[k] === 'yes' ? '\u2713 You\u2019ve had it done' : ans[k] === 'est' ? '\u2713 Added to your job' + (dueEst(k) ? ' (' + dueEst(k) + ')' : '') : ans[k] === 'skip' ? 'Left for now' : 'Likely due \u2014 see the question below'; col = ans[k] === 'yes' || ans[k] === 'est' ? '#1f8a4c' : '#b7661a'; }
       else { st = 'Looks fine for now'; col = '#666'; }
       return '<details style="border-bottom:1px solid #eee;padding:8px 2px"><summary style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;list-style:none">' +
         '<b>' + esc(x[1]) + '</b><span style="color:' + col + ';font-weight:700;font-size:.85rem;text-align:right">' + esc(st) + '</span></summary>' +
@@ -1447,7 +1455,13 @@
       var q = '<div style="border:1px solid #f0d9b5;background:#fffaf2;border-radius:12px;padding:10px 12px;margin:8px 0">' +
         '<b>Did you know your car is very likely due for ' + esc(DUE_Q[k]) + '?</b><small style="display:block;color:#8a5a12;margin:3px 0 8px">' + esc(d[k]) + '</small>';
       if (a === 'yes') return q + '<div style="color:#1f8a4c;font-weight:700">\u2713 Great \u2014 you\u2019re keeping on top of your maintenance.</div><a href="#" data-act="due-ans" data-v="' + k + ':">change</a></div>';
-      if (a === 'no') return q + '<div style="font-weight:700">No problem \u2014 we can do that for you while it\u2019s in. \u2713 Added to your job.</div><small style="display:block">' + esc(DUE_EXTRAS[k]) + ' \u2014 priced for your car and confirmed with you before we do any work.</small><a href="#" data-act="due-ans" data-v="' + k + ':">change</a></div>';
+      if (a === 'no') return q + '<div style="font-weight:700;margin-bottom:8px">No problem \u2014 would you like an estimate for ' + esc(DUE_Q[k]) + '?</div>' +
+        '<div style="display:flex;gap:8px"><button type="button" class="kq-btn kq-btn-ghost" style="flex:1" data-act="due-ans" data-v="' + k + ':skip">No thanks</button>' +
+        '<button type="button" class="kq-btn kq-btn-main" style="flex:1" data-act="due-ans" data-v="' + k + ':est">Yes, give me an estimate</button></div></div>';
+      if (a === 'est') { var est = dueEst(k);
+        return q + '<div style="font-weight:700">' + esc(DUE_EXTRAS[k]) + (est ? ': <span style="color:#1f8a4c">' + esc(est) + '</span>' : '') + '</div>' +
+          '<small style="display:block">' + (est ? 'Estimate for your car, inc VAT. ' : '') + '\u2713 Added to your job \u2014 we confirm the exact price with you before we do any work.</small><a href="#" data-act="due-ans" data-v="' + k + ':">change</a></div>'; }
+      if (a === 'skip') return q + '<div>No problem \u2014 we\u2019ll leave it for now. We\u2019ll still check it while your car is in.</div><a href="#" data-act="due-ans" data-v="' + k + ':">change</a></div>';
       return q + '<div style="display:flex;gap:8px"><button type="button" class="kq-btn kq-btn-ghost" style="flex:1" data-act="due-ans" data-v="' + k + ':yes">Yes, it\u2019s been done</button>' +
         '<button type="button" class="kq-btn kq-btn-main" style="flex:1" data-act="due-ans" data-v="' + k + ':no">No</button></div></div>';
     }).join('') + '</div>';
@@ -5544,7 +5558,7 @@
     else if (a === 'due-ans') {
       if (e && e.preventDefault) e.preventDefault();
       var kv = String(el.getAttribute('data-v') || '').split(':'); S.dueAns = S.dueAns || {}; S.dueAns[kv[0]] = kv[1] || '';
-      S.dueAdds = Object.keys(S.dueAns).filter(function (k) { return S.dueAns[k] === 'no'; });
+      S.dueAdds = Object.keys(S.dueAns).filter(function (k) { return S.dueAns[k] === 'est'; });
       track('quote_due_answer', { item: kv[0], answer: kv[1] || 'reset', flow: S.flow }); save(); render();
     }
     else if (a === 'svc-q-next') {
