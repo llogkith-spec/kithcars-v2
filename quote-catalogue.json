@@ -3247,9 +3247,9 @@
       "cat": "mechanical",
       "name": "Exhaust check — we find the problem and price it",
       "type": "fixed",
-      "price": 0,
-      "label": "Free check",
-      "note": "Quick look on the ramp, priced before any work. Logan confirmed free, 27 Dec 2026."
+      "price": 30,
+      "label": "£30 check",
+      "note": "We put it on the ramp, find the problem and give you a written price before any work."
     },
     {
       "id": "alloy-refurb-1",
