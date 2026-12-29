@@ -1811,6 +1811,8 @@
 
   function optionsNeeded() {
     if (S.flow !== 'mechanical' || !S.mech.length) return false;
+    // 29 Dec 2026 (Logan): coilovers etc. have no "OEM" and no Castrol — no parts/oil page on the cosmetic funnel.
+    if (cosmeticPage()) { S.parts = 'aftermarket'; S.oil = S.oil || 'standard'; return false; }
     // Ask whenever either question has something to change: a service for the oil, or any job
     // carrying parts for the grade. A repair-only basket used to skip this page entirely, so
     // there was no way to ask for OEM brake pads.
