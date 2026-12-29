@@ -2123,7 +2123,8 @@
        button says which of the two is missing rather than sitting greyed out with no reason,
        because a dead button with no explanation is the one people tap twice and then leave. */
     var saidHow = !!S.cause;
-    var waiting = adjWaiting();
+    // 29 Dec 2026 (Logan): they must press "that's all the damage" to state what they've put is true — every time, in red.
+    var waiting = adjWaiting() || (items && saidHow && !S.adjOk);
     var ready = items && saidHow && !waiting;
     var label = !items ? 'Tap a panel or a wheel'
       : !saidHow ? 'Tell us how it happened'
@@ -2134,13 +2135,13 @@
        beside the price button it releases - not above it and not up among the panel chips,
        where it read as a third panel. Logan, 9 Dec 2026. */
     var extra = '';
-    if (items && saidHow && (waiting || S.adjOk) && neighbours().length) {
-      extra = '<button type="button" class="kq-btn kq-btn-ghost kq-adj-done' + (S.adjOk ? ' on' : '') +
-        '" data-act="adj-ok">' + (S.adjOk ? '&#10003; That&rsquo;s all' : 'No, that&rsquo;s all the damage') +
+    if (items && saidHow) {
+      extra = '<button type="button" class="kq-btn kq-adj-done' + (S.adjOk ? ' on' : '') + '" style="' + (S.adjOk ? 'background:#1f8a4c;border-color:#1f8a4c;color:#fff' : 'background:#fff;border:2px solid #d0362b;color:#d0362b;font-weight:800') + '"' +
+        ' data-act="adj-ok">' + (S.adjOk ? '&#10003; Confirmed &mdash; that&rsquo;s all the damage' : 'I confirm that&rsquo;s all the damage on the car') +
         '</button>';
       /* With the answer sitting right there, "Answer the question above" points at nothing -
          the question is beside it, not above. The count says what is waiting instead. */
-      if (waiting) label = 'Show my price (' + items + ')';
+      if (waiting) label = S.adjOk ? 'Show my price (' + items + ')' : 'Confirm the damage first';
     }
     return h + nav('flow', 'to-estimate', label, !ready, need, extra);
   }
