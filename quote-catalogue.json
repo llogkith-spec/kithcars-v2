@@ -4389,7 +4389,7 @@
       "standard_ex_vat_per_litre": 12,
       "specialist_brand": "Castrol",
       "default": "standard",
-      "_note": "Standard £12/l, OEM grade £15/l. Castrol specialist is an uplift of £5/l on top of whichever of those applies, so \"£5 a litre more\" is true on either parts grade.",
+      "_note": "Standard £12/l, OEM grade £16.80/l (40% more, Logan 29 Dec). Castrol specialist is an uplift of £5/l on top of whichever of those applies, so \"£5 a litre more\" is true on either parts grade.",
       "specialist_uplift_ex_vat_per_litre": 5
     },
     "parts_grade": {
@@ -4407,7 +4407,8 @@
           "id": "oem",
           "label": "OEM parts",
           "parts_multiplier": 1.4,
-          "oil_ex_vat_per_litre": 15,
+          "oil_ex_vat_per_litre": 16.8,
+          "_oil_note": "29 Dec 2026 (Logan: OEM = 40% more on parts): oil counts as a part, so OEM oil is standard £12 x 1.4 = £16.80/l.",
           "note": "\"Original Equipment Manufacturer\" — the same part your car was built with, from the same supplier that made it for the factory. Exact fit, no guesswork, and it lasts the interval it was designed for. What the main dealer would fit.",
           "repair_parts_multiplier": 1.4
         }
