@@ -1394,8 +1394,9 @@
   function lastMilesN() { return Number(String(S.lastMiles || '').replace(/[^0-9]/g, '')) || 0; }
   function kmiles(n) { return Number(n).toLocaleString('en-GB'); }
   function nowMilesN() { if (!MILE_BANDS[S.nowBand]) S.nowBand = ''; var b = MILE_BANDS[S.nowBand]; return b && lastMilesN() ? lastMilesN() + b[0] : 0; }
-  var LAST_DONE = [['oil', 'Oil and oil filter'], ['air', 'Air filter'], ['cabin', 'Cabin / pollen filter'], ['plugs', 'Spark plugs'], ['brakefluid', 'Brake fluid'],
-    ['coolant', 'Coolant flush'], ['cambelt', 'Cambelt / timing belt'], ['unsure', 'Not sure']];
+  var LAST_DONE = [['oil', 'Oil and oil filter'], ['air', 'Air filter'], ['cabin', 'Cabin / pollen filter'], ['plugs', 'Spark plugs'], ['unsure', 'Not sure']];
+  // 29 Dec 2026 (Logan): brake fluid, coolant flush and cambelt taken off this list — they're asked one by one on the
+  // next screen instead ("Did you know your car is very likely due for…? Have you had it done?").
   // 26 Dec 2026 (Logan): "with that mileage we can upsell cambelts, coolant flush, brake fluid — anything serviceable".
   // Priced on the car (we confirm before any work), so they are a tick to say "yes, look at it", not a fixed line.
   var DUE_EXTRAS = { cambelt: 'Cambelt / timing belt kit + water pump', coolant: 'Coolant flush', brakefluid: 'Brake fluid change' };
