@@ -375,8 +375,8 @@ a{color:inherit}
   var q = new URLSearchParams(location.search);
   var lo = parseInt(q.get('lo'), 10), hi = parseInt(q.get('hi'), 10);
   /* 29 Dec 2026 (Logan: "always give a range — it gives an exact figure"). A fixed price (lo = hi) is shown as
-     the instant-price range, -10% / +25% (SOP 2 Nov), rounded to £5. */
-  if (lo > 0 && hi === lo) { var f5 = function (n) { return Math.round(n / 5) * 5; }; var mid = lo; lo = f5(mid * 0.9); hi = f5(mid * 1.25); }
+     a range running upwards from it (+20%), rounded to £5. */
+  if (lo > 0 && hi === lo) { var f5 = function (n) { return Math.round(n / 5) * 5; }; var mid = lo; lo = f5(mid); hi = f5(mid * 1.2); }   // upwards only, like the funnel's own range
   var job = (q.get('job') || '').slice(0, 90);
 
   function money(n) { return '£' + n.toLocaleString('en-GB'); }

@@ -2903,6 +2903,8 @@
         '<button type="button" class="kq-btn kq-btn-ghost" data-act="too-much">I don&rsquo;t like this ' +
           (S.flow === 'starlight' ? 'price' : 'range') + '</button>' +
       '</div>' +
+      (S.objected && S.flow !== 'bodywork'
+        ? '<p class="kq-small" style="margin-top:8px"><b>No problem.</b> We&rsquo;ll give you a call to talk it through &mdash; there may be a way to bring it down.</p>' : '') +
       '<p class="kq-small kq-change"><button type="button" class="kq-link-btn" data-act="back" data-v="build">Change the job</button></p>' +
       /* No photo box here any more. Logan, 6 Dec: "remove the add another button bit." It was
          right when this was the first time photographs came up; they now get a screen of their
@@ -5461,7 +5463,8 @@
          by pagehide and the email goes as they leave rather than a minute into a video.
          They skip the price screen, but every question is answered and the details are in, so
          this is the end of their funnel too: without funnelDone() Meta is never told. */
-      if ((S.qual || {}).care === 'price') { funnelDone(); toFilm('price'); return; }
+      // 29 Dec 2026 (Logan: "this VSL is just for bodywork"): only bodywork goes to the film; other services carry on to their price.
+      if ((S.qual || {}).care === 'price' && S.flow === 'bodywork') { funnelDone(); toFilm('price'); return; }
       go('estimate');
     }
     /* Carry on into the same enquiry: the work still reaches Logan, tagged onto the job he
@@ -5613,7 +5616,7 @@
       if (rec2) { for (var q = S.mech.length - 1; q >= 0; q--) if (SERVICE_IDS.indexOf(S.mech[q]) !== -1) S.mech.splice(q, 1); S.mech.push(rec2); }
       S.svcQDone = true; track('quote_last_service', { answer: S.lastService, miles: S.miles || '', done: (S.lastDone || []).join(','), flow: S.flow }); save(); render();
     }
-    else if (a === 'too-much') { S.objected = true; save(); crmPush(); toFilm('objection'); }
+    else if (a === 'too-much') { S.objected = true; save(); crmPush(); if (S.flow === 'bodywork') toFilm('objection'); else render(); }   // 29 Dec: the films are bodywork only
     /* Picking a package prices it there and then, so the figure on the card and the figure on
        the next screen are the same number arrived at the same way. */
     else if (a === 'star') {
