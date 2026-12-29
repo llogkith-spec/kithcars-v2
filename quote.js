@@ -2798,6 +2798,10 @@
           if (l && l.id && String(l.id).indexOf('alloy') === 0 && typeof l.low === 'number') { shown.low += l.low; shown.high += l.high; }
         });
       }
+      /* 29 Dec 2026 (Logan): "bodywork estimate is always plus VAT". The engine prices inc VAT; on the
+         bodywork screen we show the ex-VAT figure with "+ VAT" beside it. The lead still records inc VAT. */
+      var bwEx = S.flow === 'bodywork';
+      if (bwEx && shown.low > 0) shown = { low: Math.floor(shown.low / 1.2 / 5) * 5, high: Math.ceil(shown.high / 1.2 / 5) * 5 };
       oneFigure = shown.low === shown.high;
       /* A package is a price, not an estimate. Calling the four Starlight figures "your
          estimate" invites the customer to expect it to move, and it is the one thing on this
@@ -2823,7 +2827,7 @@
       }
       h += '<div class="kq-total"><span>' + hLabel + '</span>' +
         '<div class="kq-total-fig">' + strike +
-          '<b>' + range(shown.low, shown.high) + '</b>' +
+          '<b>' + range(shown.low, shown.high) + (bwEx ? ' <span style="font-size:.55em">+ VAT</span>' : '') + '</b>' +
           (strike ? '<small class="kq-total-off">' + pp.percent + '% off &mdash; ' + esc(pp.name) + '</small>' : '') +
         '</div>' + hTag + '</div>';
       /* Compared against the figure actually on screen, and only when the dealer beats the TOP of
@@ -2878,7 +2882,7 @@
           '</p>' +
           '<details class="kq-more"><summary>What the price covers</summary>' +
           '<div class="kq-more-in">' +
-          '<p>Parts, labour, paint and VAT are all included, worked out from the same rate card our estimators use. If what we find is more than the photos showed, we tell you before we touch anything &mdash; you owe us nothing for looking.</p>' +
+          '<p>Parts, labour and paint are all included' + (S.flow === 'bodywork' ? ' &mdash; prices are plus VAT' : ', and VAT') + ', worked out from the same rate card our estimators use. If what we find is more than the photos showed, we tell you before we touch anything &mdash; you owe us nothing for looking.</p>' +
           (oneFigure ? ''
             : '<p>Bodywork moves with how deep the damage goes and what sits behind the panel, which is why we give you the span we stand behind rather than a figure that changes later. We also decide the repair method, so you don&rsquo;t have to.</p>') +
           '<p>Balance paid on collection. 12-month workmanship warranty. Courtesy car available at &pound;40 a day while your car is with us.</p>' +
@@ -3215,6 +3219,15 @@
      none. Hard-blocking it would be worse than it sounds: plenty of these come in from a desk
      at work, hours after the kerb, and a funnel that refuses to price for them does not get
      a photograph, it gets a closed tab. */
+  var _plg = false;
+  function photoLeaveGuard() {
+    if (_plg) return; _plg = true;
+    window.addEventListener('beforeunload', function (ev) {
+      if (S.step !== 'photos' || (S.photos || []).length || S.photoTried) return;
+      track('quote_photo_leave', { flow: S.flow });
+      ev.preventDefault(); ev.returnValue = ''; return '';
+    });
+  }
   function viewPhotos() {
     var n = (S.photos || []).length;
     return '<h2 class="kq-h">' + (n ? 'Good &mdash; that is what we need.' : 'Now show us the damage') + '</h2>' +
@@ -3231,10 +3244,10 @@
          against the same reference, exactly as they do when a photograph is added at the end. */
       '<button type="button" class="kq-btn kq-btn-main" data-act="photos-done"' + ((n || S.photoTried) ? '' : ' disabled') + '>' +
       ((n || S.photoTried) ? 'Done &mdash; show my price' : 'Add a photo to carry on') + '</button></div>' +
-      /* The one way past, and it is a statement rather than a dismissal: it says where they
-         are, which is a thing the adviser needs, instead of just closing the question. */
-      '<p class="kq-small kq-change"><button type="button" class="kq-link-btn" data-act="photos-later">' +
-      'I&rsquo;m not at the car &mdash; I&rsquo;ll send them later</button></p>';
+      /* 29 Dec 2026 (Logan): "remove the I'm not at the car bit — they must upload a picture". No way past
+         without a photo. Leaving the page here asks them to stay (photoLeaveGuard). */
+      '<p class="kq-small" style="margin-top:10px;color:#6b7280">Not at the car? Keep this page open &mdash; your answers are saved, so you can come back and add the photo when you are.</p>' +
+      (function () { photoLeaveGuard(); return ''; })();
   }
 
   function viewQualify() {
