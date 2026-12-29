@@ -3448,7 +3448,9 @@
   }
 
   function viewCalendar() {
-    var cal = FLOWS[S.flow].cal, days = E.bookableDays(C, cal);
+    var cal = FLOWS[S.flow].cal;
+    if (S.mech.indexOf('mot') !== -1 && C.booking && C.booking.slots && C.booking.slots.mot) cal = 'mot';   // 29 Dec 2026 (Logan): MOTs 09:00–15:00
+    var days = E.bookableDays(C, cal);
     var day = S.day ? days.filter(function (d) { return d.key === S.day; })[0] : null;
     // The soonest slot the workshop actually has. This is the honest version of urgency: it is
     // true, it is checkable, and when the next free slot is two days out it does the same job
