@@ -1714,7 +1714,23 @@
     }
     /* 27 Dec 2026 (Logan): body kit — ask which package: full kit, half (front + back), front only, back only. */
     if (S.cosWhat === 'body-kit' && !S.kitPkg) {
-      return '<h2 class="kq-h">Which body kit package?</h2><div class="kq-svcs">' + KIT_PKGS.map(function (x) { return tyBtn('kit-pkg', x[0], x[1], x[2], false); }).join('') + '</div>' + grid +
+      /* 29 Dec 2026 (Logan): 3D preview of each package (kit3d.js). Hover or tap-and-hold a card to show it. */
+      setTimeout(function () {
+        var box = document.getElementById('kq-kit3d'); if (!box) return;
+        var go3 = function () { window.KitPreview && window.KitPreview.mount(box); };
+        if (window.KitPreview) go3(); else { var sc = document.createElement('script'); sc.src = '/kit3d.js?v=1'; sc.onload = go3; document.head.appendChild(sc); }
+        Array.prototype.forEach.call(document.querySelectorAll('[data-act="kit-pkg"]'), function (b) {
+          var v = b.getAttribute('data-v'); if (!v) return;
+          b.addEventListener('mouseenter', function () { window.KitPreview && window.KitPreview.show(v, true); });
+          b.addEventListener('focus', function () { window.KitPreview && window.KitPreview.show(v, true); });
+          b.addEventListener('mouseleave', function () { window.KitPreview && window.KitPreview.show(v, false); });
+        });
+      }, 0);
+      return '<h2 class="kq-h">Which body kit package?</h2>' +
+        '<div style="position:relative;margin:4px 0 12px;border-radius:14px;background:linear-gradient(#f6f7f9,#eceef2);overflow:hidden">' +
+        '<div id="kq-kit3d" style="height:240px"></div>' +
+        '<p class="kq-kit3d-label" style="position:absolute;left:12px;bottom:6px;margin:0;font-size:.85em;font-weight:700;color:#d0362b"></p></div>' +
+        '<div class="kq-svcs">' + KIT_PKGS.map(function (x) { return tyBtn('kit-pkg', x[0], x[1], x[2], false); }).join('') + '</div>' + grid +
         '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="cos-what" data-v="">Back</button></div>';
     }
     if (S.cosWhat === 'body-kit' && !S.kitFinish) {
@@ -1857,7 +1873,7 @@
   // 29 Dec 2026 (Logan): wheel alignment £120, tyre pressure sensor £60–£90 fitted, puncture check on the others £10 (inc VAT).
   var TY_ADD_PRICE = { alignment: [120, 120], tpms: [60, 90], puncture: [10, 10] };
   function tyBtn(act, v, label, sub, on) {
-    return '<button type="button" class="kq-btn kq-btn-ghost" style="text-align:left;width:100%;white-space:normal' + (on ? ';outline:2px solid currentColor' : '') + '" data-act="' + act + '" data-v="' + v + '"><b>' + esc(label) + '</b>' + (sub ? '<small style="display:block;font-weight:400;opacity:.75">' + esc(sub) + '</small>' : '') + '</button>';
+    return '<button type="button" class="kq-btn kq-btn-ghost" style="text-align:left;width:100%;white-space:normal;flex-direction:column;align-items:flex-start;justify-content:center' + (on ? ';outline:2px solid currentColor' : '') + '" data-act="' + act + '" data-v="' + v + '"><b>' + esc(label) + '</b>' + (sub ? '<small style="display:block;font-weight:400;opacity:.75">' + esc(sub) + '</small>' : '') + '</button>';
   }
   function viewTyres() {
     var T = C.tyres, sz = S.tyre, st = S.tyStep || 0;
