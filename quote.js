@@ -3215,6 +3215,15 @@
      none. Hard-blocking it would be worse than it sounds: plenty of these come in from a desk
      at work, hours after the kerb, and a funnel that refuses to price for them does not get
      a photograph, it gets a closed tab. */
+  var _plg = false;
+  function photoLeaveGuard() {
+    if (_plg) return; _plg = true;
+    window.addEventListener('beforeunload', function (ev) {
+      if (S.step !== 'photos' || (S.photos || []).length || S.photoTried) return;
+      track('quote_photo_leave', { flow: S.flow });
+      ev.preventDefault(); ev.returnValue = ''; return '';
+    });
+  }
   function viewPhotos() {
     var n = (S.photos || []).length;
     return '<h2 class="kq-h">' + (n ? 'Good &mdash; that is what we need.' : 'Now show us the damage') + '</h2>' +
@@ -3231,10 +3240,10 @@
          against the same reference, exactly as they do when a photograph is added at the end. */
       '<button type="button" class="kq-btn kq-btn-main" data-act="photos-done"' + ((n || S.photoTried) ? '' : ' disabled') + '>' +
       ((n || S.photoTried) ? 'Done &mdash; show my price' : 'Add a photo to carry on') + '</button></div>' +
-      /* The one way past, and it is a statement rather than a dismissal: it says where they
-         are, which is a thing the adviser needs, instead of just closing the question. */
-      '<p class="kq-small kq-change"><button type="button" class="kq-link-btn" data-act="photos-later">' +
-      'I&rsquo;m not at the car &mdash; I&rsquo;ll send them later</button></p>';
+      /* 29 Dec 2026 (Logan): "remove the I'm not at the car bit — they must upload a picture". No way past
+         without a photo. Leaving the page here asks them to stay (photoLeaveGuard). */
+      '<p class="kq-small" style="margin-top:10px;color:#6b7280">Not at the car? Keep this page open &mdash; your answers are saved, so you can come back and add the photo when you are.</p>' +
+      (function () { photoLeaveGuard(); return ''; })();
   }
 
   function viewQualify() {
