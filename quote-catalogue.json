@@ -1,6 +1,11 @@
 {
   "_readme": "KITH instant-quote price book. Edit numbers here; the website and the AI estimate both read this file. All customer-facing prices include VAT. Labour follows SOP v8 retail: LOW tier for servicing and brakes, TOP for everything else; multiplier x2 under 2.0 hrs, x1.5 at 2.0 hrs and over; 'x2' jobs are always x2. Hours and parts ranges per vehicle size are STARTING ASSUMPTIONS to be checked by KITH before launch.\n\nNov 2026: diagnostics and heavy engine work came out of the funnel. KITH takes servicing, MOT and quick jobs mechanically - brakes and the exhaust back box are what is left here - plus tyres, tuning and bodywork. Quoting a clutch or a DPF generated enquiries the workshop will not take, which costs a reply to every one of them and teaches the ad platforms the wrong buyer.",
   "version": "2026-10-16b",
+  "ctcarbon": {
+    "_note": "29 Dec 2026 (Logan): body kit parts from CT Carbon + 10%. Fitting figures below are placeholders inc VAT — Logan to confirm.",
+    "markup": 0.10,
+    "fit": { "full": 250, "half": 150, "front": 80, "rear": 110, "skirts": 100 }
+  },
   "rates_inc_vat": {
     "LOW": 72,
     "TOP": 84,
