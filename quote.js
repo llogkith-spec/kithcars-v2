@@ -229,6 +229,7 @@
        out as a follow-up to a lead already on the desk instead of as a second customer. */
     star: '',   // chosen starlight package id
     photosAsked: false, photosLater: false,  // the photo step: answered, and how
+    motClass: '',     // 29 Dec: MOT class first — '4' car / small van, '7' van 3,000–3,500kg
     dueSeen: false,   // 29 Dec: shown the 'by the way, these are due' step after liking the range
     dueStep: false,
     accepted: false,  // they pressed "I like this range" on a funnel with no slot step
@@ -1663,20 +1664,29 @@
     ['service-major', 'MOT + major service', 'Everything, plus plugs and brake fluid \u2014 MOT drops to \u00a321']];
   var MOT_KNOWN = [['tyres', 'Tyres look worn'], ['brakes', 'Brakes noisy or soft'], ['light', 'A warning light is on'], ['bulbs', 'A bulb is out'],
     ['wipers', 'Wipers smear or a chip in the screen'], ['exhaust', 'Exhaust is loud or smoky'], ['none', 'Nothing I know of']];
+  // 29 Dec 2026 (Logan: "it must figure out if it's a class 4 or class 7 MOT first — the add-ons after").
+  // Class 4 £50, class 7 £55, both outside VAT. The £21-with-a-service deal is class 4 only.
+  function motFee() { return S.motClass === '7' ? 55 : 50; }
   function motOptPrice(id) {
-    var mot = (id === 'service-full' || id === 'service-major') ? 21 : 50;
-    if (!id) return '\u00a350';
+    var mot = (S.motClass !== '7' && (id === 'service-full' || id === 'service-major')) ? 21 : motFee();
+    if (!id) return '\u00a3' + motFee();
     try { var l = E.priceJob(C, id, svcBandId(), { oil: S.oil, parts: S.parts }); if (typeof l.low === 'number') return 'from \u00a3' + Math.round(l.low + mot); } catch (e) {}
     return '';
   }
   function viewMot() {
     var grid = '<style>.kq-svcs{display:grid;gap:10px}</style>', v = S.vehicle || {}, days = motDays(v);
+    if (!S.motClass) {
+      return '<h2 class="kq-h">What are we testing?</h2><p class="kq-help">This sets which MOT it needs.</p><div class="kq-svcs">' +
+        [['4', 'Car, or a van up to 3,000kg', 'Class 4 MOT \u2014 \u00a350'], ['7', 'Van over 3,000kg, up to 3,500kg', 'Class 7 MOT \u2014 \u00a355 (most Transits, Sprinters and Crafters)']].map(function (x) {
+          return '<button type="button" class="kq-btn kq-btn-ghost" style="text-align:left;justify-content:flex-start;width:100%;white-space:normal" data-act="mot-class" data-v="' + x[0] + '"><span><b>' + esc(x[1]) + '</b><small style="display:block;font-weight:400;opacity:.75">' + esc(x[2]) + '</small></span></button>';
+        }).join('') + '</div>' + grid + '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="car">Back</button></div>';
+    }
     if (!S.motStep) {
       var due = motWhen(v) ? '<p class="kq-help">' + (days < 0 ? 'Your MOT ran out on <b>' + esc(motWhen(v)) + '</b> \u2014 the car can\u2019t be driven except to a booked test.' : 'Your MOT runs out on <b>' + esc(motWhen(v)) + '</b>' + (days <= 30 ? ' \u2014 ' + esc(motHowLong(days)) : '') + '. You can test up to a month early and keep the same date.') + '</p>' : '';
       var cur = S.mech.filter(function (id) { return id !== 'mot'; })[0] || '';
       return '<h2 class="kq-h">Just the MOT, or add something?</h2>' + due + '<div class="kq-svcs">' +
-        MOT_OPTS.map(function (x) { return '<button type="button" class="kq-btn kq-btn-ghost" style="text-align:left;justify-content:space-between;width:100%;white-space:normal' + (S.motPicked && cur === x[0] ? ';outline:2px solid currentColor' : '') + '" data-act="mot-opt" data-v="' + x[0] + '"><span><b>' + esc(x[1]) + '</b><small style="display:block;font-weight:400;opacity:.75">' + esc(x[2]) + '</small></span><em style="font-style:normal;opacity:.85">' + esc(motOptPrice(x[0])) + '</em></button>'; }).join('') +
-        '</div>' + grid + '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="back" data-v="car">Back</button></div>';
+        MOT_OPTS.map(function (x) { if (S.motClass === '7') x = [x[0], x[1], String(x[2]).replace(' \u2014 MOT drops to \u00a321', '')]; return '<button type="button" class="kq-btn kq-btn-ghost" style="text-align:left;justify-content:space-between;width:100%;white-space:normal' + (S.motPicked && cur === x[0] ? ';outline:2px solid currentColor' : '') + '" data-act="mot-opt" data-v="' + x[0] + '"><span><b>' + esc(x[1]) + '</b><small style="display:block;font-weight:400;opacity:.75">' + esc(x[2]) + '</small></span><em style="font-style:normal;opacity:.85">' + esc(motOptPrice(x[0])) + '</em></button>'; }).join('') +
+        '</div>' + grid + '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="mot-class" data-v="">Back</button></div>';
     }
     var k = S.motKnown || [];
     return '<h2 class="kq-h">Anything you already know needs doing?</h2><p class="kq-help">Optional \u2014 it helps us have the parts ready so you\u2019re not waiting if it fails.</p><div class="kq-svcs">' +
@@ -2288,12 +2298,14 @@
             return l.jobId === id || l.id === id || l.id === 'service-' + id;
           })[0] || null;
         }
-        if (bundle) {
+        if (bundle && S.motClass !== '7') {
           return { id: 'mot', name: bundle.name, kind: 'fixed', low: bundle.low, high: bundle.low,
                    label: money(bundle.low), note: bundle.note, conditional: true,
                    standalone: bundle.was };
         }
-        return E.priceJob(C, 'mot', S.band, { ai: S.ai.mot });
+        var ml = E.priceJob(C, 'mot', S.band, { ai: S.ai.mot });
+        if (S.motClass === '7' && ml) { ml = Object.assign({}, ml, { low: 55, high: 55, label: '\u00a355', name: 'MOT test (class 7)' }); }
+        return ml;
       }).filter(Boolean).concat(addonLines).concat(dueJobIds().map(function (id) {
         var l = apSafeP(function () { return E.priceJob(C, id, S.band, { ai: (S.ai || {})[id], parts: S.parts }); });
         if (l) l.note = (l.note ? l.note + ' · ' : '') + 'Added — due at your mileage';
@@ -3089,6 +3101,7 @@
        question we already know the answer to, and the bands say "under £300" under a roof they
        picked at £800, which reads as the funnel not having been paying attention. */
     if (S.flow === 'starlight') return [];
+    if (motPage()) return [];   // 29 Dec 2026 (Logan): no budget question for an MOT
     /* 29 Dec 2026 (Logan: "the price range must be similar to the job picked — it can't show £300 for
        jobs that are already £600+"). The bands are built round this job's own estimate: under it, about
        it, above it, whatever it takes. Same ids (b1–b4), so the lead score reads them the same way.
@@ -3890,7 +3903,7 @@
       q('Who is paying?', pick('pay', [['own', 'Me'], ['business', 'My company'], ['warranty', 'Warranty company']])) +
       (m.pay === 'business' || m.pay === 'warranty' ? '<div class="kq-row">' + box('company', 'Company name', m.company, 'maxlength="80" autocomplete="organization"') + '</div>' : '') +
       (S.flow === 'bodywork' ? q('Going through insurance?', pick('ins', [['Yes', 'Yes'], ['No', 'No'], ['Not sure', 'Not sure']])) : '') +
-      (S.mech.indexOf('mot') !== -1 || S.wantMot ? q('What is it?', pick('kind', [['Car', 'Car'], ['Small van', 'Small van'], ['Large van (MOT class 7)', 'Large van, over 3,000kg'], ['Minibus or camper', 'Minibus or camper']])) : '') +
+      ((S.mech.indexOf('mot') !== -1 || S.wantMot) && !S.motClass ? q('What is it?', pick('kind', [['Car', 'Car'], ['Small van', 'Small van'], ['Large van (MOT class 7)', 'Large van, over 3,000kg'], ['Minibus or camper', 'Minibus or camper']])) : '') +
       (mech ? '<fieldset class="kq-qual-q"><legend class="kq-label">Noticed any of these?</legend>' + MORE_SIGNS.map(function (s, i) {
         return '<label class="kq-check"><input type="checkbox" name="kq-sign" value="' + esc(s) + '"' + ((m.signs || []).indexOf(s) >= 0 ? ' checked' : '') + '/> ' + esc(s) + '</label>'; }).join('') + '</fieldset>' : '') +
       // 29 Dec 2026 (Logan: "we already have their mileage — why again?"): asked only if we don't have it yet.
@@ -5751,6 +5764,7 @@
     else if (a === 'kit-finish') { S.kitFinish = v; S.mech = S.mech.filter(function (id) { return COS_JOBS.indexOf(id) === -1; }); S.mech.push('kit-' + S.kitPkg + '-' + ({ 'gloss-black': 'gloss', colour: 'colour', unsure: 'unsure' }[v] || 'unsure')); track('quote_bodykit', { pkg: S.kitPkg, finish: v }); save(); render(); }
     else if (a === 'cos-job') { S.mech = S.mech.filter(function (id) { return COS_JOBS.indexOf(id) === -1; }); S.mech.push(v); S.cosWhat = 'picked'; save(); render(); }
     else if (a === 'mot-opt') { S.mech = ['mot'].concat(v ? [v] : []); S.motPicked = true; S.motStep = 1; track('quote_mot_option', { option: v || 'mot-only' }); save(); render(); }
+    else if (a === 'mot-class') { S.motClass = v; S.motStep = 0; S.more = S.more || {}; if (v) S.more.kind = v === '7' ? 'Large van (MOT class 7)' : 'Car'; track('quote_mot_class', { cls: v }); save(); render(); }
     else if (a === 'mot-step') { S.motStep = Number(v); save(); render(); }
     else if (a === 'ex-prob') { S.exProb = v; track('quote_exhaust_problem', { problem: v }); save(); render(); }
     else if (a === 'ex-unsure') { var xi = S.mech.indexOf('exhaust-check'); if (xi === -1) { S.mech = S.mech.filter(function (id) { return EX_PARTS.indexOf(id) === -1; }); S.mech.push('exhaust-check'); } else S.mech.splice(xi, 1); save(); render(); }
