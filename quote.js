@@ -2798,6 +2798,10 @@
           if (l && l.id && String(l.id).indexOf('alloy') === 0 && typeof l.low === 'number') { shown.low += l.low; shown.high += l.high; }
         });
       }
+      /* 29 Dec 2026 (Logan): "bodywork estimate is always plus VAT". The engine prices inc VAT; on the
+         bodywork screen we show the ex-VAT figure with "+ VAT" beside it. The lead still records inc VAT. */
+      var bwEx = S.flow === 'bodywork';
+      if (bwEx && shown.low > 0) shown = { low: Math.floor(shown.low / 1.2 / 5) * 5, high: Math.ceil(shown.high / 1.2 / 5) * 5 };
       oneFigure = shown.low === shown.high;
       /* A package is a price, not an estimate. Calling the four Starlight figures "your
          estimate" invites the customer to expect it to move, and it is the one thing on this
@@ -2823,7 +2827,7 @@
       }
       h += '<div class="kq-total"><span>' + hLabel + '</span>' +
         '<div class="kq-total-fig">' + strike +
-          '<b>' + range(shown.low, shown.high) + '</b>' +
+          '<b>' + range(shown.low, shown.high) + (bwEx ? ' <span style="font-size:.55em">+ VAT</span>' : '') + '</b>' +
           (strike ? '<small class="kq-total-off">' + pp.percent + '% off &mdash; ' + esc(pp.name) + '</small>' : '') +
         '</div>' + hTag + '</div>';
       /* Compared against the figure actually on screen, and only when the dealer beats the TOP of
@@ -2878,7 +2882,7 @@
           '</p>' +
           '<details class="kq-more"><summary>What the price covers</summary>' +
           '<div class="kq-more-in">' +
-          '<p>Parts, labour, paint and VAT are all included, worked out from the same rate card our estimators use. If what we find is more than the photos showed, we tell you before we touch anything &mdash; you owe us nothing for looking.</p>' +
+          '<p>Parts, labour and paint are all included' + (S.flow === 'bodywork' ? ' &mdash; prices are plus VAT' : ', and VAT') + ', worked out from the same rate card our estimators use. If what we find is more than the photos showed, we tell you before we touch anything &mdash; you owe us nothing for looking.</p>' +
           (oneFigure ? ''
             : '<p>Bodywork moves with how deep the damage goes and what sits behind the panel, which is why we give you the span we stand behind rather than a figure that changes later. We also decide the repair method, so you don&rsquo;t have to.</p>') +
           '<p>Balance paid on collection. 12-month workmanship warranty. Courtesy car available at &pound;40 a day while your car is with us.</p>' +
