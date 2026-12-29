@@ -3935,7 +3935,7 @@
       (mech ? '<fieldset class="kq-qual-q"><legend class="kq-label">Noticed any of these?</legend>' + MORE_SIGNS.map(function (s, i) {
         return '<label class="kq-check"><input type="checkbox" name="kq-sign" value="' + esc(s) + '"' + ((m.signs || []).indexOf(s) >= 0 ? ' checked' : '') + '/> ' + esc(s) + '</label>'; }).join('') + '</fieldset>' : '') +
       // 29 Dec 2026 (Logan: "we already have their mileage — why again?"): asked only if we don't have it yet.
-      '<div class="kq-row">' + (knownMiles() ? '' : box('miles', 'Mileage (roughly)', m.miles, 'inputmode="numeric" maxlength="7"')) +
+      '<div class="kq-row">' + /* 29 Dec 2026 (Logan): no mileage question in the extras, on any page. */
       (S.day ? '' : box('day', 'Day that suits you', m.day, 'type="date" min="' + new Date().toISOString().slice(0, 10) + '"')) + '</div>' +
       '<div>' + box('notes', 'Anything else we should know?', m.notes, 'maxlength="300"') + '</div><div class="kq-row" style="margin-top:12px">' + box('code', 'Discount or referral code', m.code, 'maxlength="30" autocapitalize="characters"') + '</div>' +
       '<button type="button" class="kq-btn kq-btn-main" data-act="more-go">Send</button>' +
