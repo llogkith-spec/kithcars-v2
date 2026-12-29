@@ -229,6 +229,8 @@
        out as a follow-up to a lead already on the desk instead of as a second customer. */
     star: '',   // chosen starlight package id
     photosAsked: false, photosLater: false,  // the photo step: answered, and how
+    dueSeen: false,   // 29 Dec: shown the 'by the way, these are due' step after liking the range
+    dueStep: false,
     accepted: false,  // they pressed "I like this range" on a funnel with no slot step
     qual: { when: '', budget: '', care: '' }, netSent: false, qualSent: false, photoTried: false,
     doneFired: false,
@@ -1466,12 +1468,29 @@
     }).join('');
     return '<div class="kq-addons"><label class="kq-label">Everything on your car that needs looking after</label><p class="kq-help" style="margin:2px 0 4px">Tap any item to see what it does and why it matters.</p>' + rows + '</div>';
   }
+  /* 29 Dec 2026 (Logan: "first sell them the service. After they're happy with the range, say by the way, at this
+     mileage these other serviceable items should be done, and show them pictures — cambelt, water pump, brake
+     fluid, coolant"). Simple drawings until real workshop photos replace them. */
+  var DUE_PIC = {
+    cambelt: '<svg viewBox="0 0 120 80" width="120" height="80" aria-hidden="true"><rect width="120" height="80" rx="10" fill="#f3f4f6"/><circle cx="32" cy="28" r="14" fill="#9ca3af"/><circle cx="32" cy="28" r="5" fill="#4b5563"/><circle cx="88" cy="28" r="14" fill="#9ca3af"/><circle cx="88" cy="28" r="5" fill="#4b5563"/><circle cx="60" cy="62" r="10" fill="#9ca3af"/><circle cx="60" cy="62" r="4" fill="#4b5563"/><path d="M18 28 A14 14 0 0 1 46 22 L74 22 A14 14 0 0 1 102 28 L70 62 A10 10 0 0 1 50 62 Z" fill="none" stroke="#111827" stroke-width="4" stroke-linejoin="round"/></svg>',
+    coolant: '<svg viewBox="0 0 120 80" width="120" height="80" aria-hidden="true"><rect width="120" height="80" rx="10" fill="#f3f4f6"/><rect x="42" y="18" width="36" height="52" rx="8" fill="#ec4899" opacity=".85"/><rect x="52" y="10" width="16" height="10" rx="3" fill="#374151"/><path d="M60 34 c-6 8 -6 14 0 16 c6 -2 6 -8 0 -16z" fill="#fff"/></svg>',
+    brakefluid: '<svg viewBox="0 0 120 80" width="120" height="80" aria-hidden="true"><rect width="120" height="80" rx="10" fill="#f3f4f6"/><rect x="44" y="20" width="32" height="50" rx="6" fill="#fde68a"/><rect x="52" y="12" width="16" height="10" rx="3" fill="#111827"/><text x="60" y="50" font-size="10" font-family="Arial" font-weight="700" text-anchor="middle" fill="#92400e">DOT 4</text></svg>'
+  };
+  function dueStepView() {
+    var d = dueExtras(), keys = Object.keys(d);
+    var m = nowMilesN() || Number(String(S.miles || '').replace(/[^0-9]/g, '')) || 0;
+    return '<h2 class="kq-h">By the way \u2014 at ' + (m ? kmiles(m) + ' miles' : 'this mileage') + ', these are usually due</h2>' +
+      '<p class="kq-help">You\u2019re happy with the service. While your car is in, these are the other items that should be looked after now. Tell us if they\u2019ve been done \u2014 if not, we\u2019ll give you an estimate.</p>' +
+      dueExtrasUI() +
+      '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="due-step-back">Back to my price</button>' +
+      '<button type="button" class="kq-btn kq-btn-main" data-act="due-step-done">' + ((S.dueAdds || []).length ? 'See my updated price' : 'Carry on') + '</button></div>';
+  }
   function dueExtrasUI() {
     var d = dueExtras(), keys = Object.keys(d); if (!keys.length) return '';
     var ans = S.dueAns || {};
     return '<div class="kq-addons"><label class="kq-label">A couple of quick checks for your mileage</label>' + keys.map(function (k) {
       var a = ans[k];
-      var q = '<div style="border:1px solid #f0d9b5;background:#fffaf2;border-radius:12px;padding:10px 12px;margin:8px 0">' +
+      var q = '<div style="border:1px solid #f0d9b5;background:#fffaf2;border-radius:12px;padding:10px 12px;margin:8px 0">' + (DUE_PIC[k] ? '<div style="float:right;margin:0 0 6px 10px">' + DUE_PIC[k] + '</div>' : '') +
         '<b>Did you know your car is very likely due for ' + esc(DUE_Q[k]) + '?</b><small style="display:block;color:#8a5a12;margin:3px 0 8px">' + esc(d[k]) + '</small>';
       if (a === 'yes') return q + '<div style="color:#1f8a4c;font-weight:700">\u2713 Great \u2014 you\u2019re keeping on top of your maintenance.</div><a href="#" data-act="due-ans" data-v="' + k + ':">change</a></div>';
       if (a === 'no') return q + '<div style="font-weight:700;margin-bottom:8px">No problem \u2014 would you like an estimate for ' + esc(DUE_Q[k]) + '?</div>' +
@@ -1536,7 +1555,7 @@
         '<em style="font-size:1.1em;font-weight:800">' + esc(price) + '</em></label>' +
         '<details class="kq-inc"><summary>What\u2019s included</summary>' + (id === 'oil-filter-change' ? '<div class="kq-inc-g"><ul><li>Engine oil to your car\u2019s own specification</li><li>Oil filter</li><li>Sump plug washer</li><li>Fluid levels topped up</li></ul></div>' : svcIncluded(SVC_COL[id])) + '</details></div>';
     }).join('') + '</div>';
-    if (hasService()) h += '<h3 class="kq-sub">Add to it</h3>' + motBundleUI() + addonUI() + svcChecklistUI() + dueExtrasUI();
+    if (hasService()) h += '<h3 class="kq-sub">Add to it</h3>' + motBundleUI() + addonUI() + svcChecklistUI();   // 29 Dec: the due checks come after they like the range
     var label = hasService() ? 'Next' : 'Pick a service';
     return h + '<style>.kq-svcs{display:grid;gap:10px}.kq-svc{border:1px solid #e5e7eb;border-radius:12px;padding:4px 6px 6px;background:#fff}.kq-svc.on{border-color:#d0362b;box-shadow:0 0 0 2px rgba(208,54,43,.12)}' +
       '.kq-inc summary{cursor:pointer;font-weight:700;font-size:.9rem;padding:4px 10px;color:#d0362b}.kq-inc-g{padding:2px 12px}.kq-inc-g ul{margin:4px 0 8px 18px;padding:0;font-size:.88rem}.kq-pop{font-style:normal;font-size:.7rem;background:#111;color:#fff;border-radius:999px;padding:1px 7px;vertical-align:middle}</style>' +
@@ -2681,6 +2700,7 @@
 
   /* ---------- step: estimate ---------- */
   function viewEstimate() {
+    if (S.dueStep) return dueStepView();
     if (!S.lines.length) return '<div class="kq-loading" role="status"><span class="kq-spin"></span>Working out your price…</div>';
     // For mechanical, the Brain is the only source of the headline figure.
     // While it's thinking, show a countdown rather than the local estimate —
@@ -5553,6 +5573,12 @@
       track(a === 'photos-done' ? 'quote_photos_added' : 'quote_photos_deferred', { flow: S.flow });
       save();
       go('details');
+    }
+    else if (a === 'to-slot' && !S.dueSeen && hasService() && Object.keys(dueExtras()).length) {
+      S.dueSeen = true; S.dueStep = true; track('quote_due_step', { flow: S.flow }); save(); render(); try { root.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (x) {}
+    }
+    else if (a === 'due-step-back' || a === 'due-step-done') {
+      S.dueStep = false; try { compute(); } catch (x) {} save(); render(); try { root.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (x) {}
     }
     else if (a === 'to-slot') {
       track('quote_book_click', { value: S.totals ? S.totals.low : 0, currency: 'GBP', flow: S.flow });
