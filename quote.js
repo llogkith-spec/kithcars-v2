@@ -803,6 +803,15 @@
        and then reads "Enter your reg for a price" has no confirmation that the tap did anything,
        and the funnel looks identical whichever of the three they chose. Naming the service is
        the receipt for the tap. */
+    /* 29 Dec 2026: the MOT, exhaust and repairs pages said "for a servicing price" — name each page's own service. */
+    function pageRegH() {
+      var ds = (root && root.dataset) || {};
+      if (S.flow !== 'mechanical') return '';
+      if (ds.motFunnel) return 'Enter your reg for an MOT price';
+      if (ds.exhaust) return 'Enter your reg for an exhaust price';
+      if (ds.repairs) return 'Enter your reg for a repair price';
+      return '';
+    }
     var REG_H = {
       bodywork:   'Enter your reg for a bodywork quote',
       mechanical: 'Enter your reg for a servicing price',
@@ -819,7 +828,7 @@
     };
     var heading = found ? (S.flow === 'tyres' ? 'Which car are the tyres for?' : 'Which car is it?')
       : S.manual ? 'Tell us about the car'
-      : (REG_H[S.flow] || 'Enter your reg for a price');
+      : (pageRegH() || REG_H[S.flow] || 'Enter your reg for a price');
     var h = '<h2 class="kq-h">' + heading + '</h2>';
     if (!found && !S.manual) {
       /* The site stopped promising a price in seconds on 22 Nov, because details now come
