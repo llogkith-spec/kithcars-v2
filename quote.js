@@ -3067,7 +3067,29 @@
        question we already know the answer to, and the bands say "under £300" under a roof they
        picked at £800, which reads as the funnel not having been paying attention. */
     if (S.flow === 'starlight') return [];
+    /* 29 Dec 2026 (Logan: "the price range must be similar to the job picked — it can't show £300 for
+       jobs that are already £600+"). The bands are built round this job's own estimate: under it, about
+       it, above it, whatever it takes. Same ids (b1–b4), so the lead score reads them the same way.
+       No estimate yet (nothing priced) → the catalogue's fixed bands. */
+    var dyn = budgetAroundJob();
+    if (dyn) return dyn;
     return (C && C.qualify && C.qualify.budget) || [];
+  }
+  function budgetAroundJob() {
+    var t = S.totals;
+    if (!t || !(t.low > 0)) { try { compute(); } catch (e) { return null; } t = S.totals; }
+    if (!t || !(t.low > 0)) return null;
+    var r = function (n) { return n < 200 ? Math.max(10, Math.round(n / 10) * 10) : Math.round(n / 50) * 50; };
+    var gbp = function (n) { return '\u00a3' + n.toLocaleString('en-GB'); };
+    var lo = r(t.low), hi = r(Math.max(t.high, t.low * 1.15));
+    if (hi <= lo) hi = r(lo * 1.2) || lo + 50;
+    var top = r(hi * 1.5);
+    return [
+      { id: 'b1', label: 'Under ' + gbp(lo) },
+      { id: 'b2', label: gbp(lo) + ' \u2013 ' + gbp(hi) },
+      { id: 'b3', label: gbp(hi) + ' \u2013 ' + gbp(top) },
+      { id: 'b4', label: 'Whatever it takes' }
+    ];
   }
   var QUAL_CARE = [
     { id: 'quality', label: 'Quality', note: 'Done properly, once' },
