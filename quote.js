@@ -1567,9 +1567,9 @@
     var picked = S.mech.filter(function (id) { return id !== 'diagnostic'; });
     if (S.leak && S.repairStep !== 'diag') {
       var L = LEAKS[S.leak];
-      return '<h2 class="kq-h">' + esc(L.label) + ' \u2014 where\u2019s it leaking from?</h2><p class="kq-help">Pick the closest. Prices are for ' + esc(vehicleName()) + '.</p><div class="kq-svcs">' +
+      return '<h2 class="kq-h">' + esc(L.label) + ' \u2014 where\u2019s it leaking from?</h2><p class="kq-help">Pick the closest.</p><div class="kq-svcs">' +
         L.from.map(function (x) { var p = E.priceJob(C, x[0], S.band, { ai: S.ai[x[0]] });
-          return '<button type="button" class="kq-btn kq-btn-ghost" style="text-align:left;justify-content:space-between;width:100%;white-space:normal" data-act="leak-from" data-v="' + x[0] + '"><span>' + esc(x[1]) + (x[2] ? '<small style="display:block;font-weight:400;opacity:.7">' + esc(x[2]) + '</small>' : '') + '</span><em style="font-style:normal;opacity:.8">' + (typeof p.low === 'number' ? esc(range(p.low, p.high)) : '') + '</em></button>'; }).join('') +
+          return '<button type="button" class="kq-btn kq-btn-ghost" style="text-align:left;justify-content:space-between;width:100%;white-space:normal" data-act="leak-from" data-v="' + x[0] + '"><span>' + esc(x[1]) + (x[2] ? '<small style="display:block;font-weight:400;opacity:.7">' + esc(x[2]) + '</small>' : '') + '</span></button>'; }).join('') +
         '<button type="button" class="kq-btn kq-btn-ghost" style="text-align:left;width:100%" data-act="leak-from" data-v="unsure">Not sure where it\u2019s coming from</button></div>' +
         '<style>.kq-svcs{display:grid;gap:10px}</style><div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="leak" data-v="">Back</button></div>';
     }
@@ -1590,15 +1590,15 @@
         '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="repair-back">Back</button>' +
         '<button type="button" class="kq-btn kq-btn-main' + (S.selfDiag ? '' : ' kq-btn-off') + '" data-act="' + (S.selfDiag ? 'to-estimate' : 'repair-need') + '">Next</button></div>';
     }
-    var h = '<h2 class="kq-h">What needs doing?</h2><p class="kq-help">Tick everything you need. Price ranges are for ' + esc(vehicleName()) + ' \u2014 parts and labour included.</p>' +
+    var h = '<h2 class="kq-h">What needs doing?</h2><p class="kq-help">Tick everything you need for ' + esc(vehicleName()) + '. Your price comes at the end.</p>' +
       '<h3 class="kq-sub">Got a leak?</h3><div style="display:flex;gap:8px;margin-bottom:6px"><button type="button" class="kq-btn kq-btn-ghost" style="flex:1" data-act="leak" data-v="coolant">\ud83d\udca7 Coolant leak</button><button type="button" class="kq-btn kq-btn-ghost" style="flex:1" data-act="leak" data-v="oil">\ud83d\udee2 Oil leak</button></div>';
     REPAIR_GROUPS.forEach(function (g) {
       var jobs = C.jobs.filter(function (j) { return j.cat === 'mechanical' && j.group === g; });
       if (!jobs.length) return;
       h += '<h3 class="kq-sub">' + esc(g) + '</h3><div class="kq-jobs">' + jobs.map(function (j) {
         var on = S.mech.indexOf(j.id) !== -1, p = E.priceJob(C, j.id, S.band, { ai: S.ai[j.id] });
-        var hint = typeof p.low === 'number' ? range(p.low, p.high) : 'we\u2019ll quote';
-        return '<label class="kq-job' + (on ? ' on' : '') + '"><input type="checkbox" value="' + j.id + '"' + (on ? ' checked' : '') + '/><span>' + esc(j.name) + '</span><em>' + esc(hint) + '</em></label>';
+        // 29 Dec 2026 (Logan): no prices on the pick list — they get the price at the end of the funnel.
+        return '<label class="kq-job' + (on ? ' on' : '') + '"><input type="checkbox" value="' + j.id + '"' + (on ? ' checked' : '') + '/><span>' + esc(j.name) + '</span></label>';
       }).join('') + '</div>';
     });
     h += '<p class="kq-help" style="margin-top:10px">Don\u2019t know what\u2019s wrong? Tick the closest and we\u2019ll offer to diagnose it first.</p>';
@@ -1623,11 +1623,11 @@
     }
     var likely = (EX_PROBS.filter(function (x) { return x[0] === S.exProb; })[0] || [0, 0, 0, []])[3];
     var picked = S.mech.filter(function (id) { return EX_PARTS.indexOf(id) !== -1; });
-    var h = '<h2 class="kq-h">Which part needs doing?</h2><p class="kq-help">Tick what you need. Prices are for ' + esc(vehicleName()) + ', parts and fitting included.</p><div class="kq-jobs">' +
+    var h = '<h2 class="kq-h">Which part needs doing?</h2><p class="kq-help">Tick what you need. Your price comes at the end.</p><div class="kq-jobs">' +
       EX_PARTS.slice().sort(function (a, b) { return (likely.indexOf(a) === -1) - (likely.indexOf(b) === -1); }).map(function (id) {
         var j = E.findJob(C, id); if (!j) return '';
         var on = S.mech.indexOf(id) !== -1, p = E.priceJob(C, id, S.band, { ai: S.ai[id] });
-        return '<label class="kq-job' + (on ? ' on' : '') + '"><input type="checkbox" value="' + id + '"' + (on ? ' checked' : '') + '/><span>' + esc(j.name) + (likely.indexOf(id) !== -1 ? ' <i class="kq-pop">Likely</i>' : '') + '</span><em>' + esc(typeof p.low === 'number' ? range(p.low, p.high) : 'we\u2019ll quote') + '</em></label>';
+        return '<label class="kq-job' + (on ? ' on' : '') + '"><input type="checkbox" value="' + id + '"' + (on ? ' checked' : '') + '/><span>' + esc(j.name) + (likely.indexOf(id) !== -1 ? ' <i class="kq-pop">Likely</i>' : '') + '</span></label>';
       }).join('') + '</div>' +
       '<div class="kq-svcs" style="margin-top:12px">' + tyBtn('ex-unsure', '1', 'Not sure which part', 'We\u2019ll have a look on the ramp and price it before doing anything', S.mech.indexOf('exhaust-check') !== -1) + '</div>' +
       '<p class="kq-help" style="margin-top:10px">Need a custom or performance exhaust made up? Tell us in the notes and we\u2019ll put you on the list.</p>' + grid;
