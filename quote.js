@@ -1427,6 +1427,13 @@
     return p && typeof p.low === 'number' ? range(p.low, p.high) : '';
   }
   function apSafeP(f) { try { return f(); } catch (e) { return null; } }
+  /* 29 Dec 2026 (Logan: "I asked for a cambelt to be changed, so it must show this"): every item the customer
+     said yes to an estimate for is a real line on the price, and counts in the OEM difference too. */
+  function dueJobIds() {
+    return (S.dueAdds || []).map(function (k) { return DUE_JOB[k]; }).filter(function (id) {
+      return id && S.mech.indexOf(id) === -1 && C && C.jobs.some(function (j) { return j.id === id; });
+    });
+  }
   var DUE_Q = { cambelt: 'a cambelt (timing belt) replacement', coolant: 'a coolant flush', brakefluid: 'a brake fluid change' };
   /* 26 Dec 2026 (Logan): "mention all the other serviceable items for that car, and explain what it does and why they
      should be doing it". Every serviceable item: included in the service they picked / due (with the question or the extra
@@ -1757,9 +1764,10 @@
     var lo = 0;
     ['aftermarket', 'oem'].forEach(function (grade, i) {
       var sum = 0;
-      S.mech.forEach(function (id) {
+      S.mech.concat(dueJobIds()).forEach(function (id) {
         try {
-          var l = E.priceJob(C, id, svcBandId() || S.band,
+          var isSvc = SERVICE_IDS.indexOf(id) !== -1;
+          var l = E.priceJob(C, id, isSvc ? (svcBandId() || S.band) : S.band,
             { parts: grade, oil: S.oil || 'standard', ai: (S.ai || {})[id] });
           sum += l.low || 0;
         } catch (e) { /* an unknown job must not take the whole page down */ }
@@ -2267,7 +2275,11 @@
                    standalone: bundle.was };
         }
         return E.priceJob(C, 'mot', S.band, { ai: S.ai.mot });
-      }).filter(Boolean).concat(addonLines);
+      }).filter(Boolean).concat(addonLines).concat(dueJobIds().map(function (id) {
+        var l = apSafeP(function () { return E.priceJob(C, id, S.band, { ai: (S.ai || {})[id], parts: S.parts }); });
+        if (l) l.note = (l.note ? l.note + ' · ' : '') + 'Added — due at your mileage';
+        return l;
+      }).filter(Boolean));
     }
     else if (S.flow === 'tyres' && S.tyMode === 'repair') lines = [E.priceJob(C, 'puncture-repair', S.band, {})];
     else if (S.flow === 'tyres') lines = [E.tyreLine(C, { width: S.tyre.w, profile: S.tyre.p, rim: S.tyre.r, runflat: S.tyre.rf }, S.tyre.tier, S.tyre.qty)];
