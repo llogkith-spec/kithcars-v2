@@ -1883,7 +1883,7 @@
     if (st === 0) {
       return '<h2 class="kq-h">What size are your tyres?</h2>' +
         '<p class="kq-help">It\u2019s moulded into the side of the tyre, like <b>205/55 R16</b>.</p>' +
-        '<div class="kq-sidewall"><span>' + sz.w + '</span><i>/</i><span>' + sz.p + '</span><i>R</i><span>' + sz.r + '</span></div>' +
+        '<div class="kq-sidewall"><span>' + sz.w + '</span><i>/</i><span>' + sz.p + '</span><i>R</i><span>' + sz.r + (sz.c ? 'C' : '') + '</span></div>' +
         /* 29 Dec 2026 (Logan: "make the tyre number scrollable"): each size is one row you swipe along, the picked
            one centred, instead of a long list down the page. */
         '<label class="kq-label">Width</label><div class="kq-pills kq-tyscroll">' + chips(num(T.widths), sz.w, 'tw') + '</div>' +
@@ -1894,6 +1894,8 @@
         (function () { setTimeout(function () { try { [].slice.call(root.querySelectorAll('.kq-tyscroll')).forEach(function (row) {
           var on = row.querySelector('.on, [aria-pressed="true"]'); if (on) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2; }); } catch (e) {} }, 0); return ''; })() +
         '<label class="kq-label">Run-flat?</label><div class="kq-pills">' + chips([{ id: 'no', label: 'No' }, { id: 'yes', label: 'Yes' }], sz.rf ? 'yes' : 'no', 'trf') + '</div>' +
+        // 29 Dec 2026 (Logan: "ask if it's commercial") — van tyres, a C after the rim size (e.g. 215/65 R16C).
+        '<label class="kq-label">Commercial (van) tyre? <small style="font-weight:400">\u2014 a <b>C</b> after the size, like 215/65 R16C</small></label><div class="kq-pills">' + chips([{ id: 'no', label: 'No' }, { id: 'yes', label: 'Yes' }], sz.c ? 'yes' : 'no', 'tc') + '</div>' +
         '<div class="kq-svcs" style="margin-top:14px">' + tyBtn('ty-size', 'ok', 'That\u2019s my size', '', false) +
         tyBtn('ty-size', 'unsure', 'I don\u2019t know my size', 'No problem \u2014 we\u2019ll check it from your reg before you come in', S.tyUnsure) + '</div>' + grid +
         '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="ty-mode" data-v="">Back</button></div>';
@@ -1909,7 +1911,7 @@
     }
     if (st === 2) {
       return '<h2 class="kq-h">Which tyres?</h2><p class="kq-help">Prices are per tyre, fitted and balanced with a new valve' + (S.tyUnsure ? ' \u2014 for a typical ' + sz.w + '/' + sz.p + ' R' + sz.r + ', we\u2019ll confirm your size' : '') + '.</p><div class="kq-tiers">' + T.tiers.map(function (t) {
-        var p = E.tyrePrice(C, { width: sz.w, profile: sz.p, rim: sz.r, runflat: sz.rf }, t.id);
+        var p = E.tyrePrice(C, { width: sz.w, profile: sz.p, rim: sz.r, runflat: sz.rf, commercial: sz.c }, t.id);
         return '<button type="button" class="kq-tier' + (sz.tier === t.id ? ' on' : '') + '" data-act="tt-go" data-v="' + t.id + '"><b>' + esc(t.label) + '</b><small>' + esc(t.sub) + '</small>' +
           '<span><strong>' + range(p.lo + p.fit, p.hi + p.fit) + '</strong><small>per tyre, fitted' + (sz.qty > 1 ? ' \u00b7 ' + range((p.lo + p.fit) * sz.qty, (p.hi + p.fit) * sz.qty) + ' for ' + sz.qty : '') + '</small></span></button>';
       }).join('') + '</div>' + back(1);
@@ -2319,7 +2321,7 @@
       }).filter(Boolean));
     }
     else if (S.flow === 'tyres' && S.tyMode === 'repair') lines = [E.priceJob(C, 'puncture-repair', S.band, {})];
-    else if (S.flow === 'tyres') lines = [E.tyreLine(C, { width: S.tyre.w, profile: S.tyre.p, rim: S.tyre.r, runflat: S.tyre.rf }, S.tyre.tier, S.tyre.qty)];
+    else if (S.flow === 'tyres') lines = [E.tyreLine(C, { width: S.tyre.w, profile: S.tyre.p, rim: S.tyre.r, runflat: S.tyre.rf, commercial: S.tyre.c }, S.tyre.tier, S.tyre.qty)];
     else if (S.flow === 'bodywork') lines = Object.keys(S.body).map(function (id) {
       var p = CAR_PANELS.filter(function (x) { return x.id === id; })[0];
       var blend = panelBlend(id);
@@ -5788,6 +5790,7 @@
     else if (a === 'tr') { S.tyre.r = Number(v); save(); render(); }
     else if (a === 'tq') { S.tyre.qty = Number(v); save(); render(); }
     else if (a === 'trf') { S.tyre.rf = v === 'yes'; save(); render(); }
+    else if (a === 'tc') { S.tyre.c = v === 'yes'; save(); render(); }
     else if (a === 'tt') { S.tyre.tier = v; save(); render(); }
     else if (a === 'tf') { S.tune.fuel = v; readBuild(); var t1 = E.tuneLines(C, v, Number(S.tune.bhp) || 0, S.tune.stage, S.tune.addons); S.power = t1.power; save(); render(); }
     else if (a === 'ts-go') { S.tune.stage = v; S.tunePicked = true; S.tuneStep = 1; readBuild(); var tg = E.tuneLines(C, S.tune.fuel, Number(S.tune.bhp) || 0, v, []); S.power = tg.power; track('quote_tune_stage', { stage: v }); save(); render(); }
