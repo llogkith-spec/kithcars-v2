@@ -3858,6 +3858,7 @@
      The rest of what our own intake form asks, put to the customer once they have said yes to the price - never before
      it, so it costs no leads: the job is already on the pipeline by now and every answer here is optional. */
   var MORE_SIGNS = ['Warning light on the dash', 'Grinding, knocking or clunking', 'Smoke', 'Won\u2019t start or cuts out', 'Steering pulls or wobbles', 'Burning, fuel or coolant smell', 'Overheating', 'Brakes feel soft', 'Tyres worn to the cords'];
+  function knownMiles() { var n = (typeof nowMilesN === 'function' && nowMilesN()) || Number(String(S.miles || '').replace(/[^0-9]/g, '')) || 0; return n ? String(n) : ''; }
   function viewMore() {
     var m = S.more || {}, mech = S.flow === 'mechanical' || S.flow === 'tyres' || S.flow === 'tuning';
     var pick = function (k, items) { return '<div class="kq-qual-set">' + items.map(function (i) {
@@ -3872,7 +3873,8 @@
       (S.mech.indexOf('mot') !== -1 || S.wantMot ? q('What is it?', pick('kind', [['Car', 'Car'], ['Small van', 'Small van'], ['Large van (MOT class 7)', 'Large van, over 3,000kg'], ['Minibus or camper', 'Minibus or camper']])) : '') +
       (mech ? '<fieldset class="kq-qual-q"><legend class="kq-label">Noticed any of these?</legend>' + MORE_SIGNS.map(function (s, i) {
         return '<label class="kq-check"><input type="checkbox" name="kq-sign" value="' + esc(s) + '"' + ((m.signs || []).indexOf(s) >= 0 ? ' checked' : '') + '/> ' + esc(s) + '</label>'; }).join('') + '</fieldset>' : '') +
-      '<div class="kq-row">' + box('miles', 'Mileage (roughly)', m.miles, 'inputmode="numeric" maxlength="7"') +
+      // 29 Dec 2026 (Logan: "we already have their mileage — why again?"): asked only if we don't have it yet.
+      '<div class="kq-row">' + (knownMiles() ? '' : box('miles', 'Mileage (roughly)', m.miles, 'inputmode="numeric" maxlength="7"')) +
       (S.day ? '' : box('day', 'Day that suits you', m.day, 'type="date" min="' + new Date().toISOString().slice(0, 10) + '"')) + '</div>' +
       '<div>' + box('notes', 'Anything else we should know?', m.notes, 'maxlength="300"') + '</div><div class="kq-row" style="margin-top:12px">' + box('code', 'Discount or referral code', m.code, 'maxlength="30" autocapitalize="characters"') + '</div>' +
       '<button type="button" class="kq-btn kq-btn-main" data-act="more-go">Send</button>' +
@@ -3880,7 +3882,7 @@
   }
   function readMore() {
     var m = S.more; ['company', 'miles', 'day', 'notes', 'code'].forEach(function (k) { var el = $('#kq-m-' + k); if (el) m[k] = el.value.trim(); });
-    m.miles = String(m.miles || '').replace(/[^0-9]/g, '');
+    m.miles = String(m.miles || knownMiles() || '').replace(/[^0-9]/g, '');
     var c = $$('input[name="kq-sign"]'); if (c.length) m.signs = c.filter(function (x) { return x.checked; }).map(function (x) { return x.value; });
   }
 
