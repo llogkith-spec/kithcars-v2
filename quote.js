@@ -1849,6 +1849,8 @@
   var TY_ADDS = [['alignment', 'Wheel alignment', 'Stops new tyres wearing on one edge. Advised with 2 or 4 new tyres.'],
     ['tpms', 'Tyre pressure sensor', 'If your tyre pressure light is on, a sensor may need replacing.'],
     ['puncture', 'Puncture check on the others', 'We check the rest for nails and slow leaks while it\u2019s in.']];
+  // 29 Dec 2026 (Logan): wheel alignment £120, tyre pressure sensor £60–£90 fitted, puncture check on the others £10 (inc VAT).
+  var TY_ADD_PRICE = { alignment: [120, 120], tpms: [60, 90], puncture: [10, 10] };
   function tyBtn(act, v, label, sub, on) {
     return '<button type="button" class="kq-btn kq-btn-ghost" style="text-align:left;width:100%;white-space:normal' + (on ? ';outline:2px solid currentColor' : '') + '" data-act="' + act + '" data-v="' + v + '"><b>' + esc(label) + '</b>' + (sub ? '<small style="display:block;font-weight:400;opacity:.75">' + esc(sub) + '</small>' : '') + '</button>';
   }
@@ -1917,10 +1919,10 @@
       }).join('') + '</div>' + back(1);
     }
     var adds = S.tyAdds || [];
-    return '<h2 class="kq-h">Anything else while it\u2019s in?</h2><p class="kq-help">Optional \u2014 we\u2019ll price these when we confirm your booking.</p><div class="kq-svcs">' +
+    return '<h2 class="kq-h">Anything else while it\u2019s in?</h2><p class="kq-help">Optional \u2014 prices include VAT.</p><div class="kq-svcs">' +
       TY_ADDS.filter(function (x) { return x[0] !== 'alignment' || sz.qty >= 2; }).concat(sz.qty < 2 ? [TY_ADDS[0]] : []).map(function (x) {
         var on = adds.indexOf(x[0]) !== -1;
-        return '<label class="kq-addon' + (on ? ' on' : '') + '"><input type="checkbox" class="kq-tyadd" data-tyadd="' + x[0] + '"' + (on ? ' checked' : '') + '/><span><b>' + esc(x[1]) + '</b>' + (x[0] === 'alignment' && sz.qty >= 2 ? ' <i class="kq-pop">Recommended</i>' : '') + '<small>' + esc(x[2]) + '</small></span><em>we price it</em></label>';
+        return '<label class="kq-addon' + (on ? ' on' : '') + '"><input type="checkbox" class="kq-tyadd" data-tyadd="' + x[0] + '"' + (on ? ' checked' : '') + '/><span><b>' + esc(x[1]) + '</b>' + (x[0] === 'alignment' && sz.qty >= 2 ? ' <i class="kq-pop">Recommended</i>' : '') + '<small>' + esc(x[2]) + '</small></span><em>' + (TY_ADD_PRICE[x[0]] ? range(TY_ADD_PRICE[x[0]][0], TY_ADD_PRICE[x[0]][1]) : 'we price it') + '</em></label>';
       }).join('') + '</div>' + grid +
       '<div class="kq-nav"><button type="button" class="kq-btn kq-btn-ghost" data-act="ty-step" data-v="2">Back</button><button type="button" class="kq-btn kq-btn-main" data-act="to-estimate">Show my price</button></div>';
   }
@@ -2321,7 +2323,7 @@
       }).filter(Boolean));
     }
     else if (S.flow === 'tyres' && S.tyMode === 'repair') lines = [E.priceJob(C, 'puncture-repair', S.band, {})];
-    else if (S.flow === 'tyres') lines = [E.tyreLine(C, { width: S.tyre.w, profile: S.tyre.p, rim: S.tyre.r, runflat: S.tyre.rf, commercial: S.tyre.c }, S.tyre.tier, S.tyre.qty)];
+    else if (S.flow === 'tyres') lines = [E.tyreLine(C, { width: S.tyre.w, profile: S.tyre.p, rim: S.tyre.r, runflat: S.tyre.rf, commercial: S.tyre.c }, S.tyre.tier, S.tyre.qty)].concat((S.tyAdds || []).map(function (id) { var pr = TY_ADD_PRICE[id], nm = (TY_ADDS.filter(function (x) { return x[0] === id; })[0] || [0, id])[1]; return pr ? { id: 'ty-' + id, name: nm, kind: pr[0] === pr[1] ? 'fixed' : 'range', low: pr[0], high: pr[1], label: range(pr[0], pr[1]) } : null; }).filter(Boolean));   // 29 Dec: tyre extras priced
     else if (S.flow === 'bodywork') lines = Object.keys(S.body).map(function (id) {
       var p = CAR_PANELS.filter(function (x) { return x.id === id; })[0];
       var blend = panelBlend(id);
