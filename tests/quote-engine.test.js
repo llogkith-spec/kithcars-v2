@@ -19,8 +19,8 @@ t('panel door respray: flat £250 ex -> £300 inc, blend both sides on top', () 
    too, deliberately, rather than discovered by a customer. */
 t('every panel matches the SOP inc VAT', () => {
   // 1 Dec 2026 rulebook (Logan): £250 ex VAT (£300 inc); bonnet, roof, boot, rear quarter £300 ex (£360 inc).
-  const sop = { 'front-bumper': 300, 'rear-bumper': 300, bonnet: 360, door: 300, 'front-wing': 300,
-                'rear-quarter': 360, roof: 360, boot: 360 };
+  const sop = { 'front-bumper': 300, 'rear-bumper': 300, bonnet: 360, door: 300, 'front-wing': 300,   // 29 Dec: rear bumper + wing £250 ex, rear quarter £275 ex (Logan)
+                'rear-quarter': 330 /* £275 ex, Logan 29 Dec */, roof: 360, boot: 360 };
   for (const [panel, inc] of Object.entries(sop)) {
     const r = E.priceJob(cat, 'panel-' + panel, 'small');
     assert.strictEqual(r.low, inc, `${panel}: expected £${inc} inc VAT, got £${r.low}`);
