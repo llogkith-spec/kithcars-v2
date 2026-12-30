@@ -4853,6 +4853,26 @@
     setTimeout(put, 80); setTimeout(put, 220);
   }
 
+  /* 30 Dec 2026 (Logan: "the link must be tracked so I know the customer has opened it… each section of the funnel,
+     I must know where they drop off… so I can call them up after"). One row per step reached, per visit:
+     __lf_<ref>_<step>__ in the CRM's jobs table. ref = the lead / job id Sarah put on the link (so the CRM knows who it is),
+     or a random id for someone who found the page on their own (counted for drop-off, nobody to call). Nothing personal. */
+  var _lfRef = null, _lfSeen = {};
+  function stepTrack() {
+    var st = S.step + (S.dueStep ? '-extras' : '') + (S.bookStep ? '-bookoffer' : '') + (S.sent && S.step === 'more' ? '-sent' : '');
+    if (_lfSeen[st]) return; _lfSeen[st] = 1;
+    if (_lfRef === null) {
+      var qp = new URLSearchParams(location.search), r = (qp.get('ref') || qp.get('k') || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 60);
+      if (!r) { try { r = sessionStorage.getItem('kith-lf') || ''; } catch (x) {} if (!r) { r = 'o' + Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem('kith-lf', r); } catch (x) {} } }
+      _lfRef = r;
+    }
+    var K = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im14eXJ4eWh2am5kZ2pxdXBnc3R1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIyMTMyNjgsImV4cCI6MjA5Nzc4OTI2OH0.z7F_sUqx56bIcBLxjWFJSP3rT1jhNPAL9_1SWZ7cUog';
+    var now = Date.now();
+    fetch('https://mxyrxyhvjndgjqupgstu.supabase.co/rest/v1/jobs', { method: 'POST', keepalive: true,
+      headers: { 'Content-Type': 'application/json', apikey: K, Authorization: 'Bearer ' + K, Prefer: 'return=minimal' },
+      body: JSON.stringify({ id: '__lf_' + _lfRef + '_' + st + '__', updated_at: new Date(now).toISOString(),
+        data: { ref: _lfRef, own: _lfRef.charAt(0) === 'o' && _lfRef.length === 9, page: location.pathname.replace(/^\/|\.html$/g, ''), flow: S.flow || '', step: st, at: now } }) }).catch(function () {});
+  }
   function render() {
     holdScroll();
     var body = S.step === 'flow' ? viewFlow() : S.step === 'car' ? viewCar() : S.step === 'build' ? viewBuild() :
@@ -4866,6 +4886,7 @@
        far too narrow for a panel picker or a date strip - so it needs to know when to give
        the funnel the whole width. */
     root.setAttribute('data-step', S.step);
+    try { stepTrack(); } catch (x) {}
     root.innerHTML = (C.draft ? '<p class="kq-draft">Draft prices: still being checked by KITH.</p>' : '') +
       (S.step === 'flow' ? '' : progress()) + '<div class="kq-body">' + body + '</div>';
     if (S.step === 'car') bindCar();
