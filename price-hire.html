@@ -87,7 +87,17 @@
     else if (S.step === 2) h = head('What is it for?') + '<div class="hq-tiles">' + USES.map(function (u) { return '<button type="button" class="hq-tile' + (S.use === u[0] ? ' on' : '') + '" data-a="use" data-v="' + u[0] + '"><span class="ic">' + u[1] + '</span><b>' + u[0] + '</b></button>'; }).join('') + '</div>' + nav('', false);
     else if (S.step === 3) h = head('Where do we send your price?', S.kind + ' &middot; ' + esc(S.from) + ' to ' + esc(S.to) + ' &middot; ' + esc(S.use)) + '<label for="hn">Your name</label><input id="hn" autocomplete="name" value="' + esc(S.name) + '"><label for="hp">Mobile</label><input id="hp" type="tel" autocomplete="tel" value="' + esc(S.phone) + '"><label for="he">Email (optional)</label><input id="he" type="email" autocomplete="email" value="' + esc(S.email) + '">' + nav('Send', true) + '<p class="hq-out" id="ho" aria-live="polite"></p>';
     else h = '<h2>Thanks &mdash; we&rsquo;ve got it.</h2><p class="hq-help">We&rsquo;ll ring you shortly to confirm the vehicle, dates and price. Have your driving licence to hand.</p>';
-    box.innerHTML = h;
+    box.innerHTML = h; track();
+  }
+  /* 30 Dec 2026: same step tracking as the other price pages (row __lf_<ref>_<step>__) */
+  var seen = {}, ref = (q.get('ref') || q.get('k') || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 60);
+  if (!ref) { try { ref = sessionStorage.getItem('kith-lf') || ''; } catch (x) {} if (!ref) { ref = 'o' + Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem('kith-lf', ref); } catch (x) {} } }
+  function track() {
+    var st = ['vehicle', 'dates', 'use', 'details', 'sent'][S.step] || 'sent'; if (seen[st]) return; seen[st] = 1;
+    fetch('https://mxyrxyhvjndgjqupgstu.supabase.co/rest/v1/jobs', { method: 'POST', keepalive: true,
+      headers: { 'Content-Type': 'application/json', apikey: K, Authorization: 'Bearer ' + K, Prefer: 'return=minimal' },
+      body: JSON.stringify({ id: '__lf_' + ref + '_' + st + '__', updated_at: new Date().toISOString(),
+        data: { ref: ref, own: ref.charAt(0) === 'o' && ref.length === 9, page: 'price-hire', flow: 'hire', step: st, at: Date.now() } }) }).catch(function () {});
   }
   function read() { var g = function (id) { var el = document.getElementById(id); return el ? el.value.trim() : null; };
     if (g('hf') !== null) { S.from = g('hf'); S.to = g('ht'); } if (g('hn') !== null) { S.name = g('hn'); S.phone = g('hp'); S.email = g('he'); } }
