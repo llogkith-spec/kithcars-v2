@@ -69,7 +69,11 @@
     { id: 'lrdoor', key: 'door', label: 'Left rear door', d: 'M22 260 L66 260 L66 350 L22 350 Z' },
     { id: 'rrdoor', key: 'door', label: 'Right rear door', d: 'M238 260 L194 260 L194 350 L238 350 Z' },
     { id: 'lrq', key: 'rear-quarter', label: 'Left rear quarter', d: 'M22 354 L62 354 L56 452 Q30 460 22 440 Z' },
-    { id: 'rrq', key: 'rear-quarter', label: 'Right rear quarter', d: 'M238 354 L198 354 L204 452 Q230 460 238 440 Z' }
+    { id: 'rrq', key: 'rear-quarter', label: 'Right rear quarter', d: 'M238 354 L198 354 L204 452 Q230 460 238 440 Z' },
+    /* 31 Dec 2026 (Logan): mirror caps can be tapped — charged as painted trim (£100 + VAT = £120 each). Drawn in the
+       side margin by the front doors; no neighbours, so no "does it run onto…" question for them. */
+    { id: 'lmirror', key: 'trim', label: 'Left mirror cap', d: 'M22 160 L5 165 Q0 174 5 183 L22 186 Z' },
+    { id: 'rmirror', key: 'trim', label: 'Right mirror cap', d: 'M238 160 L255 165 Q260 174 255 183 L238 186 Z' }
   ];
 
   /* Which panels touch which. A scuff on a rear quarter that runs onto the door was being
