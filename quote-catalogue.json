@@ -3584,14 +3584,14 @@
       "label": "Light scuff or scratch",
       "size": "Smaller than your phone",
       "hint": "Repaired on the panel without taking it off. We confirm this is the right method when we see it.",
-      "panel_fraction": 0.9
+      "panel_fraction": 1
     },
     {
       "id": "scuff",
       "label": "Scuff or scratch",
       "size": "Bigger than your phone",
-      "panel_fraction": 0.9,
-      "hint": "Scratches and scuffs are 10% off painting the whole panel. We confirm the method when we see it."
+      "panel_fraction": 1,
+      "hint": "Scratches and scuffs are priced as the full panel — we refinish the whole panel so the colour matches. We confirm the method when we see it."
     },
     {
       "id": "dent",
