@@ -51,8 +51,8 @@
     }
   },
   "body_panels_ex_vat": {
-    "roof": 400,
-    "boot": 350,
+    "roof": 350,
+    "boot": 300,
     "front-bumper": 250,
     "bonnet": 300,
     "door": 250,
