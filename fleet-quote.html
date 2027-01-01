@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Fleet quote | KITH Cars, Hackbridge</title>
+<meta name="description" content="Fleet servicing, MOT and repairs for business cars and vans in South London. Add your vehicles, see your fleet rates and open a trade account in two minutes."/>
+<meta name="robots" content="noindex,follow"/>
+<link rel="canonical" href="https://www.kithcars.com/fleet-quote"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;display=swap"/>
+<link rel="stylesheet" href="/styles.css?v=f7efcad4"/>
+<link rel="stylesheet" href="/callbar.css?v=2c1d4e83"/>
+<style>
+body{font-family:Inter,system-ui,sans-serif;background:#f6f6f4;color:#111;margin:0}
+.fn-top{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#fff;border-bottom:1px solid #eee}.fn-top img{height:34px}.fn-top a.tel{color:#111;font-weight:700;text-decoration:none}
+.fq{max-width:640px;margin:0 auto;padding:18px 14px 60px}
+.fq h1{font-size:1.55rem;line-height:1.2;margin:.3rem 0 .4rem}.fq .lead{color:#555;margin:0 0 .9rem}
+.bar{height:6px;background:#e5e5e0;border-radius:9px;overflow:hidden;margin:6px 0 16px}.bar i{display:block;height:100%;background:#9a7b2c;transition:width .3s}
+.card{background:#fff;border:1px solid #e6e6e1;border-radius:14px;padding:18px 16px;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.card h2{font-size:1.2rem;margin:0 0 .3rem}.card p.sub{color:#666;margin:0 0 12px;font-size:.93rem}
+label{display:block;font-weight:600;margin:12px 0 5px;font-size:.95rem}
+input,select,textarea{width:100%;box-sizing:border-box;padding:12px;border:1px solid #ccc;border-radius:10px;font:inherit;background:#fff}
+textarea{min-height:80px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{border:1.5px solid #d6d6d0;background:#fff;border-radius:999px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer}
+.pill.on{border-color:#9a7b2c;background:#fbf6e8;color:#6e5517}
+.btn{display:block;width:100%;margin-top:16px;padding:14px;border:0;border-radius:12px;background:#9a7b2c;color:#fff;font:inherit;font-weight:800;font-size:1.05rem;cursor:pointer}
+.btn.ghost{background:#fff;color:#333;border:1.5px solid #ccc;font-weight:600;font-size:.95rem}
+.row{display:flex;gap:8px}.row input{flex:1}.row button{width:auto;margin:0;padding:0 16px}
+.veh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border:1px solid #eee;border-radius:10px;margin-top:8px;background:#fafaf7}
+.veh b{font-family:ui-monospace,Menlo,monospace;letter-spacing:.5px}.veh small{color:#666;display:block}.veh .due{color:#b42318;font-weight:600}
+.veh button{border:0;background:none;color:#999;font-size:1.2rem;cursor:pointer}
+.rates{border:1px solid #eadfbf;background:#fbf8ef;border-radius:12px;padding:12px 14px;margin:12px 0 0}
+.rates h3{margin:0 0 6px;font-size:1rem}.rates table{width:100%;border-collapse:collapse;font-size:.93rem}.rates td{padding:5px 0;border-top:1px solid #efe6cc}.rates td:last-child{text-align:right;font-weight:700}
+.err{color:#b42318;font-weight:600;margin-top:10px;min-height:1em}
+.trust{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:0;list-style:none}.trust li{font-size:.8rem;background:#fff;border:1px solid #eee;border-radius:999px;padding:4px 10px}
+.done{text-align:center}.done .tick{font-size:2.4rem}
+.back{background:none;border:0;color:#666;font:inherit;margin-top:10px;cursor:pointer;text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="fn-top"><a href="/"><img src="/logokithcars.png" alt="KITH Cars"/></a><a class="tel" href="tel:02046299469" data-track="call">📞 020 4629 9469</a></div>
+<main class="fq">
+<h1>Fleet quote &amp; trade account</h1>
+<p class="lead">Cars, vans and private hire. Add your vehicles, see your fleet rates, and we set up the account. No deposit for trade accounts.</p>
+<ul class="trust"><li>Servicing · MOT · repairs · bodywork · recovery</li><li>Invoiced per registration</li><li>Unit 1, Soho Mills, Hackbridge</li><li>Mon–Fri 8–8 · Sat 8–5</li></ul>
+<div class="bar"><i id="bar" style="width:20%"></i></div>
+<div id="app" class="card"></div>
+<p style="color:#777;font-size:.85rem;margin-top:14px">One car for yourself? <a href="/car-servicing">Get a personal price here</a>.</p>
+</main>
+<script src="/analytics.js?v=8f375c14" defer></script>
+<script>
+(function () {
+  var K = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im14eXJ4eWh2am5kZ2pxdXBnc3R1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIyMTMyNjgsImV4cCI6MjA5Nzc4OTI2OH0.z7F_sUqx56bIcBLxjWFJSP3rT1jhNPAL9_1SWZ7cUog';
+  var SB = 'https://mxyrxyhvjndgjqupgstu.supabase.co';
+  var STEPS = ['company', 'size', 'vehicles', 'work', 'account', 'sent'];
+  var SERVICES = [['service', 'Servicing'], ['mot', 'MOT'], ['brakes', 'Brakes'], ['tyres', 'Tyres'], ['repairs', 'Mechanical repairs'], ['body', 'Bodywork & accident damage'], ['recovery', 'Recovery'], ['hire', 'Hire / courtesy vehicle']];
+  var S = { step: 'company', company: '', name: '', count: '', kind: '', vehicles: [], work: [], notes: '', when: '', phone: '', email: '', billing: '', po: '', terms: '', approver: '', limit: '' };
+  try { var sv = JSON.parse(sessionStorage.getItem('kith-fleet') || 'null'); if (sv && sv.step !== 'sent') S = Object.assign(S, sv); } catch (e) {}
+  var qp = new URLSearchParams(location.search);
+  ['name', 'phone', 'email', 'company'].forEach(function (k) { if (qp.get(k) && !S[k]) S[k] = qp.get(k); });
+  var app = document.getElementById('app');
+  function save() { try { sessionStorage.setItem('kith-fleet', JSON.stringify(S)); } catch (e) {} }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function track(n, p) { try { if (window.kithTrack) window.kithTrack(n, p || {}); if (window.gtag) window.gtag('event', n, p || {}); } catch (e) {} }
+  /* funnel step tracking — same rows as the price pages (__lf_<ref>_<step>__), so the CRM links page shows where fleet leads stop */
+  var ref = (qp.get('ref') || qp.get('k') || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 60), seen = {};
+  if (!ref) { try { ref = sessionStorage.getItem('kith-lf') || ''; } catch (e) {} if (!ref) { ref = 'o' + Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem('kith-lf', ref); } catch (e) {} } }
+  function stepTrack(st) {
+    if (seen[st]) return; seen[st] = 1; var now = Date.now();
+    fetch(SB + '/rest/v1/jobs', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', apikey: K, Authorization: 'Bearer ' + K, Prefer: 'return=minimal' },
+      body: JSON.stringify({ id: '__lf_' + ref + '_fleet-' + st + '__', updated_at: new Date(now).toISOString(), data: { ref: ref, own: ref.charAt(0) === 'o' && ref.length === 9, page: 'fleet-quote', flow: 'fleet', step: 'fleet-' + st, at: now } }) }).catch(function () {});
+  }
+  function go(st) { S.step = st; save(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  function pills(key, opts, multi) {
+    return '<div class="pills">' + opts.map(function (o) {
+      var on = multi ? S[key].indexOf(o[0]) >= 0 : S[key] === o[0];
+      return '<button type="button" class="pill' + (on ? ' on' : '') + '" data-pick="' + key + '" data-v="' + o[0] + '"' + (multi ? ' data-multi="1"' : '') + '>' + o[1] + '</button>';
+    }).join('') + '</div>';
+  }
+  function ratesBox() {
+    return '<div class="rates"><h3>Your fleet rates</h3><table>' +
+      '<tr><td>Labour — servicing &amp; brakes</td><td>£50 + VAT / hour</td></tr>' +
+      '<tr><td>Labour — all other work</td><td>£60 + VAT / hour</td></tr>' +
+      '<tr><td>MOT — cars &amp; vans up to 3,000kg (Class 4)</td><td>£50</td></tr>' +
+      '<tr><td>MOT — vans 3,000–3,500kg (Class 7)</td><td>£55</td></tr>' +
+      '<tr><td>Deposit</td><td>None</td></tr>' +
+      '</table><p style="margin:8px 0 0;font-size:.85rem;color:#666">Labour times from the manufacturer’s data. Parts are on the written quote for each vehicle before any work starts.</p></div>';
+  }
+  function motDue(v) { if (!v.mot) return ''; var d = Date.parse(v.mot); if (!d) return ''; var days = Math.round((d - Date.now()) / 864e5); return days < 0 ? 'MOT expired' : days <= 45 ? 'MOT due in ' + days + ' days' : ''; }
+  function vehRow(v, i) {
+    var due = motDue(v);
+    return '<div class="veh"><div><b>' + esc(v.reg) + '</b><small>' + esc([v.make, v.model, v.year].filter(Boolean).join(' · ') || (v.looking ? 'Looking up…' : 'Not found — we’ll check it')) + (due ? ' · <span class="due">' + due + '</span>' : '') + '</small></div><button type="button" data-del="' + i + '" aria-label="Remove">✕</button></div>';
+  }
+  /* one lookup at a time — the vehicle API allows ~15 a minute, so a pasted list of 30 regs queues instead of failing */
+  var Q = [], busy = false;
+  function lookup(v) { v.looking = true; Q.push(v); pump(); }
+  function pump() {
+    if (busy || !Q.length) return; busy = true; var v = Q.shift();
+    if (S.vehicles.indexOf(v) < 0) { busy = false; return pump(); }
+    fetch('/api/vehicle', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reg: v.reg }) })
+      .then(function (r) { if (r.status === 429) { v.tries = (v.tries || 0) + 1; if (v.tries < 4) Q.unshift(v); throw new Error('slow'); } return r.json(); })
+      .then(function (r) { var x = r && r.vehicle; if (x) { v.make = x.make || ''; v.model = x.model || ''; v.year = x.yearOfManufacture || ''; v.mot = x.motExpiryDate || ''; } v.looking = false; })
+      .catch(function (e) { if (!(e && e.message === 'slow' && Q[0] === v)) v.looking = false; })
+      .then(function () { save(); if (S.step === 'vehicles') redrawList(); setTimeout(function () { busy = false; pump(); }, Q[0] && Q[0].tries ? 5000 : 350); });
+  }
+  function redrawList() { var l = document.getElementById('list'); if (l) l.innerHTML = S.vehicles.map(vehRow).join(''); }
+  function addRegs(text) {
+    String(text || '').toUpperCase().split(/[\s,;\n]+/).map(function (r) { return r.replace(/[^A-Z0-9]/g, ''); }).filter(function (r) { return r.length >= 2 && r.length <= 8; })
+      .forEach(function (r) { if (!S.vehicles.some(function (v) { return v.reg === r; }) && S.vehicles.length < 200) { var v = { reg: r }; S.vehicles.push(v); lookup(v); } });
+    save();
+  }
+  function view() {
+    var st = S.step, h = '';
+    if (st === 'company') h = '<h2>Who is the account for?</h2><p class="sub">Step 1 of 5</p>' +
+      '<label for="company">Company name</label><input id="company" value="' + esc(S.company) + '" autocomplete="organization" maxlength="100">' +
+      '<label for="name">Your name</label><input id="name" value="' + esc(S.name) + '" autocomplete="name" maxlength="80">' +
+      '<div class="err" id="err"></div><button class="btn" data-next="size">Next</button>';
+    else if (st === 'size') h = '<h2>Your vehicles</h2><p class="sub">Step 2 of 5</p>' +
+      '<label>How many vehicles?</label>' + pills('count', [['1', '1'], ['2-5', '2–5'], ['6-20', '6–20'], ['20+', '20+']]) +
+      '<label>What are they?</label>' + pills('kind', [['cars', 'Cars'], ['vans', 'Vans'], ['mixed', 'Cars and vans'], ['phv', 'Private hire / taxi']]) +
+      '<div class="err" id="err"></div><button class="btn" data-next="vehicles">Next</button><button class="back" data-back="company">Back</button>';
+    else if (st === 'vehicles') h = '<h2>Add your registrations</h2><p class="sub">Step 3 of 5 · Type one, or paste a list. We check each one and flag MOTs that are due.</p>' +
+      '<div class="row"><input id="reg" placeholder="e.g. AB12 CDE" autocapitalize="characters" autocomplete="off"><button type="button" class="btn" id="add">Add</button></div>' +
+      '<div id="list">' + S.vehicles.map(vehRow).join('') + '</div>' +
+      (S.vehicles.length ? '<p class="sub" style="margin-top:10px">' + S.vehicles.length + ' vehicle' + (S.vehicles.length === 1 ? '' : 's') + ' added</p>' : '') +
+      '<div class="err" id="err"></div><button class="btn" data-next="work">Next</button>' +
+      '<button class="btn ghost" data-skip="work">I’ll send the list later</button><button class="back" data-back="size">Back</button>';
+    else if (st === 'work') h = '<h2>What do you need?</h2><p class="sub">Step 4 of 5 · Pick all that apply.</p>' +
+      pills('work', SERVICES, true) +
+      '<label>When?</label>' + pills('when', [['now', 'Something’s due now'], ['month', 'This month'], ['ongoing', 'Ongoing — plan it for us']]) +
+      '<label for="notes">Anything else? (optional)</label><textarea id="notes" maxlength="1000" placeholder="e.g. 3 vans need services, one has a warning light">' + esc(S.notes) + '</textarea>' +
+      ratesBox() + '<div class="err" id="err"></div><button class="btn" data-next="account">Next</button><button class="back" data-back="vehicles">Back</button>';
+    else if (st === 'account') h = '<h2>Account details</h2><p class="sub">Step 5 of 5 · So the paperwork works for your accounts team.</p>' +
+      '<label for="phone">Your mobile</label><input id="phone" type="tel" value="' + esc(S.phone) + '" autocomplete="tel">' +
+      '<label for="email">Your email</label><input id="email" type="email" value="' + esc(S.email) + '" autocomplete="email">' +
+      '<label for="billing">Invoices go to (email)</label><input id="billing" type="email" value="' + esc(S.billing) + '" placeholder="accounts@yourcompany.co.uk">' +
+      '<label>Do you need a PO number on every job?</label>' + pills('po', [['yes', 'Yes'], ['no', 'No']]) +
+      '<label>How do you want to pay?</label>' + pills('terms', [['collection', 'On collection'], ['14', '14-day invoice'], ['monthly', 'One monthly invoice']]) +
+      '<label for="approver">Who signs off spending?</label><input id="approver" value="' + esc(S.approver) + '" placeholder="Name (and their number if not you)">' +
+      '<label for="limit">Go ahead without asking up to (optional)</label><input id="limit" value="' + esc(S.limit) + '" placeholder="e.g. £250 + VAT per vehicle">' +
+      '<div class="err" id="err"></div><button class="btn" data-send="1">Open my account</button><button class="back" data-back="work">Back</button>';
+    else if (st === 'sent') h = '<div class="done"><div class="tick">✅</div><h2>Thanks — we’ve got it</h2><p class="sub">We’ll call you shortly to set up ' + esc(S.company || 'your account') + '. Want to book something in now? Ring <a href="tel:02046299469">020 4629 9469</a>.</p></div>' + ratesBox();
+    return h;
+  }
+  function render() {
+    app.innerHTML = view();
+    var i = STEPS.indexOf(S.step); document.getElementById('bar').style.width = Math.round(((i + 1) / STEPS.length) * 100) + '%';
+    stepTrack(S.step);
+    var reg = document.getElementById('reg');
+    if (reg) { reg.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addRegs(reg.value); render(); var r = document.getElementById('reg'); if (r) r.focus(); } });
+      reg.addEventListener('paste', function () { setTimeout(function () { if (/[\s,;]/.test(reg.value.trim())) { addRegs(reg.value); render(); } }, 0); }); }
+  }
+  function read() { ['company', 'name', 'notes', 'phone', 'email', 'billing', 'approver', 'limit'].forEach(function (k) { var el = document.getElementById(k); if (el) S[k] = el.value.trim(); }); save(); }
+  function err(t) { var e = document.getElementById('err'); if (e) e.textContent = t; }
+  function check(st) {
+    if (st === 'company') { if (!S.company) return 'Please put in the company name.'; if (!S.name) return 'Please put in your name.'; }
+    if (st === 'size') { if (!S.count) return 'How many vehicles?'; if (!S.kind) return 'What kind of vehicles?'; }
+    if (st === 'vehicles' && !S.vehicles.length) return 'Add at least one registration — or tap “I’ll send the list later”.';
+    if (st === 'work' && !S.work.length) return 'Pick at least one thing you need.';
+    if (st === 'account') { if (String(S.phone).replace(/\D/g, '').length < 10) return 'Please put in a mobile number.'; if (!/.+@.+\..+/.test(S.email)) return 'Please put in your email.'; if (!S.terms) return 'How do you want to pay?'; }
+    return '';
+  }
+  function message() {
+    var lab = {}; SERVICES.forEach(function (s) { lab[s[0]] = s[1]; });
+    return 'FLEET QUOTE / TRADE ACCOUNT\nCompany: ' + S.company + '\nContact: ' + S.name +
+      '\nVehicles: ' + S.count + ' (' + S.kind + ')' +
+      '\nRegs: ' + (S.vehicles.length ? S.vehicles.map(function (v) { var d = motDue(v); return v.reg + (v.make ? ' ' + v.make + (v.model ? ' ' + v.model : '') : '') + (d ? ' [' + d + ']' : ''); }).join(', ') : 'to follow') +
+      '\nNeeds: ' + S.work.map(function (w) { return lab[w] || w; }).join(', ') + (S.when ? ' — ' + { now: 'something due now', month: 'this month', ongoing: 'ongoing plan' }[S.when] : '') +
+      (S.notes ? '\nNotes: ' + S.notes : '') +
+      '\nInvoices to: ' + (S.billing || S.email) + '\nPO numbers: ' + (S.po || 'not said') +
+      '\nPayment: ' + ({ collection: 'on collection', '14': '14-day invoice', monthly: 'one monthly invoice' }[S.terms] || '') +
+      '\nSigns off spending: ' + (S.approver || S.name) + (S.limit ? ' · go ahead up to ' + S.limit : '') +
+      '\nShown fleet rates: £50+VAT/h servicing & brakes, £60+VAT/h other, MOT £50 (Class 7 £55), no deposit.';
+  }
+  function send(btn) {
+    btn.disabled = true; btn.textContent = 'Sending…';
+    fetch(SB + '/functions/v1/inbox-ingest', { method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: K, Authorization: 'Bearer ' + K, 'x-caller': 'kithcars_fleet_quote' },
+      body: JSON.stringify({ channel: 'website', sender_name: S.name + ' (' + S.company + ')', sender_phone: S.phone, sender_email: S.email,
+        reg: S.vehicles.length ? S.vehicles[0].reg : '', message_text: message(), intent: 'trade_account',
+        context: { flow: 'fleet', formDoneAt: new Date().toISOString(), isB2B: true, custType: 'Trade', company: S.company, fleetSize: S.count, fleetKind: S.kind,
+          regs: S.vehicles.map(function (v) { return v.reg; }), needs: S.work, po: S.po, terms: S.terms, approver: S.approver, limit: S.limit, billing: S.billing, ref: ref },
+        context_hints: 'Fleet / trade account from the fleet funnel. Business customer: fleet labour rates (£50+VAT/h servicing & brakes, £60+VAT/h everything else), no deposit. Call them to set up the account, then book the vehicles listed. Give prices ex VAT.' }),
+      keepalive: true })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); track('generate_lead', { flow: 'fleet', vehicles: S.vehicles.length }); go('sent'); try { sessionStorage.removeItem('kith-fleet'); } catch (e) {} })
+      .catch(function () { btn.disabled = false; btn.textContent = 'Open my account'; err('That didn’t send — please try again, or call 020 4629 9469.'); });
+  }
+  app.addEventListener('click', function (e) {
+    var t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.pick) { read(); var k = t.dataset.pick, v = t.dataset.v; if (t.dataset.multi) { var a = S[k], i = a.indexOf(v); i >= 0 ? a.splice(i, 1) : a.push(v); } else S[k] = v; save(); render(); return; }
+    if (t.id === 'add') { var r = document.getElementById('reg'); addRegs(r && r.value); render(); return; }
+    if (t.dataset.del != null) { S.vehicles.splice(+t.dataset.del, 1); save(); render(); return; }
+    if (t.dataset.back) { read(); go(t.dataset.back); return; }
+    if (t.dataset.skip) { read(); go(t.dataset.skip); return; }
+    if (t.dataset.next) { read(); if (S.step === 'vehicles') { var rr = document.getElementById('reg'); if (rr && rr.value.trim()) addRegs(rr.value); } var m = check(S.step); if (m) return err(m); track('fleet_step', { step: S.step }); go(t.dataset.next); return; }
+    if (t.dataset.send) { read(); var m2 = check('account'); if (m2) return err(m2); send(t); }
+  });
+  S.vehicles.forEach(function (v) { if (v.looking || (!v.make && !v.tries)) lookup(v); });
+  render();
+})();
+</script>
+</body>
+</html>
