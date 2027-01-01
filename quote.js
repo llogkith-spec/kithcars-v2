@@ -4877,6 +4877,21 @@
       body: JSON.stringify({ id: '__lf_' + _lfRef + '_' + st + '__', updated_at: new Date(now).toISOString(),
         data: { ref: _lfRef, own: _lfRef.charAt(0) === 'o' && _lfRef.length === 9, page: location.pathname.replace(/^\/|\.html$/g, ''), flow: S.flow || '', step: st, at: now } }) }).catch(function () {});
   }
+  /* 1 Jan 2027 (Logan: "maybe have a help button on the form — if they struggle they can come back to here"): every step
+     but the last has a WhatsApp help link. It opens a chat with KITH already saying which page and step they're stuck on,
+     their reg and their reference, so Sarah (or the team) picks it up where they left off. The tap is logged as a step
+     ("help-<step>") so the CRM links page shows who asked for help. */
+  function helpBar() {
+    if (S.step === 'done' || (S.sent && S.step === 'more')) return '';
+    return '<p class="kq-help" style="text-align:center;margin:14px 0 4px;font-size:14px">' +
+      '<a href="#" data-act="help" style="color:#1a7f37;font-weight:700;text-decoration:underline">Stuck? Tap here and we\'ll help you on WhatsApp</a></p>';
+  }
+  function helpLink() {
+    var page = location.pathname.replace(/^\/|\.html$/g, '') || 'home', reg = S.vehicle && S.vehicle.registrationNumber;
+    var ref = _lfRef || ((new URLSearchParams(location.search)).get('ref') || '');
+    var msg = 'Hi KITH, I\'m stuck on the price page (' + page + ', step: ' + S.step + ')' + (reg ? ' for ' + reg : '') + '. Can you help?' + (ref ? '\nRef: ' + ref : '');
+    return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(msg);
+  }
   function render() {
     holdScroll();
     var body = S.step === 'flow' ? viewFlow() : S.step === 'car' ? viewCar() : S.step === 'build' ? viewBuild() :
@@ -4892,7 +4907,7 @@
     root.setAttribute('data-step', S.step);
     try { stepTrack(); } catch (x) {}
     root.innerHTML = (C.draft ? '<p class="kq-draft">Draft prices: still being checked by KITH.</p>' : '') +
-      (S.step === 'flow' ? '' : progress()) + '<div class="kq-body">' + body + '</div>';
+      (S.step === 'flow' ? '' : progress()) + '<div class="kq-body">' + body + '</div>' + helpBar();
     if (S.step === 'car') bindCar();
     if (S.step === 'build') bindBuild();
     if (S.step === 'details') bindDetails();
@@ -5518,6 +5533,13 @@
     // A button we are holding shut sends them to the question instead of doing nothing.
     if (el.getAttribute('aria-disabled') === 'true') { e.preventDefault(); nudgeNeed(el); return; }
     var a = el.dataset.act, v = el.dataset.v;
+    if (a === 'help') {
+      e.preventDefault();
+      var hs = S.step; S.step = 'help-' + hs; try { stepTrack(); } catch (x) {} S.step = hs;
+      track('funnel_help', { step: hs });
+      window.open(helpLink(), '_blank', 'noopener');
+      return;
+    }
     if (a === 'flow') {
       /* Switching service starts that service's funnel clean.
          ------------------------------------------------------------------------------------

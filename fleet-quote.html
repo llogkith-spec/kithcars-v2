@@ -46,6 +46,7 @@ textarea{min-height:80px}
 <ul class="trust"><li>Servicing · MOT · repairs · bodywork · recovery</li><li>Invoiced per registration</li><li>Unit 1, Soho Mills, Hackbridge</li><li>Mon–Fri 8–8 · Sat 8–5</li></ul>
 <div class="bar"><i id="bar" style="width:20%"></i></div>
 <div id="app" class="card"></div>
+<p style="text-align:center;margin:12px 0 0;font-size:14px"><a id="fqhelp" href="https://wa.me/447923688259" target="_blank" rel="noopener" style="color:#1a7f37;font-weight:700">Stuck? Tap here and we'll help you on WhatsApp</a></p>
 <p style="color:#777;font-size:.85rem;margin-top:14px">One car for yourself? <a href="/car-servicing">Get a personal price here</a>.</p>
 </main>
 <script src="/analytics.js?v=8f375c14" defer></script>
@@ -216,6 +217,12 @@ textarea{min-height:80px}
     if (t.dataset.send) { read(); var m2 = check('account'); if (m2) return err(m2); send(t); }
   });
   S.vehicles.forEach(function (v) { if (v.looking || (!v.make && !v.tries)) lookup(v); });
+  /* help link: WhatsApp with the step, company and ref already written (1 Jan 2027, Logan) */
+  document.getElementById('fqhelp').addEventListener('click', function (e) {
+    e.preventDefault(); stepTrack('help-' + S.step);
+    var msg = 'Hi KITH, I\'m stuck on the fleet application (step: ' + S.step + ')' + (S.company ? ' for ' + S.company : '') + '. Can you help?\nRef: ' + ref;
+    window.open('https://wa.me/447923688259?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+  });
   render();
 })();
 </script>
