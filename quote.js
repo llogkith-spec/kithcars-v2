@@ -352,7 +352,7 @@
          page now keeps only the car and who they are, and starts its own questions from the top. */
       var sp = ''; try { sp = sessionStorage.getItem('kq2-page') || ''; } catch (e) {}
       if (sp && sp !== location.pathname) {
-        if (s.vehicle) S.vehicle = s.vehicle; if (s.reg) S.reg = s.reg;
+        ['vehicle', 'reg', 'model', 'band', 'bandAuto', 'cc', 'ccBand', 'motClass'].forEach(function (k) { if (s[k] != null && s[k] !== '') S[k] = s[k]; });
         if (s.lead && (s.lead.name || s.lead.phone || s.lead.email)) S.lead = { name: s.lead.name || '', phone: s.lead.phone || '', email: s.lead.email || '' };
         return;
       }
@@ -3127,8 +3127,11 @@
       '<div><label class="kq-label" for="kq-phone">Mobile</label><input class="kq-input" id="kq-phone" value="' + esc(lead().phone || '') + '" name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="20"/></div></div>' +
       '<div class="kq-row"><div><label class="kq-label" for="kq-email">Email <span class="kq-opt">(optional)</span></label><input class="kq-input" id="kq-email" value="' + esc(lead().email || '') + '" name="email" type="email" autocomplete="email" maxlength="80"/></div>' +
       '<div><label class="kq-label" for="kq-reg2">Reg' + (claim ? ' <span class="kq-opt">(if you have it)</span>' : '') + '</label><input class="kq-input" id="kq-reg2" name="reg" maxlength="10" value="' + esc((S.vehicle && S.vehicle.registrationNumber) || S.reg) + '"/></div></div>' +
+      /* 1 Jan 2027 (testing every page): "collect and return my car" made no sense on recovery (we are already fetching
+         it) or an accident claim (the claim arranges it) — only shown where it is a real choice. */
+      ((S.flow === 'recovery' || S.flow === 'accident') ? '' :
       '<label class="kq-check"><input type="checkbox" name="collect"' + (lead().collect ? ' checked' : '') + ' data-act="collect-toggle"/> Please collect and return my car</label>' +
-      collectUI() +
+      collectUI()) +
       '<button class="kq-btn kq-btn-main" type="submit">' + (callbackFlow() ? 'Send this and call me back' : 'Show me my price') + '</button>' +
       '<p class="kq-err" role="alert" hidden></p>' +
       '<p class="kq-small">We only use your details to arrange this job.</p></form>' +

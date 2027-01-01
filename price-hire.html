@@ -24,8 +24,9 @@
 <main class="fn-wrap">
 <h1>Hire a van or car</h1>
 <p class="lead">Day or weekly rates. No deposit — you pay for fuel and any fines while it’s with you.</p>
-<ul class="fn-trust"><li>Written price before any work</li><li>Unit 1, Soho Mills, Hackbridge SM6 7HN</li><li>Mon–Fri 8–8 · Sat 8–5</li></ul>
+<ul class="fn-trust"><li>Day or weekly rates</li><li>Unit 1, Soho Mills, Hackbridge SM6 7HN</li><li>Mon–Fri 8–8 · Sat 8–5</li></ul>
 <div id="hq" class="hq-card"></div>
+<p style="text-align:center;margin:12px 0 0;font-size:14px"><a id="hqhelp" href="https://wa.me/447923688259?text=Hi%20KITH%2C%20I%27m%20stuck%20on%20the%20hire%20page.%20Can%20you%20help%3F" target="_blank" rel="noopener" style="color:#1a7f37;font-weight:700">Stuck? Tap here and we'll help you on WhatsApp</a></p>
 <style>
 .hq-card{background:#fff;border:1px solid #e5e7eb;border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,.08);padding:22px}
 .hq-bar{height:4px;background:#eee;border-radius:4px;margin:0 0 16px;overflow:hidden}.hq-bar i{display:block;height:100%;background:#d0362b;transition:width .3s}
@@ -54,17 +55,7 @@
   </div>
 </section>
 
-<section class="sec">
-  <div class="wrap">
-    <span class="eyebrow">Why KITH</span>
-    <h2>No surprises, start to finish</h2>
-    <div class="why">
-      <div><b>Written price first</b><span>You approve a fixed quote before we start. If we find anything else, we call you first.</span></div>
-      <div><b>Workmanship warranty</b><span>6 months on mechanical, 12 months on bodywork.</span></div>
-      <div><b>We collect</b><span>Collection and delivery across South London, and a courtesy car subject to availability.</span></div>
-    </div>
-  </div>
-</section>
+
 </div>
 
 <script src="/analytics.js?v=8f375c14" defer></script>
@@ -78,6 +69,7 @@
   var N = 4;
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function today() { return new Date().toISOString().slice(0, 10); }
+  function nice(d) { var t = Date.parse(d + 'T12:00:00'); return t ? new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : d; }   // 1 Jan 2027: 'Sun 10 Jan', not 2027-01-10
   function head(h, help) { return '<div class="hq-bar"><i style="width:' + Math.round((S.step + 1) / N * 100) + '%"></i></div><p class="hq-step">Step ' + (S.step + 1) + ' of ' + N + '</p><h2>' + h + '</h2>' + (help ? '<p class="hq-help">' + help + '</p>' : ''); }
   function nav(nextLabel, ok) { return '<div class="hq-nav">' + (S.step ? '<button type="button" class="hq-btn hq-back" data-a="back">Back</button>' : '<span></span>') + (nextLabel ? '<button type="button" class="hq-btn" data-a="next"' + (ok ? '' : ' disabled') + '>' + nextLabel + '</button>' : '') + '</div>'; }
   function render() {
@@ -85,7 +77,7 @@
     if (S.step === 0) h = head('What do you need?', 'Pick one — we confirm the exact vehicle when we ring.') + '<div class="hq-tiles">' + KINDS.map(function (k) { return '<button type="button" class="hq-tile' + (S.kind === k[0] ? ' on' : '') + '" data-a="kind" data-v="' + k[0] + '"><span class="ic">' + k[1] + '</span><span><b>' + k[0] + '</b><small>' + k[2] + '</small></span></button>'; }).join('') + '</div>' + nav('', false);
     else if (S.step === 1) h = head('When do you need it?', 'Rough dates are fine.') + '<label for="hf">From</label><input id="hf" type="date" min="' + today() + '" value="' + esc(S.from) + '"><label for="ht">Back</label><input id="ht" type="date" min="' + (S.from || today()) + '" value="' + esc(S.to) + '">' + nav('Next', S.from && S.to);
     else if (S.step === 2) h = head('What is it for?') + '<div class="hq-tiles">' + USES.map(function (u) { return '<button type="button" class="hq-tile' + (S.use === u[0] ? ' on' : '') + '" data-a="use" data-v="' + u[0] + '"><span class="ic">' + u[1] + '</span><b>' + u[0] + '</b></button>'; }).join('') + '</div>' + nav('', false);
-    else if (S.step === 3) h = head('Where do we send your price?', S.kind + ' &middot; ' + esc(S.from) + ' to ' + esc(S.to) + ' &middot; ' + esc(S.use)) + '<label for="hn">Your name</label><input id="hn" autocomplete="name" value="' + esc(S.name) + '"><label for="hp">Mobile</label><input id="hp" type="tel" autocomplete="tel" value="' + esc(S.phone) + '"><label for="he">Email (optional)</label><input id="he" type="email" autocomplete="email" value="' + esc(S.email) + '">' + nav('Send', true) + '<p class="hq-out" id="ho" aria-live="polite"></p>';
+    else if (S.step === 3) h = head('Where do we send your price?', S.kind + ' &middot; ' + esc(nice(S.from)) + ' to ' + esc(nice(S.to)) + ' &middot; ' + esc(S.use)) + '<label for="hn">Your name</label><input id="hn" autocomplete="name" value="' + esc(S.name) + '"><label for="hp">Mobile</label><input id="hp" type="tel" autocomplete="tel" value="' + esc(S.phone) + '"><label for="he">Email (optional)</label><input id="he" type="email" autocomplete="email" value="' + esc(S.email) + '">' + nav('Send', true) + '<p class="hq-out" id="ho" aria-live="polite"></p>';
     else h = '<h2>Thanks &mdash; we&rsquo;ve got it.</h2><p class="hq-help">We&rsquo;ll ring you shortly to confirm the vehicle, dates and price. Have your driving licence to hand.</p>';
     box.innerHTML = h; track();
   }
