@@ -338,7 +338,7 @@
   var STATE_SHAPE = Object.keys(S).sort().join(',');
 
   function save() {
-    try { sessionStorage.setItem('kq2', JSON.stringify(Object.assign({ __shape: STATE_SHAPE }, S))); } catch (e) {}
+    try { sessionStorage.setItem('kq2', JSON.stringify(Object.assign({ __shape: STATE_SHAPE }, S))); sessionStorage.setItem('kq2-page', location.pathname); } catch (e) {}
   }
   function load() {
     try {
@@ -347,6 +347,15 @@
       // Saved by a different version of this widget: start clean rather than merge two shapes.
       // A customer losing a half-filled quote is a small cost; a dead widget is the whole booking.
       if (s.__shape !== STATE_SHAPE) { try { sessionStorage.removeItem('kq2'); } catch (e) {} return; }
+      /* 1 Jan 2027 (found testing every service page): answers saved on one price page were restored on ANOTHER — go
+         from the bumper page to the servicing page and it opened on "Your price is ready" with an empty job. A different
+         page now keeps only the car and who they are, and starts its own questions from the top. */
+      var sp = ''; try { sp = sessionStorage.getItem('kq2-page') || ''; } catch (e) {}
+      if (sp && sp !== location.pathname) {
+        if (s.vehicle) S.vehicle = s.vehicle; if (s.reg) S.reg = s.reg;
+        if (s.lead && (s.lead.name || s.lead.phone || s.lead.email)) S.lead = { name: s.lead.name || '', phone: s.lead.phone || '', email: s.lead.email || '' };
+        return;
+      }
       Object.keys(s).forEach(function (k) { if (k !== '__shape') S[k] = s[k]; });
     } catch (e) {}
   }
